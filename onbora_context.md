@@ -362,7 +362,7 @@ historiques et les anciennes routes de compatibilité.
 Ajout validé explicitement par l'utilisateur. Premier film de présentation du produit,
 réalisé hors du dépôt applicatif.
 
-* **Livrable** : `C:\dev\onbora visuel et vidéo\teaser claude\Onbora-Film.mp4`, 60 s (version 3),
+* **Livrable** : `C:\dev\onbora visuel et vidéo\teaser claude\Onbora-Film.mp4`, 60 s (version 4),
   1920 × 1080, 30 i/s, H.264 et AAC 320 kbit/s. Source éditable Remotion 4 dans
   `teaser claude\Projet Remotion` (mode d'emploi dans son `README.md`).
 * **Récit en six temps** : accroche (notification « Rendez-vous dans 15 min », « Que savez-vous
@@ -416,4 +416,19 @@ réalisé hors du dépôt applicatif.
   * *Son* : drop prolongé sur les mesures 100–119 de la musique ; bruitages Botanica dédiés
     (compteur, balayage de la base, croisement, cartes de leads, ajout au portefeuille, titres).
   * *Contrôle* : 1802 images 1080p30 (60,08 s), −14,2 LUFS, crête vraie −1,9 dBTP, QR code
+    décodé à 1920, 1280 et 960 px de large.
+* **Version 4 (même jour, validée par l'utilisateur)** : même durée (60 s).
+  * *Base en croissance* : le compteur passe à « 1 000+ prospects déjà analysés », suivi de
+    « Et ce nombre augmente chaque jour. » ; de nouvelles entreprises continuent de s'ajouter à la
+    base à l'écran (rangée supplémentaire de points, en-tête « 1 000+ prospects »).
+  * *Règle de variété demandée par l'utilisateur* : chaque style d'apparition de texte, de
+    transition et d'animation d'élément sert au plus deux fois dans le film. Douze styles de texte
+    (mots, lettres en cascade, mots frappés, surligneur, interlettrage, décodage, compteur à
+    rouleaux, ligne masquée, puce dépliée, bascule 3D, ligne fendue, fondu balayé) ; nouvelles
+    transitions : retournement 3D de la base vers « Nouveaux leads », zoom traversant d'« Agir »
+    vers le bénéfice ; le pitch s'écrit en flux comme un texte généré. Tableau des usages dans le
+    `README.md` du projet Remotion (section « Styles d'animation »).
+  * *Son* : bruitages Botanica propres à chaque nouvel effet (décodage, bascules, retournement,
+    ligne fendue, zoom, base qui grandit).
+  * *Contrôle* : 1802 images 1080p30 (60,08 s), −14,2 LUFS, crête vraie −1,8 dBTP, QR code
     décodé à 1920, 1280 et 960 px de large.
