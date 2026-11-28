@@ -388,3 +388,16 @@ réalisé hors du dépôt applicatif.
 * **Environnement local** : `.claude/launch.json` décrit la landing (port 5184), le backend
   (8001) et le frontend (3000) utilisés pour les captures ; la base SQLite locale a été
   restaurée à l'identique après les captures.
+* **Version 2 (même jour, validée par l'utilisateur)** : musique conservée.
+  * *QR code* : la carte de fin associe le bouton « Demander une démo » à un QR code vers
+    `https://onbora.io` (matrice dans `src/qr.ts`, bibliothèque Python `qrcode`, correction M),
+    décodé avec succès en 1080p et en 720p. Il mène à une page vide tant que le site n'est pas en ligne.
+  * *Textes sonorisés* : chaque titre (accroche, gag, question, signature, « Détecter. »,
+    bénéfice, slogan de fin) et l'apparition du QR code reçoivent un souffle granulaire Botanica
+    calé sur le moment où la ligne devient lisible.
+  * *Transitions retravaillées* : l'image de la fatigue se contracte jusqu'à devenir l'icône
+    Onbora sur le drop ; l'icône s'ouvre sur la scène « Détecter » ; la ligne du compte devient
+    la carte de la fiche ; panoramique vers « Agir » avec flou de mouvement horizontal ;
+    correction de la bande noire au volet du compte rendu et du fond qui masquait la sortie
+    de « Détecter ».
+  * *Contrôle* : 1394 images 1080p30, −14,1 LUFS, crête vraie −2,1 dBTP.
