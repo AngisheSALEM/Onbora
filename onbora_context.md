@@ -362,7 +362,7 @@ historiques et les anciennes routes de compatibilité.
 Ajout validé explicitement par l'utilisateur. Premier film de présentation du produit,
 réalisé hors du dépôt applicatif.
 
-* **Livrable** : `C:\dev\onbora visuel et vidéo\teaser claude\Onbora-Film.mp4`, 46,5 s,
+* **Livrable** : `C:\dev\onbora visuel et vidéo\teaser claude\Onbora-Film.mp4`, 60 s (version 3),
   1920 × 1080, 30 i/s, H.264 et AAC 320 kbit/s. Source éditable Remotion 4 dans
   `teaser claude\Projet Remotion` (mode d'emploi dans son `README.md`).
 * **Récit en six temps** : accroche (notification « Rendez-vous dans 15 min », « Que savez-vous
@@ -401,3 +401,19 @@ réalisé hors du dépôt applicatif.
     correction de la bande noire au volet du compte rendu et du fond qui masquait la sortie
     de « Détecter ».
   * *Contrôle* : 1394 images 1080p30, −14,1 LUFS, crête vraie −2,1 dBTP.
+* **Version 3 (même jour, validée par l'utilisateur)** : film porté à 60 s pour mettre en avant
+  la découverte de nouveaux clients, force d'Onbora (base de connaissances sur les entreprises
+  croisée avec les offres de l'utilisateur).
+  * *Séquence « Découvrir »* (13,8 – 25,6 s), premier des quatre chapitres
+    **Découvrir / Détecter / Analyser / Agir** : « Onbora fait la recherche et connaît les
+    entreprises. » ; base de connaissances d'un point par entreprise et compteur
+    « 1 000 prospects déjà analysés » (chiffre fourni par l'utilisateur, aucun autre chiffre
+    ajouté) ; « Croisés avec vos offres. » avec choix de « SD-WAN managé » et mise en évidence
+    des entreprises correspondantes ; la base devient l'écran « Nouveaux leads » (structure de
+    `KamNewLeadCard`) et Transports de Louise est ajoutée au portefeuille.
+  * *Raccords* : l'icône s'ouvre désormais sur « Découvrir » ; la carte de la base devient la
+    fenêtre de l'application ; poussée verticale avec flou de mouvement vers « Détecter ».
+  * *Son* : drop prolongé sur les mesures 100–119 de la musique ; bruitages Botanica dédiés
+    (compteur, balayage de la base, croisement, cartes de leads, ajout au portefeuille, titres).
+  * *Contrôle* : 1802 images 1080p30 (60,08 s), −14,2 LUFS, crête vraie −1,9 dBTP, QR code
+    décodé à 1920, 1280 et 960 px de large.
