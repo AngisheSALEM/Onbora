@@ -354,3 +354,37 @@ historiques et les anciennes routes de compatibilité.
   Les appels fournisseur sont isolés dans les tests ; le rendu Web a été contrôlé
   dans le navigateur local.
     *   Hook 1 & Hook 2 validés à 100% (326 fichiers Python audités sans anomalie).
+
+---
+
+## 17. Film produit Onbora en motion design — 28 novembre 2026
+
+Ajout validé explicitement par l'utilisateur. Premier film de présentation du produit,
+réalisé hors du dépôt applicatif.
+
+* **Livrable** : `C:\dev\onbora visuel et vidéo\teaser claude\Onbora-Film.mp4`, 46,5 s,
+  1920 × 1080, 30 i/s, H.264 et AAC 320 kbit/s. Source éditable Remotion 4 dans
+  `teaser claude\Projet Remotion` (mode d'emploi dans son `README.md`).
+* **Récit en six temps** : accroche (notification « Rendez-vous dans 15 min », « Que savez-vous
+  de ce client ? »), gag (« Tout est quelque part. »), problème (« Chercher. Recouper. Rédiger. »),
+  pivot sur le logo et « Le copilote commercial B2B. », démonstration en trois chapitres
+  **Détecter / Analyser / Agir**, puis bénéfice (« La recherche en amont. La relation entre vos
+  mains. ») et fin « Mieux comprendre pour mieux servir. ».
+* **Démonstration produit** : signaux détectés, portefeuille, fiche compte, comparatif sectoriel,
+  « Ce qui lui manque » (interconnexion des dépôts, SD-WAN managé, pitch copié), préparation du
+  rendez-vous, rendez-vous en présentiel, compte rendu préparé en brouillon à relire.
+* **Interface reconstruite** d'après l'application Web (structure, vocabulaire, tokens de couleur)
+  pour ne montrer aucun compte réel ni détail d'utilisateur. Les entreprises affichées sont les
+  comptes fictifs de la landing page (Transports de Louise, Finance de Victor, Centre médical
+  de Léa, Entreprise de Bernard).
+* **Charte** : logos SVG officiels sans recoloration, ombre, déformation ni rotation ;
+  SF Pro Display / Text ; aucun émoji, aucune icône Sparkles, aucune ombre colorée.
+* **Appel à l'action** : « Demander une démo » et `onbora.io`, à confirmer tant que le site
+  n'est pas en ligne (textes modifiables dans `src/timeline.ts`, objet `copy`).
+* **Son** : musique « Raving Energy » de Kevin MacLeod (incompetech.com), licence CC BY 4.0,
+  mention obligatoire dans toute diffusion ; bruitages Botanica v4 (licence commerciale à
+  vérifier pour la publicité, liste dans `audio-source/sfx/sfx-credits.json`). Mix reproductible
+  par `audio-source/mix.py` : −14 LUFS intégrés, crête vraie ≤ −1 dBTP.
+* **Environnement local** : `.claude/launch.json` décrit la landing (port 5184), le backend
+  (8001) et le frontend (3000) utilisés pour les captures ; la base SQLite locale a été
+  restaurée à l'identique après les captures.
