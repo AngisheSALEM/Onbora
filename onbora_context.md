@@ -362,7 +362,7 @@ historiques et les anciennes routes de compatibilité.
 Ajout validé explicitement par l'utilisateur. Premier film de présentation du produit,
 réalisé hors du dépôt applicatif.
 
-* **Livrable** : `C:\dev\onbora visuel et vidéo\teaser claude\Onbora-Film.mp4`, 77 s (version 8),
+* **Livrable** : `C:\dev\onbora visuel et vidéo\teaser claude\Onbora-Film.mp4`, 88,8 s (version 8.1),
   1920 × 1080, 30 i/s, H.264 et AAC 320 kbit/s. Source éditable Remotion 4 dans
   `teaser claude\Projet Remotion` (mode d'emploi dans son `README.md`).
 * **Récit en six temps** : accroche (notification « Rendez-vous dans 15 min », « Que savez-vous
