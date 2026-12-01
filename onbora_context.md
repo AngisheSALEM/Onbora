@@ -362,7 +362,7 @@ historiques et les anciennes routes de compatibilité.
 Ajout validé explicitement par l'utilisateur. Premier film de présentation du produit,
 réalisé hors du dépôt applicatif.
 
-* **Livrable** : `C:\dev\onbora visuel et vidéo\teaser claude\Onbora-Film.mp4`, 60 s (version 4),
+* **Livrable** : `C:\dev\onbora visuel et vidéo\teaser claude\Onbora-Film.mp4`, 77 s (version 8),
   1920 × 1080, 30 i/s, H.264 et AAC 320 kbit/s. Source éditable Remotion 4 dans
   `teaser claude\Projet Remotion` (mode d'emploi dans son `README.md`).
 * **Récit en six temps** : accroche (notification « Rendez-vous dans 15 min », « Que savez-vous
@@ -432,3 +432,34 @@ réalisé hors du dépôt applicatif.
     ligne fendue, zoom, base qui grandit).
   * *Contrôle* : 1802 images 1080p30 (60,08 s), −14,2 LUFS, crête vraie −1,8 dBTP, QR code
     décodé à 1920, 1280 et 960 px de large.
+* **Versions 5 à 7 (intermédiaires, conservées à côté du livrable)** : le film ne suit plus le
+  produit écran par écran mais la proposition de valeur.
+  * *Version 5* (`Onbora-Film-v5.mp4`, 60 s) : première version centrée sur la valeur, jugée trop
+    rapide sur les moments importants.
+  * *Version 6* (`Onbora-Film-v6.mp4`, 70 s, `Storyboard-valeur.md`) : même musique, plans tournés
+    du dossier `video utile`, bruitages Botanica denses. Rythme et son préférés par l'utilisateur.
+  * *Version 7* (`Onbora-Film-v7.mp4`, 84 s, `Storyboard-corporate.md`) : les douze phrases
+    fournies par l'utilisateur, en « présentation » avec étiquettes de chapitre et musique
+    « Inspired ». Rejetée le 1er décembre 2026 : image et son jugés trop sages.
+* **Version 8 (1er décembre 2026, validée par l'utilisateur)** : 77 s, sans voix off. Les douze
+  phrases de la version 7, dans le même ordre, avec le rythme, la musique et les bruitages de la
+  version 6.
+  * *Chiffre exact* : « Nous avons déjà analysé 16 938 entreprises sur Internet. » (chiffre donné
+    par l'utilisateur ; « plus de » retiré puisqu'il est exact ; constante `COMPANIES`).
+  * *Plans tournés* : les six clips du dossier `video utile`, chacun là où il raconte quelque
+    chose : commercial et nouveaux clients (plan 1), recherche au poste (plan 2), commercial
+    épuisé à 19:00 sous la page qui tombe (chute), client qui demande « Vous proposez aussi la
+    cybersécurité ? » (plan 3), équipe qui prépare la visite (plan 12), poignée de main qui se
+    replie en point bleu avant la spirale des 16 938 entreprises (plans 13–14).
+  * *Mise en page* : aucune étiquette de chapitre, aucun rail d'étapes, rien dans les coins (logo
+    compris) ; animations de texte variées (mots qui claquent sur le temps, qui tombent, qui
+    montent, lignes masquées) ; mouvements de caméra sur le schéma des plans 6 à 10 ; fin sur fond
+    sombre avec la devise, « Demander une démo » cliqué, QR code et `onbora.io`. Comptes fictifs
+    affichés : Centre médical de Léa, Finance de Victor, Groupe scolaire de Nora, Entreprise de
+    Bernard.
+  * *Son* : « Raving Energy » montée sur une grille de 122 BPM (arrêt de bande à la chute, filtre
+    qui s'ouvre jusqu'au drop sur le logo, coup final sur l'appel à l'action) ; 223 bruitages
+    Botanica. Temps forts en battements dans `src/v8/times.ts`, mix reproductible par
+    `audio-source/mix8.py`.
+  * *Contrôle* : 77,01 s en 1080p30, −14,1 LUFS, crête −1,5 dBFS, image finale fixe sur les 4
+    dernières secondes. Le mix n'a pas été écouté par l'agent (mesures et images uniquement).
