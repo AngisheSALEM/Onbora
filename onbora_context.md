@@ -463,3 +463,22 @@ réalisé hors du dépôt applicatif.
     `audio-source/mix8.py`.
   * *Contrôle* : 77,01 s en 1080p30, −14,1 LUFS, crête −1,5 dBFS, image finale fixe sur les 4
     dernières secondes. Le mix n'a pas été écouté par l'agent (mesures et images uniquement).
+* **Version 8.1 (1er décembre 2026, validée par l'utilisateur)** : 88,8 s. Même film que la
+  version 8, rendu lisible après le retour « on n'arrive pas à lire les choses sur l'écran ». La
+  version 8 (77 s) est conservée dans `Onbora-Film-v8.mp4`, ses sources dans
+  `Projet Remotion\archives\v8.0`.
+  * *Temps de lecture* : chaque phrase vise au moins 0,6 s + 1 s par 15 caractères. Une mesure de
+    plus (≈ 2 s) pour les phrases 2, 3 et 4, trois temps de plus (≈ 1,5 s) pour 5a, 5b, 10 et 11.
+    Les phrases 6 et 12 restent un peu justes (−0,2 s et −0,4 s).
+  * *Un seul texte à la fois* : la phrase se pose avant le texte de droite ; les fenêtres du gag
+    ne couvrent la phrase qu'une fois qu'elle a été lue. À droite, textes courts et grands (26 à
+    36 px), caméra du schéma plus proche de la pièce active (× 1,12 à × 1,25). Retirés : la bulle
+    « Vous proposez aussi la cybersécurité ? », l'étiquette « Votre client », les secteurs des
+    cartes clients, les sources des contextes, les mois de la frise, le nom à côté de la spirale ;
+    au plan 12, une seule question en grand (« Où en est votre dossier patient numérique ? ») et
+    le rendez-vous « Visite sur site · Mardi 09:00 ».
+  * *Son* : même musique et mêmes bruitages, recalés ; la partie légère commence une mesure plus
+    tôt, le filtre dure une mesure de plus, et les mesures 100 à 131 sont jouées d'un seul tenant
+    (aucune coupe ni répétition). Raccords à valider à l'oreille.
+  * *Contrôle* : 88,81 s en 1080p30, −14,1 LUFS, crête −1,6 dBFS, image finale fixe à partir de
+    85,5 s. Le mix n'a pas été écouté par l'agent (mesures et images uniquement).
