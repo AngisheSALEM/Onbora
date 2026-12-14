@@ -4,6 +4,8 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useRouter } from 'next/navigation';
 import { fetchAPI } from '@/lib/api';
 import { Icons } from '@/components/shared/Icons';
+import { SkeletonBox } from '@/components/shared/SkeletonLoader';
+import styles from './KamWorkspace.module.css';
 import { StrategicVisit } from './kamTypes';
 import { useKamContext } from './KamContext';
 import { AppointmentData } from './KamVocalVisitModal';
@@ -18,6 +20,15 @@ interface KamAgendaViewProps {
 }
 
 const APPOINTMENTS_PAGE_SIZE = 5;
+const toolbarAction = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-golden-body-sm font-semibold transition-colors cursor-pointer';
+const rowAction = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-golden-subhead font-semibold transition-colors cursor-pointer';
+
+function appointmentStatus(status: AppointmentData['status'], isPast: boolean) {
+  if (status === 'CANCELLED') return 'Annulé';
+  if (status === 'COMPLETED') return 'Effectué';
+  if (status === 'IN_PROGRESS') return 'En cours';
+  return isPast ? 'Passé' : 'À venir';
+}
 
 export default function KamAgendaView({
   assignedAccounts,
@@ -448,43 +459,32 @@ export default function KamAgendaView({
   };
 
   return (
-    <div className="flex-1 flex flex-col gap-4 sm:gap-5 p-5 md:p-6 lg:p-8 select-none bg-[#ECEAE5] dark:bg-[#242124]">
-
-      {/* 1. Header Toolbar : Titre & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black tracking-tight text-zinc-900 dark:text-white">
-            Rendez-vous
-          </h1>
-        </div>
-
-        {/* Top Actions : 1 seul CTA en couleur primaire */}
-        <div className="flex items-center gap-2 flex-wrap justify-end">
+    <div className={`${styles.workspace} flex min-w-0 flex-1 flex-col gap-5 bg-background p-5 sm:p-6 lg:p-8`}>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-golden-large-title font-bold tracking-tight text-foreground">Rendez-vous</h1>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setIsNewAppointmentModalOpen(true)}
+            className={`${toolbarAction} ${styles.primaryAction}`}
+          >
+            <Icons.Plus size={18} aria-hidden="true" />
+            Nouveau rendez-vous
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsExpressMeetingOpen(true)}
+            className={`${toolbarAction} ${styles.secondaryAction} text-foreground`}
+          >
+            <Icons.Clock size={17} aria-hidden="true" />
+            Réunion express
+          </button>
           {onOpenVisitsHistory && (
-            <button
-              onClick={onOpenVisitsHistory}
-              className="flex items-center gap-2 px-3.5 py-1.5 bg-[#F6F5F2] dark:bg-[#2D2A2D] hover:bg-white dark:hover:bg-[#363336] text-zinc-700 dark:text-zinc-200 rounded-full text-xs font-semibold transition-all cursor-pointer border border-black/5 dark:border-white/5 shadow-xs"
-            >
-              <Icons.FileText size={14} />
-              <span>Voir l&apos;Historique</span>
+            <button type="button" onClick={onOpenVisitsHistory} className={`${toolbarAction} text-foreground hover:underline`}>
+              <Icons.FileText size={17} aria-hidden="true" />
+              Voir l&apos;historique
             </button>
           )}
-
-          <button
-            onClick={() => setIsExpressMeetingOpen(true)}
-            className="flex items-center gap-2 px-3.5 py-1.5 bg-[#F6F5F2] dark:bg-[#2D2A2D] hover:bg-white dark:hover:bg-[#363336] text-zinc-700 dark:text-zinc-200 rounded-full text-xs font-semibold transition-all cursor-pointer border border-black/5 dark:border-white/5"
-          >
-            <Icons.FileText size={14} />
-            <span>Réunion express</span>
-          </button>
-
-          <button
-            onClick={() => setIsNewAppointmentModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-1.5 bg-[#4F6CE8] hover:bg-[#3D57C5] active:scale-95 text-white rounded-full text-xs font-semibold transition-all cursor-pointer shadow-xs border-none"
-          >
-            <Icons.Plus size={15} />
-            <span>Nouveau Rendez-vous</span>
-          </button>
         </div>
       </div>
 
@@ -508,13 +508,14 @@ export default function KamAgendaView({
 
       {/* 2. MAIN APPOINTMENTS LIST / EMPTY STATE */}
       {loading ? (
-        <div className="flex-1 flex items-center justify-center p-12">
-          <div className="flex flex-col items-center gap-3">
-
-            <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">
-              Chargement de votre planning...
-            </span>
-          </div>
+        <div role="status" aria-label="Chargement des rendez-vous" className="grid gap-5 rounded-2xl bg-[var(--kam-card)] p-5">
+          {Array.from({ length: APPOINTMENTS_PAGE_SIZE }, (_, index) => (
+            <div key={index} className="grid grid-cols-3 items-center gap-4" aria-hidden="true">
+              <SkeletonBox height={18} width="80%" />
+              <SkeletonBox height={16} width="70%" />
+              <SkeletonBox className="justify-self-end" height={36} width="75%" />
+            </div>
+          ))}
         </div>
       ) : error ? (
         <div className="p-8 max-w-md mx-auto text-center bg-[#F6F5F2] dark:bg-[#2D2A2D] rounded-3xl border border-black/5 dark:border-white/5 space-y-3">
@@ -563,11 +564,11 @@ export default function KamAgendaView({
         </div>
       ) : (
         /* Tableau des Rendez-vous */
-        <div className="bg-[#F6F5F2] dark:bg-[#2D2A2D] rounded-[24px] overflow-hidden shadow-xs shrink-0">
+        <div className="rounded-2xl bg-[var(--kam-card)] overflow-hidden shrink-0">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse" aria-label="Agenda des rendez-vous">
+            <table className="w-full min-w-[640px] text-left border-collapse" aria-label="Agenda des rendez-vous">
               <thead>
-                <tr className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 bg-black/[0.02] dark:bg-white/[0.02]">
+                <tr className="text-golden-subhead font-semibold text-[color:var(--kam-muted)] bg-[var(--kam-action-surface)]">
                   <th scope="col" className="py-3 px-6 font-semibold">Entreprise</th>
                   <th scope="col" className="py-3 px-4 font-semibold">Type de visite</th>
                   <th scope="col" className="py-3 px-4 font-semibold">Date</th>
@@ -582,40 +583,21 @@ export default function KamAgendaView({
                   return (
                     <tr
                       key={app.id}
-                      className={`transition-colors border-b border-black/[0.04] dark:border-white/[0.04] last:border-b-0 ${
-                        isPast
-                          ? 'opacity-55 dark:opacity-40 bg-black/[0.02] dark:bg-white/[0.01]'
-                          : 'hover:bg-black/[0.02] dark:hover:bg-white/[0.02]'
-                      }`}
+                      className="border-b border-black/[0.06] transition-colors last:border-b-0 hover:bg-black/[0.02] dark:border-white/[0.08] dark:hover:bg-white/[0.03]"
                     >
-                      {/* 1. Nom de l'entreprise */}
                       <td className="py-3 px-6">
-                        <div className="flex items-center gap-2">
-                          <span className={`text-xs font-bold leading-tight ${
-                            isPast ? 'text-zinc-500 dark:text-zinc-400' : 'text-zinc-900 dark:text-white'
-                          }`}>
-                            {app.enterprise_name}
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-golden-body-sm font-semibold text-foreground">{app.enterprise_name}</span>
+                          <span className={`${!isPast && app.status === 'SCHEDULED' ? 'bg-[var(--kam-accent-soft)] text-[color:var(--kam-accent-text)]' : 'bg-[var(--kam-action-surface)] text-[color:var(--kam-muted)]'} shrink-0 rounded-md px-2 py-0.5 text-golden-caption font-semibold`}>
+                            {appointmentStatus(app.status, isPast)}
                           </span>
-                          {isPast && (
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/10 text-zinc-500 dark:text-zinc-400 shrink-0">
-                              {isCompleted ? 'Effectué' : 'Passé'}
-                            </span>
-                          )}
                         </div>
                       </td>
-
-                      {/* 2. Type de visite */}
-                      <td className="py-3 px-4 text-xs">
-                        <span className={isPast ? 'text-zinc-500 dark:text-zinc-400' : 'text-zinc-700 dark:text-zinc-300 font-medium'}>
-                          {app.visit_purpose_label || app.meeting_type_label || 'Rendez-vous'}
-                        </span>
+                      <td className="py-3 px-4 text-golden-subhead text-[color:var(--kam-muted)]">
+                        {app.visit_purpose_label || app.meeting_type_label || 'Rendez-vous'}
                       </td>
-
-                      {/* 3. Date */}
-                      <td className="py-3 px-4 text-xs">
-                        <span className={`font-sf ${isPast ? 'text-zinc-400 dark:text-zinc-500' : 'text-zinc-800 dark:text-zinc-200 font-semibold'}`}>
-                          {formatDate(app.scheduled_at)}
-                        </span>
+                      <td className="py-3 px-4 whitespace-nowrap text-golden-subhead font-medium tabular-nums text-foreground">
+                        {formatDate(app.scheduled_at)}
                       </td>
 
                       {/* 4. Bouton Préparer */}
@@ -624,11 +606,7 @@ export default function KamAgendaView({
                           <button
                             type="button"
                             onClick={() => router.push(`/kam/prepare-visit?appointmentId=${app.id}`)}
-                            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                              isPast
-                                ? 'bg-black/5 dark:bg-white/5 text-zinc-500 dark:text-zinc-400 hover:bg-black/10 dark:hover:bg-white/10'
-                                : 'bg-[#E4E1DB] dark:bg-[#363336] text-zinc-800 dark:text-zinc-200 hover:bg-white dark:hover:bg-[#403C40]'
-                            }`}
+                            className={`${rowAction} ${styles.secondaryAction} text-foreground`}
                           >
                             Préparer
                           </button>
@@ -636,11 +614,11 @@ export default function KamAgendaView({
                             <button
                               type="button"
                               onClick={() => router.push(`/kam/meeting-report?appointmentId=${app.id}`)}
-                              className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#4F6CE8] hover:bg-[#3D57C5] active:scale-95 text-white transition-all cursor-pointer shadow-xs inline-flex items-center gap-1.5"
+                              className={`${rowAction} ${styles.priority}`}
                               title="Préparer le compte rendu"
                             >
                               <Icons.FileText size={13} />
-                              <span className="hidden sm:inline">Compte rendu</span>
+                              <span>Compte rendu</span>
                             </button>
                           )}
                           {isCompleted && (
@@ -653,10 +631,10 @@ export default function KamAgendaView({
                                   router.push(`/kam/report?reportId=${app.report_id || app.id}&from=agenda`);
                                 }
                               }}
-                              className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-black/5 dark:bg-white/10 text-zinc-600 dark:text-zinc-400 hover:bg-black/10 transition-colors cursor-pointer"
+                              className={`${rowAction} ${styles.secondaryAction} text-foreground`}
                               title="Voir le rapport"
                             >
-                              Rapport
+                              Voir le rapport
                             </button>
                           )}
                         </div>
@@ -671,14 +649,14 @@ export default function KamAgendaView({
       )}
 
       {!loading && !error && totalPages > 1 && (
-        <nav aria-label="Pagination de l'agenda" className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs text-zinc-500 dark:text-zinc-400 shrink-0">
+        <nav aria-label="Pagination de l'agenda" className="flex flex-wrap items-center justify-between gap-3 pt-2 text-golden-subhead text-[color:var(--kam-muted)] shrink-0">
           <span>{pageStart + 1}–{Math.min(pageStart + APPOINTMENTS_PAGE_SIZE, filteredAppointments.length)} sur {filteredAppointments.length} rendez-vous</span>
           <div className="flex items-center gap-2">
-            <button type="button" aria-label="Page précédente" disabled={currentPage === 1} onClick={() => changePage(currentPage - 1)} className="p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-primary-blue">
+            <button type="button" aria-label="Page précédente" disabled={currentPage === 1} onClick={() => changePage(currentPage - 1)} className={`${styles.secondaryAction} flex size-11 items-center justify-center rounded-lg text-foreground transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed`}>
               <Icons.ChevronLeft size={16} />
             </button>
             <span aria-live="polite" aria-atomic="true" className="tabular-nums">Page {currentPage} sur {totalPages}</span>
-            <button type="button" aria-label="Page suivante" disabled={currentPage === totalPages} onClick={() => changePage(currentPage + 1)} className="p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-primary-blue">
+            <button type="button" aria-label="Page suivante" disabled={currentPage === totalPages} onClick={() => changePage(currentPage + 1)} className={`${styles.secondaryAction} flex size-11 items-center justify-center rounded-lg text-foreground transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed`}>
               <Icons.ChevronRight size={16} />
             </button>
           </div>

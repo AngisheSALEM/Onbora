@@ -1,0 +1,47 @@
+.workspace {
+  --kam-card: #fff;
+  --kam-action-surface: #f6f5f2;
+  --kam-action-hover: #eceae5;
+  --kam-muted: #55524e;
+  --kam-accent: var(--color-primary-blue);
+  --kam-accent-strong: #3853c0;
+  --kam-accent-soft: #e9eeff;
+  --kam-accent-soft-hover: #dce5ff;
+  --kam-accent-text: #2d46b5;
+}
+
+:global(.dark) .workspace {
+  --kam-card: #2f2c30;
+  --kam-action-surface: #403b42;
+  --kam-action-hover: #4b4650;
+  --kam-muted: #c7c3cb;
+  --kam-accent-soft: #252f56;
+  --kam-accent-soft-hover: #303d6d;
+  --kam-accent-text: #d4dfff;
+}
+
+.primaryAction {
+  background-color: var(--kam-accent);
+  color: #fff;
+}
+
+.primaryAction:hover {
+  background-color: var(--kam-accent-strong);
+}
+
+.secondaryAction {
+  background-color: var(--kam-action-surface);
+}
+
+.secondaryAction:hover {
+  background-color: var(--kam-action-hover);
+}
+
+.priority {
+  background-color: var(--kam-accent-soft);
+  color: var(--kam-accent-text);
+}
+
+.priority:hover {
+  background-color: var(--kam-accent-soft-hover);
+}

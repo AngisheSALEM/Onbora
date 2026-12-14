@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import KamAccountsTable from './KamAccountsTable';
 import { fetchAPI } from '@/lib/api';
 import { StrategicVisit } from './kamTypes';
 import { useKamContext } from './KamContext';
+import { Icons } from '@/components/shared/Icons';
+import { SkeletonBox } from '@/components/shared/SkeletonLoader';
+import styles from './KamWorkspace.module.css';
 
 interface KamAccountsListViewProps {
   visits: StrategicVisit[];
@@ -40,32 +42,22 @@ export default function KamAccountsListView({
   }, [visits, setFilterCategoryLabel, setFilterOptions]);
 
   const [summaryData, setSummaryData] = useState<{
-    b2bCount: number;
-    newPotentialsCount: number;
-    signalsCount: number;
-    highRiskCount: number;
-    highRiskDelta: string;
-    healthyCount: number;
-    surveillanceCount: number;
-    renewalsCount: number;
+    b2bCount: number | null;
+    newPotentialsCount: number | null;
+    signalsCount: number | null;
+    renewalsCount: number | null;
     renewalsSubtitle: string;
-    upsellCount: number;
-    upsellSubtitle: string;
-    noActionCount: number;
+    upsellCount: number | null;
+    noActionCount: number | null;
     noActionSubtitle: string;
   }>({
-    b2bCount: 0,
-    newPotentialsCount: 0,
-    signalsCount: 0,
-    highRiskCount: 0,
-    highRiskDelta: '',
-    healthyCount: 0,
-    surveillanceCount: 0,
-    renewalsCount: 0,
+    b2bCount: null,
+    newPotentialsCount: null,
+    signalsCount: null,
+    renewalsCount: null,
     renewalsSubtitle: 'Dans les 90 prochains jours',
-    upsellCount: 0,
-    upsellSubtitle: '',
-    noActionCount: 0,
+    upsellCount: null,
+    noActionCount: null,
     noActionSubtitle: 'Depuis plus de 14 jours',
   });
   const [summaryError, setSummaryError] = useState('');
@@ -75,37 +67,31 @@ export default function KamAccountsListView({
     let isMounted = true;
     fetchAPI('/api/kam/portfolio-summary/')
       .then((data) => {
-        if (!isMounted || !data) return;
+        if (!isMounted) return;
+        if (!data?.summary_cards) throw new Error('Missing portfolio summary');
         if (data.summary_cards) {
           const sc = data.summary_cards;
           setSummaryData({
-            b2bCount: sc.b2b_accounts?.count ?? sc.high_risk?.b2b_count ?? sc.high_risk?.total_count ?? visits.length,
-            newPotentialsCount: sc.b2b_accounts?.new_potentials_count ?? sc.high_risk?.new_potentials_count ?? visits.filter(v => v.is_recently_added || !v.orange_contract_end_date).length,
-            signalsCount: sc.b2b_accounts?.signals_count ?? sc.high_risk?.signals_count ?? 1,
-            highRiskCount: sc.high_risk?.count ?? 0,
-            highRiskDelta: sc.high_risk?.delta_text ?? '',
-            healthyCount: sc.high_risk?.healthy_count ?? 0,
-            surveillanceCount: sc.high_risk?.surveillance_count ?? 0,
+            b2bCount: sc.b2b_accounts?.count ?? sc.high_risk?.b2b_count ?? sc.high_risk?.total_count ?? null,
+            newPotentialsCount: sc.b2b_accounts?.new_potentials_count ?? sc.high_risk?.new_potentials_count ?? null,
+            signalsCount: sc.b2b_accounts?.signals_count ?? sc.high_risk?.signals_count ?? null,
             renewalsCount: sc.renewals?.count ?? 0,
             renewalsSubtitle: sc.renewals?.subtitle ?? 'Dans les 90 prochains jours',
             upsellCount: sc.upsell?.count ?? 0,
-            upsellSubtitle: sc.upsell?.subtitle ?? '',
             noActionCount: sc.no_action?.count ?? 0,
             noActionSubtitle: sc.no_action?.subtitle ?? 'Depuis plus de 14 jours',
           });
         }
       })
       .catch(() => {
-        if (isMounted) setSummaryError('Impossible de charger le portefeuille. Réessayez plus tard.');
+        if (isMounted) setSummaryError('Impossible de charger les indicateurs. Rechargez la page pour réessayer.');
       }).finally(() => {
         if (isMounted) setSummaryLoading(false);
       });
     return () => {
       isMounted = false;
     };
-  }, [visits]);
-
-  const router = useRouter();
+  }, []);
 
   const filteredAccounts = useMemo(() => {
     let list = visits;
@@ -125,159 +111,92 @@ export default function KamAccountsListView({
     );
   }, [visits, searchQuery, activeFilter]);
 
+  const accountCount = summaryData.b2bCount ?? visits.length;
+  const metrics = [
+    {
+      href: '/kam/accounts/renewals',
+      title: 'Renouvellements à surveiller',
+      detail: summaryData.renewalsSubtitle,
+      action: 'Voir les échéances',
+      value: summaryData.renewalsCount,
+      icon: Icons.Calendar,
+      priority: true,
+    },
+    {
+      href: '/kam/accounts/upsell',
+      title: 'Opportunités d’upsell',
+      detail: 'Comparateur et signaux',
+      action: 'Voir les opportunités',
+      value: summaryData.upsellCount,
+      icon: Icons.TrendingUp,
+    },
+    {
+      href: '/kam/accounts/no-action',
+      title: 'Sans prochaine action',
+      detail: summaryData.noActionSubtitle,
+      action: 'Voir les comptes à relancer',
+      value: summaryData.noActionCount,
+      icon: Icons.Clock,
+    },
+  ];
+
   return (
-    <div className="flex-1 flex flex-col gap-6 p-6 md:p-8 overflow-y-auto select-none bg-[#ECEAE5] dark:bg-[#242124]">
-      {/* 1. Titre Portefeuille */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black tracking-tight text-zinc-900 dark:text-white">
-            Portefeuille
-          </h1>
-        </div>
-      </div>
+    <div className={`${styles.workspace} flex min-w-0 flex-1 flex-col gap-6 overflow-y-auto bg-background p-5 sm:p-6 lg:p-8`}>
+      <h1 className="text-golden-large-title font-bold tracking-tight text-foreground">Portefeuille</h1>
 
-      {/* Disposition Asymétrique des Cartes Cliquables (redirection vers pages détails dédiées) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Grande Carte Principale à Gauche : Comptes B2B (Anciennement Comptes à risque élevé) */}
-        <div
-          onClick={() => router.push('/kam/accounts/all')}
-          className="lg:col-span-7 bg-[#F6F5F2] dark:bg-[#2D2A2D] rounded-xl p-6 border border-black/5 dark:border-white/5 flex flex-col justify-between cursor-pointer hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors"
-          title="Consulter l'ensemble des comptes B2B"
-        >
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <section aria-labelledby="kam-portfolio-accounts" className="flex flex-col justify-between gap-8 rounded-2xl bg-[var(--kam-card)] p-6">
           <div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                Comptes B2B
-              </span>
-              <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
-                Voir tous les {summaryLoading ? '…' : (summaryData.b2bCount || visits.length)} comptes &rarr;
-              </span>
-            </div>
-            <div className="flex items-center justify-between mt-2">
-              <span className="text-5xl font-black text-zinc-900 dark:text-white tracking-tight">
-                {summaryLoading ? '…' : (summaryData.b2bCount || visits.length)}
-              </span>
-            </div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-2 font-medium">
-              Portefeuille d&apos;entreprises B2B sous gestion
-            </p>
+            <h2 id="kam-portfolio-accounts" className="text-golden-headline font-semibold text-foreground">Comptes B2B</h2>
+            <p className="mt-2 text-golden-hero font-bold tabular-nums tracking-tight text-foreground">{accountCount}</p>
+            <Link href="/kam/accounts/all" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg text-golden-body-sm font-semibold text-foreground hover:underline focus-visible:underline">
+              Voir tous les comptes <Icons.ArrowRight size={16} aria-hidden="true" />
+            </Link>
           </div>
+          <div className="grid grid-cols-2 gap-4">
+            {[
+              { href: '/kam/feed?type=WEB_DISCOVERY', label: 'Nouveaux comptes potentiels', value: summaryData.newPotentialsCount },
+              { href: '/kam/feed', label: 'Signaux', value: summaryData.signalsCount },
+            ].map(({ href, label, value }) => (
+              <Link key={href} href={href} className="group flex min-h-11 flex-col items-start gap-1 rounded-lg text-[color:var(--kam-muted)]">
+                <span className="flex items-center gap-1 text-golden-subhead font-medium group-hover:underline">
+                  {label} <Icons.ArrowRight size={14} className="shrink-0" aria-hidden="true" />
+                </span>
+                <div className="text-golden-title font-semibold tabular-nums text-foreground">
+                  {summaryLoading ? <SkeletonBox width={45} height={26} /> : value ?? '—'}
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
 
-          <div className="mt-6 pt-5 grid grid-cols-2 gap-4 border-t border-black/5 dark:border-white/5">
-            <div
-              onClick={(e) => {
-                e.stopPropagation();
-                router.push('/kam/feed?type=WEB_DISCOVERY');
-              }}
-              className="cursor-pointer group"
-              title="Consulter les nouveaux comptes potentiels détectés"
+        <div className="grid gap-3">
+          {metrics.map(({ href, title, detail, action, value, icon: MetricIcon, priority }) => (
+            <Link
+              key={href}
+              href={href}
+              className={`group flex items-start gap-3 rounded-2xl p-4 transition-colors sm:gap-4 ${priority ? styles.priority : 'bg-[var(--kam-card)] text-foreground hover:bg-[var(--kam-action-surface)]'}`}
             >
-              <span className="text-xs text-zinc-500 dark:text-zinc-400 block group-hover:text-zinc-900 dark:group-hover:text-white transition-colors">
-                Nouveaux comptes potentiels
+              <span className={`mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl ${priority ? 'bg-[var(--kam-accent)] text-white' : 'bg-[var(--kam-action-surface)] text-[color:var(--kam-muted)]'}`}>
+                <MetricIcon size={20} aria-hidden="true" />
               </span>
-              <span className="text-2xl font-bold text-zinc-900 dark:text-white mt-1 block">
-                {summaryLoading ? '…' : summaryData.newPotentialsCount}
-              </span>
-            </div>
-            <div
-              onClick={(e) => {
-                e.stopPropagation();
-                router.push('/kam/feed');
-              }}
-              className="cursor-pointer group"
-              title="Consulter les signaux et actualités"
-            >
-              <span className="text-xs text-zinc-500 dark:text-zinc-400 block group-hover:text-zinc-900 dark:group-hover:text-white transition-colors">
-                Signaux
-              </span>
-              <span className="text-2xl font-bold text-zinc-900 dark:text-white mt-1 block">
-                {summaryLoading ? '…' : summaryData.signalsCount}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* 3 Cartes Empilées Verticalement à Droite : Cliquables vers pages détails */}
-        <div className="lg:col-span-5 flex flex-col gap-3 justify-between">
-          {/* Carte 1 -> /kam/accounts/renewals */}
-          <div
-            onClick={() => router.push('/kam/accounts/renewals')}
-            className="bg-[#F6F5F2] dark:bg-[#2D2A2D] rounded-xl p-4 border border-black/5 dark:border-white/5 flex flex-col justify-between h-full cursor-pointer hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors"
-            title="Consulter le détail des renouvellements à surveiller"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                Renouvellements à surveiller
-              </span>
-              <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                {summaryData.renewalsSubtitle}
-              </span>
-            </div>
-            <div className="flex items-center justify-between mt-2">
-              <span className="text-2xl font-bold text-zinc-900 dark:text-white">
-                {summaryLoading ? '…' : summaryData.renewalsCount}
-              </span>
-              <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
-                Voir &rarr;
-              </span>
-            </div>
-          </div>
-
-          {/* Carte 2 -> /kam/accounts/upsell */}
-          <div
-            onClick={() => router.push('/kam/accounts/upsell')}
-            className="bg-[#F6F5F2] dark:bg-[#2D2A2D] rounded-xl p-4 border border-black/5 dark:border-white/5 flex flex-col justify-between h-full cursor-pointer hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors"
-            title="Consulter le détail des opportunités d’upsell (Comparateur & Signaux)"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                Opportunités d’upsell
-              </span>
-              <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
-                Comparateur & Signaux
-              </span>
-            </div>
-            <div className="flex items-center justify-between mt-2">
-              <span className="text-2xl font-bold text-zinc-900 dark:text-white">
-                {summaryLoading ? '…' : summaryData.upsellCount}
-              </span>
-              <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
-                Voir &rarr;
-              </span>
-            </div>
-          </div>
-
-          {/* Carte 3 -> /kam/accounts/no-action */}
-          <div
-            onClick={() => router.push('/kam/accounts/no-action')}
-            className="bg-[#F6F5F2] dark:bg-[#2D2A2D] rounded-xl p-4 border border-black/5 dark:border-white/5 flex flex-col justify-between h-full cursor-pointer hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors"
-            title="Consulter le détail des comptes sans prochaine action"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                Sans prochaine action
-              </span>
-              <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                {summaryData.noActionSubtitle}
-              </span>
-            </div>
-            <div className="flex items-center justify-between mt-2">
-              <span className="text-2xl font-bold text-zinc-900 dark:text-white">
-                {summaryLoading ? '…' : summaryData.noActionCount}
-              </span>
-              <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
-                Voir &rarr;
-              </span>
-            </div>
-          </div>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-golden-body font-semibold">{title}</h2>
+                <p className={`text-golden-subhead ${priority ? '' : 'text-[color:var(--kam-muted)]'}`}>{detail}</p>
+                <span className="mt-2 inline-flex items-center gap-2 text-golden-subhead font-semibold group-hover:underline">
+                  {action} <Icons.ArrowRight size={15} className="shrink-0" aria-hidden="true" />
+                </span>
+              </div>
+              <div className="self-center text-golden-large-title font-bold tabular-nums">
+                {summaryLoading ? <SkeletonBox width={36} height={32} /> : value ?? '—'}
+              </div>
+            </Link>
+          ))}
         </div>
       </div>
-      {summaryError && <p role="alert" className="text-sm text-zinc-600 dark:text-zinc-300">{summaryError}</p>}
-      <section className="bg-[#F6F5F2] dark:bg-[#2D2A2D] rounded-xl p-6">
-        <div className="flex items-center justify-between gap-4 mb-4">
-          <h2 className="text-sm font-bold text-zinc-900 dark:text-white">Mes comptes B2B ({visits.length})</h2>
-          <Link href="/kam/accounts/all" className="text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:underline focus-visible:underline">Voir tout</Link>
-        </div>
+      {summaryError && <p role="alert" className="text-golden-body-sm text-[color:var(--kam-muted)]">{summaryError}</p>}
+      <section className="rounded-2xl bg-[var(--kam-card)] p-4 sm:p-6">
+        <h2 className="mb-4 text-golden-headline font-semibold text-foreground">Mes comptes B2B ({visits.length})</h2>
         <KamAccountsTable accounts={filteredAccounts.slice(0, 6)} loading={accountsLoading} error={accountsError} onSelectAccount={onSelectAccount} />
       </section>
     </div>
