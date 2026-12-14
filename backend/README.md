@@ -63,3 +63,9 @@ Les applications Django sont organisées par domaines métier étanches :
 `python manage.py seed_kam_portfolios` ajoute 16 comptes clairement identifiés comme démo à chaque KAM actif. `--kam kam1` permet de cibler un seul portefeuille. Les entreprises existantes sont conservées et les relances ne créent pas de doublons. Le seed alimente les quatre cas de fiche compte (churn seul, upsell seul, les deux, aucun), les renouvellements, les prochaines actions et les historiques du radar sans appeler l’IA externe. Il est également intégré à `seed_all` lorsque des KAM actifs existent.
 
 Validation : `python manage.py test kam.test_seed_portfolios kam.test_churn_radar --noinput`.
+
+## Comparatif KAM en local
+
+`python manage.py seed_kam_comparison <id_A> <id_B>` prépare deux parcs hôteliers dans une base SQLite de développement. Les comptes doivent être distincts, sans liaison CRM et sans parc préexistant. Les profils utilisent les offres du catalogue Orange Business RDC. Les volumes de licences et de SIM sont des paramètres du jeu de données. Les prix et les dates de contrat restent vides.
+
+Avant de réutiliser cette base avec des données de production, exécuter `python manage.py seed_kam_comparison <id_A> <id_B> --remove` dans l'environnement de développement. Le retrait cible les offres de cette commande et préserve les comptes et les offres saisies ou importées. L'intégration de production doit alimenter le parc via l'import CRM.
