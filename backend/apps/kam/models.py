@@ -635,6 +635,11 @@ class B2BNewsFeedItem(models.Model):
     discovered_size = models.CharField(max_length=50, blank=True, default='', help_text="Taille estimée (ex: 20-50 salariés, PME)")
     discovered_signals = models.JSONField(default=list, blank=True, help_text="Signaux web détectés (stack tech, recrutement, etc.)")
 
+    company_photo_url = models.URLField(max_length=2048, blank=True, default='')
+    company_photo_source_url = models.URLField(max_length=2048, blank=True, default='')
+    photo_checked_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    photo_changed_at = models.DateTimeField(null=True, blank=True, db_index=True)
+
     # Contenu de l'actualité
     title = models.CharField(max_length=255, help_text="Titre accrocheur du signal d'actualité")
     summary = models.TextField(help_text="Synthèse factuelle de l'actualité")
@@ -669,6 +674,10 @@ class B2BNewsFeedItem(models.Model):
         target = self.enterprise.name if self.enterprise else self.discovered_company_name
         tag = "Web" if self.is_web_discovery else "Portefeuille"
         return f"[{tag}] {target} : {self.title}"
+
+
+class LeadImageSearchBudget(models.Model):
+    """Serialise les reservations du quota des recherches d images."""
 
 
 class AnalysisSignalRun(models.Model):

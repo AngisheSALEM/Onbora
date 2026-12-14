@@ -69,3 +69,9 @@ Validation : `python manage.py test kam.test_seed_portfolios kam.test_churn_rada
 `python manage.py seed_kam_comparison <id_A> <id_B>` prépare deux parcs hôteliers dans une base SQLite de développement. Les comptes doivent être distincts, sans liaison CRM et sans parc préexistant. Les profils utilisent les offres du catalogue Orange Business RDC. Les volumes de licences et de SIM sont des paramètres du jeu de données. Les prix et les dates de contrat restent vides.
 
 Avant de réutiliser cette base avec des données de production, exécuter `python manage.py seed_kam_comparison <id_A> <id_B> --remove` dans l'environnement de développement. Le retrait cible les offres de cette commande et préserve les comptes et les offres saisies ou importées. L'intégration de production doit alimenter le parc via l'import CRM.
+
+## Photos des nouveaux leads
+
+Le worker `python manage.py run_lead_image_search --loop` recherche les images publiques des nouveaux leads avec SerpAPI. La clé `ONBORA_SERPAPI_API_KEY` se configure côté serveur. Chaque lead est recherché au plus une fois par tranche de 24 heures. Le worker utilise le plus bas des plafonds `ONBORA_SERVICE_CALLS_PER_DAY`, `ONBORA_WORKSPACE_CALLS_PER_DAY` et `ONBORA_CLIENT_CALLS_PER_DAY` pour ses appels d’images.
+
+`python manage.py run_lead_image_search --lead <uuid>` permet de cibler un lead arrivé à échéance. Le serveur ASGI notifie les clients KAM authentifiés via `/ws/kam/lead-photos/`. En développement, démarrer le backend avec `python -m uvicorn onbora.asgi:application --port 8000` et le worker dans un processus distinct.

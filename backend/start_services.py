@@ -19,11 +19,12 @@ def main():
     signal.signal(signal.SIGINT, stop)
     try:
         commands = [
-            [sys.executable, "-m", "gunicorn", "onbora.wsgi:application", "--bind",
-             f"0.0.0.0:{os.getenv('PORT', '8000')}"],
+            [sys.executable, "-m", "uvicorn", "onbora.asgi:application", "--host", "0.0.0.0",
+             "--port", os.getenv("PORT", "8000"), "--ws-max-size", "4096"],
             [sys.executable, "manage.py", "run_ai_jobs"],
             [sys.executable, "manage.py", "run_company_research", "--loop"],
             [sys.executable, "manage.py", "run_dynamics_imports"],
+            [sys.executable, "manage.py", "run_lead_image_search", "--loop"],
         ]
         for command in commands:
             processes.append(subprocess.Popen(command, cwd=Path(__file__).resolve().parent))

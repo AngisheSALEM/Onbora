@@ -12,7 +12,7 @@ import { Icons } from '@/components/shared/Icons';
 
 import { SkeletonNewsLoader } from '@/components/shared/SkeletonLoader';
 
-import { fetchAPI } from '@/lib/api';
+import { fetchAPI, openLeadPhotosSocket } from '@/lib/api';
 
 import { B2BNewsItem } from './kamTypes';
 
@@ -270,6 +270,53 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
   }, [fetchFeedData]);
 
 
+
+  useEffect(() => {
+    if (scope !== 'WEB_DISCOVERY') return;
+
+    let socket: WebSocket | null = null;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let request: AbortController | undefined;
+
+    const connect = () => {
+      socket = openLeadPhotosSocket();
+      if (!socket) return;
+
+      socket.onmessage = () => {
+        request?.abort();
+        const controller = new AbortController();
+        request = controller;
+        fetchFeedData(controller.signal).then((res) => {
+          if (controller.signal.aborted || !Array.isArray(res?.results)) return;
+          const photos = new Map<string, B2BNewsItem>(
+            res.results.map((item: B2BNewsItem) => [item.id, item]),
+          );
+          setFeedItems((items) => items.map((item) => {
+            const update = photos.get(item.id);
+            return update && update.company_photo_url !== item.company_photo_url
+              ? { ...item, company_photo_url: update.company_photo_url }
+              : item;
+          }));
+        }).catch(() => {
+          // The existing feed and its manual refresh remain usable.
+        });
+      };
+      socket.onclose = ({ code }) => {
+        if (code !== 4401) retry = setTimeout(connect, 10000);
+      };
+    };
+
+    connect();
+    return () => {
+      clearTimeout(retry);
+      request?.abort();
+      if (socket) {
+        socket.onclose = null;
+        socket.onmessage = null;
+        socket.close();
+      }
+    };
+  }, [fetchFeedData, scope]);
 
   const loadFeed = async () => {
 

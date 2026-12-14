@@ -1,5 +1,16 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000';
 
+export function openLeadPhotosSocket() {
+  const token = localStorage.getItem('token');
+  if (!token) return null;
+
+  const url = new URL('/ws/kam/lead-photos/', API_URL);
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  const socket = new WebSocket(url);
+  socket.addEventListener('open', () => socket.send(token), { once: true });
+  return socket;
+}
+
 function isAbortError(error: unknown, signal?: AbortSignal | null): boolean {
   if (signal?.aborted) return true;
   if (!error) return false;

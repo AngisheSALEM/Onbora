@@ -20,4 +20,13 @@ from django.core.asgi import get_asgi_application
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'onbora.settings')
 
-application = get_asgi_application()
+django_application = get_asgi_application()
+
+
+async def application(scope, receive, send):
+    if scope['type'] != 'websocket':
+        return await django_application(scope, receive, send)
+    if scope['path'] == '/ws/kam/lead-photos/':
+        from kam.lead_photo_socket import lead_photo_socket
+        return await lead_photo_socket(receive, send)
+    await send({'type': 'websocket.close', 'code': 4404})

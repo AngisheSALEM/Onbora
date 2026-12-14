@@ -123,6 +123,8 @@ class AccountMemoryEventSerializer(serializers.ModelSerializer):
 from .models import B2BNewsFeedItem
 
 class B2BNewsFeedItemSerializer(serializers.ModelSerializer):
+    company_photo_url = serializers.ReadOnlyField()
+    company_photo_source_url = serializers.ReadOnlyField()
     account_origin = serializers.SerializerMethodField()
     is_profile_entry = serializers.SerializerMethodField()
     lead_basis = serializers.SerializerMethodField()
@@ -158,6 +160,7 @@ class B2BNewsFeedItemSerializer(serializers.ModelSerializer):
             'enterprise_assigned_kam', 'is_web_discovery',
             'discovered_company_name', 'discovered_website', 'discovered_sector',
             'discovered_location', 'discovered_size', 'discovered_signals',
+            'company_photo_url', 'company_photo_source_url',
             'title', 'summary', 'source_name', 'source_url',
             'category', 'category_display', 'priority', 'priority_display',
             'signal_strength', 'signal_strength_display', 'signal_score', 'signal_rationale',
