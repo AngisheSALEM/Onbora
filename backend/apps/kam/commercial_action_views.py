@@ -20,8 +20,7 @@ class B2BNewsCommercialActionView(APIView):
             raise PermissionDenied("Accès réservé aux équipes KAM.")
         items = B2BNewsFeedItem.objects.select_related("enterprise", "enterprise__seed_import")
         if not privileged:
-            items = items.filter(Q(is_web_discovery=True)
-                                 | Q(enterprise__assigned_kam=user)
-                                 | Q(enterprise__assigned_kam__isnull=True))
+            items = items.filter(Q(enterprise__assigned_kam=user)
+                                 | Q(is_web_discovery=True, enterprise__assigned_kam__isnull=True))
         item = get_object_or_404(items, pk=pk)
         return Response(feed_detail(item))

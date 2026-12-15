@@ -29,6 +29,7 @@ export default function KamNewLeadCard({ item, publishedLabel, converting, onOpe
         website={item.discovered_website || ''}
         sector={item.discovered_sector || item.enterprise_sector || ''}
         photo={item.company_photo_url}
+        contacts={item.contacts}
       />
 
       <div className="space-y-3">

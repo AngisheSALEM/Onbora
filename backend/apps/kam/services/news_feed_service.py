@@ -14,6 +14,11 @@ from rest_framework.exceptions import PermissionDenied
 logger = logging.getLogger(__name__)
 
 
+def local_feed_scope(user):
+    location = (getattr(user, "location", "") or "").strip()
+    return re.split(r"[,/()]|\s+[-–—]\s+", location, maxsplit=1)[0].strip()
+
+
 class B2BNewsFeedService:
     """
     Service de veille stratégique et fil d'actualité B2B pour les Key Account Managers (KAM).
@@ -45,6 +50,8 @@ class B2BNewsFeedService:
         signal_strength: Optional[str] = None,
         limit: int = 50,
         origin: Optional[str] = None,
+        page: int = 1,
+        local_only: bool = False,
     ) -> Dict[str, Any]:
         """
         Récupère le fil d'actualité filtré et agrégé pour le KAM connecté.
@@ -72,6 +79,14 @@ class B2BNewsFeedService:
                 eid_int = int(clean_eid)
                 qs = qs.filter(enterprise_id=eid_int)
 
+        location = local_feed_scope(user)
+        if local_only and location:
+            pattern = rf"\b{re.escape(location)}\b"
+            account_location = Q(enterprise__location__iregex=pattern)
+            missing_account_location = Q(enterprise__location__isnull=True) | Q(enterprise__location="")
+            account_location |= missing_account_location & Q(enterprise__city__iexact=location)
+            qs = qs.filter(Q(discovered_location__iregex=pattern) | (Q(discovered_location="") & account_location))
+
         base_qs = qs
         # Filtrage par type de fil (Nouveaux leads / Portefeuille / Tous)
         if feed_type == 'PORTFOLIO':
@@ -79,7 +94,7 @@ class B2BNewsFeedService:
         elif feed_type == 'WEB_DISCOVERY':
             qs = qs.filter(is_web_discovery=True)
             without_photo = Case(When(company_photo_url='', then=1), default=0)
-            qs = qs.order_by(without_photo, '-published_at', '-created_at')
+            qs = qs.order_by(without_photo, '-published_at', '-created_at', 'pk')
 
         # Filtre par intensité de signal (Signaux forts / Signaux faibles)
         if signal_strength and signal_strength.upper() in ('STRONG', 'WEAK'):
@@ -108,7 +123,12 @@ class B2BNewsFeedService:
             )
 
         total_count = qs.count()
-        items = list(qs[:limit])
+        page_count = max(1, (total_count + limit - 1) // limit)
+        page = min(max(1, page), page_count)
+        offset = (page - 1) * limit
+        if feed_type != 'WEB_DISCOVERY':
+            qs = qs.order_by('-published_at', '-created_at', 'pk')
+        items = list(qs[offset:offset + limit])
 
         # Métriques globales rapides
 
@@ -121,7 +141,10 @@ class B2BNewsFeedService:
             strong_signals=Count('pk', filter=Q(signal_strength='STRONG')),
             weak_signals=Count('pk', filter=Q(signal_strength='WEAK')),
         )
-        return {"items": items, "total_count": total_count, "counters": counters}
+        return {
+            "items": items, "total_count": total_count, "counters": counters,
+            "page": page, "page_count": page_count, "location": location,
+        }
 
 
     @classmethod

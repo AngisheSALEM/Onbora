@@ -43,6 +43,12 @@ class B2BNewsFeedListView(APIView):
         if limit_param and limit_param.isdigit():
             limit = max(1, min(100, int(limit_param)))
 
+        page_param = request.query_params.get('page', '1')
+        page = int(page_param) if page_param.isascii() and page_param.isdecimal() and len(page_param) <= 9 else 1
+        area = request.query_params.get('area', 'all')
+        if area not in ('local', 'all'):
+            raise ValidationError({'area': 'Choisissez local ou all.'})
+
         data = B2BNewsFeedService.get_feed(
             user=request.user,
             feed_type=feed_type,
@@ -53,12 +59,17 @@ class B2BNewsFeedListView(APIView):
             signal_strength=signal_param,
             limit=limit,
             origin=origin,
+            page=page,
+            local_only=area == 'local',
         )
 
         serializer = B2BNewsFeedItemSerializer(data["items"], many=True)
         return Response({
             "count": data["total_count"],
             "counters": data["counters"],
+            "page": data["page"],
+            "page_count": data["page_count"],
+            "location": data["location"],
             "results": serializer.data
         }, status=status.HTTP_200_OK)
 

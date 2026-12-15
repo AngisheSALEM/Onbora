@@ -3,6 +3,7 @@
 from apps.ai_core.services.commercial_action import build_commercial_action, recorded_commercial_angle
 from apps.ai_core.services.commercial_offer_fit import suggest_commercial_offers
 from kam.serializers import B2BNewsFeedItemSerializer
+from kam.services.lead_contacts import lead_contacts
 
 
 def feed_detail(item):
@@ -25,6 +26,7 @@ def feed_detail(item):
             "website": item.discovered_website or getattr(enterprise, "website", "") or "",
             "sector": sector,
             "photo_url": item.company_photo_url,
+            "contacts": lead_contacts(enterprise),
             "activity_label": B2BNewsFeedItemSerializer().get_lead_basis(item),
             "title": item.title,
             "summary": item.summary,

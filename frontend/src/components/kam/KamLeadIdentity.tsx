@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { Icons } from '@/components/shared/Icons';
+import type { KamLeadContact } from './kamTypes';
 
 export function publicWebsite(value: string) {
   if (!value.trim()) return null;
@@ -20,13 +21,14 @@ interface KamLeadIdentityProps {
   website: string;
   sector: string;
   photo?: string;
+  contacts?: KamLeadContact[];
   address?: string;
   detail?: boolean;
 }
 
-export default function KamLeadIdentity({ name, location, website, sector, photo, address, detail }: KamLeadIdentityProps) {
+export default function KamLeadIdentity({ name, location, website, sector, photo, contacts = [], address, detail }: KamLeadIdentityProps) {
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
-  const contact = publicWebsite(website);
+  const site = publicWebsite(website);
   const term = 'text-golden-eyebrow font-medium text-zinc-600 dark:text-zinc-400';
   const description = 'break-words text-golden-body-sm text-zinc-800 dark:text-zinc-200';
 
@@ -65,13 +67,39 @@ export default function KamLeadIdentity({ name, location, website, sector, photo
           <div>
             <dt className={term}>Contact</dt>
             <dd className={description}>
-              {contact ? (
-                <a href={contact.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 underline underline-offset-4 focus-visible:outline-2">
-                  {contact.hostname.replace(/^www\./, '')}<Icons.ExternalLink size={13} aria-hidden="true" />
-                </a>
+              {contacts.length ? (
+                <ul className="space-y-1">
+                  {contacts.map(({ kind, value, source_url }) => {
+                    const source = publicWebsite(source_url);
+                    const href = kind === 'email' ? `mailto:${encodeURIComponent(value).replace('%40', '@')}`
+                      : `tel:${value.replace(/[^+0-9]/g, '')}`;
+                    return (
+                      <li key={kind} className="flex flex-wrap items-center gap-x-2">
+                        <a href={href} className="underline underline-offset-4 focus-visible:outline-2">
+                          {value}
+                        </a>
+                        {source && (
+                          <a href={source.href} target="_blank" rel="noopener noreferrer" aria-label={`Source · ${value}`} className="inline-flex items-center gap-1 text-golden-subhead underline underline-offset-4 focus-visible:outline-2">
+                            Source <Icons.ExternalLink size={12} aria-hidden="true" />
+                          </a>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
               ) : 'Non renseigné'}
             </dd>
           </div>
+          {site && (
+            <div>
+              <dt className={term}>Site web</dt>
+              <dd className={description}>
+                <a href={site.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 underline underline-offset-4 focus-visible:outline-2">
+                  {site.hostname.replace(/^www\./, '')}<Icons.ExternalLink size={13} aria-hidden="true" />
+                </a>
+              </dd>
+            </div>
+          )}
           <div>
             <dt className={term}>Secteur d’activité</dt>
             <dd className={description}>{sector || 'Non renseigné'}</dd>

@@ -2,7 +2,7 @@
 
 
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 
 import Link from 'next/link';
 
@@ -18,10 +18,12 @@ import { B2BNewsItem } from './kamTypes';
 
 import { useKamContext } from './KamContext';
 import KamNewLeadCard, { KamNewLeadCardSkeleton } from './KamNewLeadCard';
+import Pagination from './Pagination';
 
 
 
 type FeedScope = 'WEB_DISCOVERY' | 'PORTFOLIO';
+const PAGE_SIZE = 12;
 
 
 
@@ -69,6 +71,12 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
 
 
   const [savedOnly, setSavedOnly] = useState(false);
+  const [area, setArea] = useState<'local' | 'all'>('local');
+  const [location, setLocation] = useState<string | null>(null);
+  const [requestedPage, setRequestedPage] = useState({ key: '', page: 1 });
+  const [pageInfo, setPageInfo] = useState({ page: 1, pages: 1, count: 0 });
+  const feedHeader = useRef<HTMLHeadingElement>(null);
+
   const title = scope === 'WEB_DISCOVERY' ? 'Nouveaux leads' : 'Actualité portefeuille';
 
   const [convertingId, setConvertingId] = useState<string | null>(null);
@@ -182,32 +190,29 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
 
 
 
+  const filterKey = JSON.stringify([scope, savedOnly, area, signalFilter, debouncedSearch]);
+  const page = requestedPage.key === filterKey ? requestedPage.page : 1;
   const fetchFeedData = useCallback(async (signal?: AbortSignal) => {
+    const params = new URLSearchParams({ type: scope, area, page: String(page), limit: String(PAGE_SIZE) });
+    if (savedOnly) params.set('saved', 'true');
+    if (signalFilter !== 'ALL') params.set('signal', signalFilter);
+    if (debouncedSearch) params.set('search', debouncedSearch);
+    return fetchAPI(`/api/kam/feed/?${params}`, signal ? { signal } : {});
+  }, [scope, area, page, savedOnly, signalFilter, debouncedSearch]);
 
-    let url = `/api/kam/feed/?type=${scope}&`;
-    if (savedOnly) url += 'saved=true&';
-
-    if (signalFilter !== 'ALL') {
-
-      url += `signal=${encodeURIComponent(signalFilter)}&`;
-
-    }
-
-
-
-    if (debouncedSearch) {
-
-      url += `search=${encodeURIComponent(debouncedSearch)}&`;
-
-    }
-
-
-
-    return await fetchAPI(url, signal ? { signal } : {});
-
-  }, [scope, savedOnly, signalFilter, debouncedSearch]);
-
-
+  const applyFeedData = useCallback((response: {
+    results?: B2BNewsItem[];
+    counters?: typeof counters;
+    location?: string;
+    page?: number;
+    page_count?: number;
+    count?: number;
+  } | null) => {
+    setFeedItems(Array.isArray(response?.results) ? response.results : []);
+    if (response?.counters) setCounters(response.counters);
+    setLocation(response?.location ?? '');
+    setPageInfo({ page: response?.page ?? 1, pages: response?.page_count ?? 1, count: response?.count ?? 0 });
+  }, []);
 
   useEffect(() => {
 
@@ -226,17 +231,7 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
 
         if (!ignore) {
 
-          if (res && Array.isArray(res.results)) {
-
-            setFeedItems(res.results);
-
-            if (res.counters) setCounters(res.counters);
-
-          } else {
-
-            setFeedItems([]);
-
-          }
+          applyFeedData(res);
 
           setLoading(false);
 
@@ -267,7 +262,7 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
 
     };
 
-  }, [fetchFeedData]);
+  }, [fetchFeedData, applyFeedData]);
 
 
 
@@ -288,8 +283,7 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
         request = controller;
         fetchFeedData(controller.signal).then((res) => {
           if (controller.signal.aborted || !Array.isArray(res?.results)) return;
-          setFeedItems(res.results);
-          if (res.counters) setCounters(res.counters);
+          applyFeedData(res);
         }).catch(() => {
           // The existing feed and its manual refresh remain usable.
         });
@@ -309,7 +303,7 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
         socket.close();
       }
     };
-  }, [fetchFeedData, scope]);
+  }, [fetchFeedData, scope, applyFeedData]);
 
   const loadFeed = async () => {
 
@@ -319,17 +313,7 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
 
       const res = await fetchFeedData();
 
-      if (res && Array.isArray(res.results)) {
-
-        setFeedItems(res.results);
-
-        if (res.counters) setCounters(res.counters);
-
-      } else {
-
-        setFeedItems([]);
-
-      }
+      applyFeedData(res);
 
     } catch (err: unknown) {
 
@@ -646,7 +630,7 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
 
       <div className="space-y-1">
 
-        <h1 className="text-[34px] leading-[40px] font-black text-zinc-900 dark:text-white tracking-tight">
+        <h1 ref={feedHeader} className="text-[34px] leading-[40px] font-black text-zinc-900 dark:text-white tracking-tight">
 
           {title}
 
@@ -678,6 +662,27 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
         </div>
 
 
+        <div className="flex w-fit flex-wrap items-center gap-1 rounded-xl bg-black/[0.04] p-1 dark:bg-white/[0.06]" role="group" aria-label="Localisation des signaux">
+          <button
+            type="button"
+            onClick={() => setArea('local')}
+            disabled={location === ''}
+            aria-pressed={area === 'local' && location !== ''}
+            className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-golden-subhead font-semibold aria-pressed:bg-white aria-pressed:text-[#2D46B5] disabled:cursor-default disabled:opacity-60 dark:aria-pressed:bg-[#2D2A2D] dark:aria-pressed:text-[#D4DFFF] focus-visible:outline-2"
+          >
+            <Icons.MapPin size={15} aria-hidden="true" />
+            {location ? `Ma localisation · ${location}` : 'Ma localisation'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setArea('all')}
+            aria-pressed={area === 'all' || location === ''}
+            className="min-h-11 cursor-pointer rounded-lg px-3 text-golden-subhead font-semibold aria-pressed:bg-white aria-pressed:text-[#2D46B5] dark:aria-pressed:bg-[#2D2A2D] dark:aria-pressed:text-[#D4DFFF] focus-visible:outline-2"
+          >
+            Tous les signaux
+          </button>
+        </div>
+
         {/* Action Button: Refresh */}
 
         <button
@@ -699,6 +704,10 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
       </div>
 
 
+
+      {location === '' && (
+        <p className="text-golden-subhead text-zinc-600 dark:text-zinc-400">Renseignez votre ville dans les paramètres pour filtrer les signaux par localisation.</p>
+      )}
 
       {/* Active Signal Filter Indicator if set via Search Bar Filter */}
 
@@ -1213,6 +1222,20 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
 
 
 
+      {!loading && !error && pageInfo.pages > 1 && (
+        <Pagination
+          currentPage={pageInfo.page}
+          totalPages={pageInfo.pages}
+          totalItems={pageInfo.count}
+          pageSize={PAGE_SIZE}
+          itemName={scope === 'WEB_DISCOVERY' ? 'leads' : 'signaux'}
+          className="border-t-0!"
+          onPageChange={(nextPage) => {
+            setRequestedPage({ key: filterKey, page: nextPage });
+            feedHeader.current?.scrollIntoView({ block: 'start' });
+          }}
+        />
+      )}
     </div>
 
   );

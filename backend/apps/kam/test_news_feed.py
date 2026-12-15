@@ -98,6 +98,37 @@ class B2BNewsFeedServiceTestCase(TestCase):
         all_news = B2BNewsFeedService.get_feed(self.kam_user, limit=1)
         self.assertEqual(all_news['items'], [recent])
 
+    def test_local_filter_uses_kam_city_and_paginates_before_serialization(self):
+        self.kam_user.location = "Kinshasa (Gombe)"
+        self.kam_user.save(update_fields=["location"])
+        photo_url = "https://encrypted-tbn0.gstatic.com/images?q=local"
+        lead_with_photo = B2BNewsFeedItem.objects.create(
+            title="Kinshasa illustré", is_web_discovery=True,
+            discovered_location="Kinshasa, Kinshasa", company_photo_url=photo_url,
+        )
+        local_account = Enterprise.objects.create(name="Compte local", location="Kinshasa")
+        other_local_lead = B2BNewsFeedItem.objects.create(
+            title="Kinshasa", is_web_discovery=True, enterprise=local_account,
+        )
+        B2BNewsFeedItem.objects.create(
+            title="Lead Lubumbashi", is_web_discovery=True, discovered_location="Lubumbashi", enterprise=local_account,
+        )
+        url = reverse("kam-feed-list")
+        params = {"type": "WEB_DISCOVERY", "area": "local", "limit": 1}
+        first = self.client.get(url, params).json()
+        last = self.client.get(url, {**params, "page": 2}).json()
+        self.assertEqual((first["count"], first["page_count"], first["location"]), (2, 2, "Kinshasa"))
+        self.assertEqual(first["results"][0]["id"], str(lead_with_photo.pk))
+        self.assertEqual(last["results"][0]["id"], str(other_local_lead.pk))
+        self.assertEqual(last["page"], 2)
+
+        all_leads = self.client.get(url, {**params, "area": "all"}).json()
+        self.assertEqual(all_leads["count"], 3)
+        self.kam_user.location = ""
+        self.kam_user.save(update_fields=["location"])
+        fallback = self.client.get(url, params).json()
+        self.assertEqual((fallback["count"], fallback["location"]), (3, ""))
+
     def test_commercial_signal_scorer_heuristics(self):
         # 1. Strong signal: incident / concurrent
         res_incident = commercial_signal_scorer.score_news(

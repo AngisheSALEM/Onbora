@@ -328,3 +328,9 @@ Les bases du test sont isolées ; aucun appel fournisseur payant.
   affirmé à partir du seul secteur, aucun jumeau pour un dossier incomplet.
 - Non-régression : import Dynamics, seed et visibilité KAM, comparaison avec parc
   connu ou inconnu ; build Next.js, ESLint et contrôles design/architecture.
+
+### Contacts et navigation du flux KAM — 15 décembre 2026
+
+- `kam.test_commercial_action` vérifie la restitution du téléphone et de l’e-mail, la source des coordonnées issues de la recherche et l’exclusion des coordonnées sans preuve.
+- `kam.test_news_feed` vérifie le filtre selon la ville du KAM, le flux complet, le repli pour les profils sans ville et la pagination après le tri des leads avec photo.
+- Vérification Web sur le profil KAM de Kinshasa. Passage à la page suivante, retour à la première page avec « Tous les signaux » et liens de téléphone, d’e-mail et de site web distincts dans une fiche.

@@ -169,11 +169,14 @@ export interface MeetingDebrief {
   next_step_recommendation: string;
 }
 
+export type KamLeadContact = { kind: 'phone' | 'email'; value: string; source_url: string };
+
 export interface B2BNewsItem {
   account_origin?: AccountOrigin;
   is_profile_entry?: boolean;
   lead_basis?: string;
   company_photo_url?: string;
+  contacts?: KamLeadContact[];
   id: string;
   enterprise?: number | null;
   enterprise_name?: string;

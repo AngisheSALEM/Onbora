@@ -8,6 +8,7 @@ import { Icons } from '@/components/shared/Icons';
 import { useKamContext } from './KamContext';
 import KamLeadIdentity, { publicWebsite } from './KamLeadIdentity';
 import KamAddToPortfolioButton from './KamAddToPortfolioButton';
+import type { KamLeadContact } from './kamTypes';
 import styles from './KamCommercialActionView.module.css';
 
 interface CommercialAction {
@@ -22,6 +23,7 @@ interface CommercialAction {
     website: string;
     sector: string;
     photo_url: string;
+    contacts: KamLeadContact[];
     activity_label: string;
     title: string;
     summary: string;
@@ -121,6 +123,7 @@ export default function KamCommercialActionView({ newsId }: { newsId: string }) 
                 website={data.profile.website}
                 sector={data.profile.sector}
                 photo={data.profile.photo_url}
+                contacts={data.profile.contacts}
                 detail
               />
             </header>

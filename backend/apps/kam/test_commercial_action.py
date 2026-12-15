@@ -121,6 +121,35 @@ class CommercialActionAPITests(TestCase):
         self.assertEqual(offer["name"], "Microsoft 365")
         self.assertIn("agriculture", offer["question"])
 
+    def test_contact_keeps_research_source_in_detail_and_feed(self):
+        source = "https://www.example.org/nous-contacter"
+        organisation = Enterprise.objects.create(
+            name="Entreprise pilote", website="https://www.example.org/",
+            contact_phone="+243 810 000 000",
+            scraped_data={
+                "identity": {"status": "confirmed"},
+                "sources": [{"id": "src", "url": source, "relationship": "confirmed_match"}],
+                "evidence": [{"id": "proof", "source_id": "src", "excerpt": "Contact : info@example.org"}],
+                "facts": [
+                    {"field": "business_contacts", "statement": "Contact : info@example.org",
+                     "value": "info@example.org", "support_status": "supported", "evidence_ids": ["proof"]},
+                    {"field": "business_contacts", "statement": "hidden@example.org",
+                     "value": "hidden@example.org", "support_status": "supported", "evidence_ids": ["unverified"]},
+                ],
+            },
+        )
+        self.lead.enterprise = organisation
+        self.lead.save(update_fields=["enterprise"])
+        result = self.client.get(self.url(self.lead)).data["profile"]
+        self.assertEqual(result["website"], organisation.website)
+        expected = [
+            {"kind": "email", "value": "info@example.org", "source_url": source},
+            {"kind": "phone", "value": organisation.contact_phone, "source_url": ""},
+        ]
+        self.assertEqual(result["contacts"], expected)
+        response = self.client.get("/api/kam/feed/", {"type": "WEB_DISCOVERY"})
+        self.assertEqual(response.data["results"][0]["contacts"], expected)
+
     def test_unknown_news_returns_404(self):
         response = self.client.get(f"/api/kam/feed/{uuid.uuid4()}/commercial-action/")
         self.assertEqual(response.status_code, 404)
