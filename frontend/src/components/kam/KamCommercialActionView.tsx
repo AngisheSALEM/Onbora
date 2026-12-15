@@ -29,7 +29,14 @@ interface CommercialAction {
     summary: string;
     source_url: string;
   };
-  offer_opportunities: Array<{ name: string; reason: string; question: string; source_url: string }>;
+  offer_opportunities: Array<{
+    name: string;
+    reason: string;
+    question: string;
+    source_url: string;
+    evidence?: string;
+    evidence_url?: string;
+  }>;
   can_add_to_portfolio: boolean;
   is_in_portfolio: boolean;
 }
@@ -157,6 +164,7 @@ export default function KamCommercialActionView({ newsId }: { newsId: string }) 
                 <ul className="space-y-5">
                   {data.offer_opportunities.map((offer) => {
                     const offerSource = publicWebsite(offer.source_url);
+                    const evidenceSource = publicWebsite(offer.evidence_url || '');
                     return (
                       <li key={offer.name} className="space-y-1">
                         <h3 className="text-golden-body font-semibold text-foreground">
@@ -167,6 +175,14 @@ export default function KamCommercialActionView({ newsId }: { newsId: string }) 
                           ) : offer.name}
                         </h3>
                         <p className={body}>{offer.reason}</p>
+                        {offer.evidence && (
+                          <p className="break-words text-golden-body-sm text-zinc-700 dark:text-zinc-200">
+                            <strong>Élément relevé</strong> · {offer.evidence}{' '}
+                            {evidenceSource && (
+                              <a href={evidenceSource.href} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-4 focus-visible:outline-2">Source</a>
+                            )}
+                          </p>
+                        )}
                         <p className="text-golden-body-sm text-zinc-700 dark:text-zinc-200">
                           <strong>À vérifier</strong> · {offer.question}
                         </p>

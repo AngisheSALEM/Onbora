@@ -635,6 +635,7 @@ class B2BNewsFeedItem(models.Model):
     discovered_size = models.CharField(max_length=50, blank=True, default='', help_text="Taille estimée (ex: 20-50 salariés, PME)")
     discovered_signals = models.JSONField(default=list, blank=True, help_text="Signaux web détectés (stack tech, recrutement, etc.)")
 
+    lead_offer_analysis = models.JSONField(default=dict, blank=True)
     company_photo_url = models.URLField(max_length=2048, blank=True, default='')
     company_photo_source_url = models.URLField(max_length=2048, blank=True, default='')
     photo_checked_at = models.DateTimeField(null=True, blank=True, db_index=True)

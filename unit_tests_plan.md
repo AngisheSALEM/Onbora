@@ -334,3 +334,9 @@ Les bases du test sont isolées ; aucun appel fournisseur payant.
 - `kam.test_commercial_action` vérifie la restitution du téléphone et de l’e-mail, la source des coordonnées issues de la recherche et l’exclusion des coordonnées sans preuve.
 - `kam.test_news_feed` vérifie le filtre selon la ville du KAM, le flux complet, le repli pour les profils sans ville et la pagination après le tri des leads avec photo.
 - Vérification Web sur le profil KAM de Kinshasa. Passage à la page suivante, retour à la première page avec « Tous les signaux » et liens de téléphone, d’e-mail et de site web distincts dans une fiche.
+
+### Recommandations du Core AI dans les nouveaux leads — 15 décembre 2026
+
+- `kam.test_lead_offer_analysis` vérifie le traitement des leads ouverts, la conservation de la source, la relance sans réécriture et le recalcul lorsque l’activité change.
+- `kam.test_commercial_action` vérifie les recommandations du catalogue et la restitution des informations permettant de les qualifier.
+- Vérification Web sur la carte et la fiche de SANRU. Les offres, les éléments relevés et les questions de qualification sont visibles.

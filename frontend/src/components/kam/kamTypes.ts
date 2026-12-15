@@ -177,6 +177,7 @@ export interface B2BNewsItem {
   lead_basis?: string;
   company_photo_url?: string;
   contacts?: KamLeadContact[];
+  lead_offer_names?: string[];
   id: string;
   enterprise?: number | null;
   enterprise_name?: string;

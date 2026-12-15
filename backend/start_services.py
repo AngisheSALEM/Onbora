@@ -25,6 +25,7 @@ def main():
             [sys.executable, "manage.py", "run_company_research", "--loop"],
             [sys.executable, "manage.py", "run_dynamics_imports"],
             [sys.executable, "manage.py", "run_lead_image_search", "--loop"],
+            [sys.executable, "manage.py", "run_lead_offer_analysis", "--loop"],
         ]
         for command in commands:
             processes.append(subprocess.Popen(command, cwd=Path(__file__).resolve().parent))

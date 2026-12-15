@@ -2,6 +2,7 @@
 
 from apps.ai_core.services.commercial_action import build_commercial_action, recorded_commercial_angle
 from apps.ai_core.services.commercial_offer_fit import suggest_commercial_offers
+from apps.ai_core.services.lead_offer_analysis import analyze_lead_offers, evidence_signature, lead_evidence
 from kam.serializers import B2BNewsFeedItemSerializer
 from kam.services.lead_contacts import lead_contacts
 
@@ -18,6 +19,15 @@ def feed_detail(item):
         recommended_action=item.recommended_action,
     )
     sector = item.discovered_sector or getattr(enterprise, "sector", "") or ""
+    if item.is_web_discovery:
+        evidence = lead_evidence(item)
+        signature = evidence_signature(evidence)
+        analysis = item.lead_offer_analysis
+        if analysis.get("signature") != signature:
+            analysis = analyze_lead_offers(evidence, signature)
+        opportunities = analysis["offers"]
+    else:
+        opportunities = suggest_commercial_offers(sector, item.title, item.summary, angle, item.signal_rationale)
     action.update(
         interest_reason=angle or item.signal_rationale.strip(),
         profile={
@@ -33,9 +43,7 @@ def feed_detail(item):
             "source_url": item.source_url,
         },
         recorded_offer=item.recommended_offer.strip(),
-        offer_opportunities=suggest_commercial_offers(
-            sector, item.title, item.summary, angle, item.signal_rationale,
-        ),
+        offer_opportunities=opportunities,
         can_add_to_portfolio=item.is_web_discovery and not item.is_converted_to_portfolio,
         is_in_portfolio=not item.is_web_discovery or item.is_converted_to_portfolio,
     )

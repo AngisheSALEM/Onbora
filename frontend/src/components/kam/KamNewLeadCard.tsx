@@ -41,6 +41,11 @@ export default function KamNewLeadCard({ item, publishedLabel, converting, onOpe
           <button type="button" onClick={onOpen} className="text-left cursor-pointer hover:text-[#4F6CE8] focus-visible:outline-2 focus-visible:outline-[#4F6CE8]">{headline}</button>
         </h2>
         {item.summary !== headline && <p className="text-[16px] leading-[26px] text-zinc-600 dark:text-zinc-300 break-words">{item.summary}</p>}
+        {Boolean(item.lead_offer_names?.length) && (
+          <p className="text-golden-body-sm text-zinc-700 dark:text-zinc-200">
+            <strong>Offres à explorer</strong> · {item.lead_offer_names?.join(' · ')}
+          </p>
+        )}
 
       </div>
 
