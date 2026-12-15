@@ -171,6 +171,8 @@ export interface MeetingDebrief {
 
 export type KamLeadContact = { kind: 'phone' | 'email'; value: string; source_url: string };
 
+export type KamLeadQualification = 'qualified' | 'incomplete' | 'to_qualify';
+
 export interface B2BNewsItem {
   account_origin?: AccountOrigin;
   is_profile_entry?: boolean;
@@ -178,6 +180,7 @@ export interface B2BNewsItem {
   company_photo_url?: string;
   contacts?: KamLeadContact[];
   lead_offer_names?: string[];
+  lead_qualification_status?: KamLeadQualification | null;
   id: string;
   enterprise?: number | null;
   enterprise_name?: string;

@@ -125,11 +125,16 @@ from .models import B2BNewsFeedItem
 class B2BNewsFeedItemSerializer(serializers.ModelSerializer):
     contacts = serializers.SerializerMethodField()
     lead_offer_names = serializers.SerializerMethodField()
+    lead_qualification_status = serializers.SerializerMethodField()
     company_photo_url = serializers.ReadOnlyField()
     company_photo_source_url = serializers.ReadOnlyField()
     account_origin = serializers.SerializerMethodField()
     is_profile_entry = serializers.SerializerMethodField()
     lead_basis = serializers.SerializerMethodField()
+
+    def get_lead_qualification_status(self, obj):
+        from kam.services.lead_qualification import lead_qualification_status
+        return lead_qualification_status(obj)
 
     def get_lead_offer_names(self, obj):
         return [offer["name"] for offer in obj.lead_offer_analysis.get("offers", [])]
@@ -170,6 +175,7 @@ class B2BNewsFeedItemSerializer(serializers.ModelSerializer):
             'discovered_company_name', 'discovered_website', 'discovered_sector',
             'discovered_location', 'discovered_size', 'discovered_signals',
             'company_photo_url', 'company_photo_source_url', 'contacts', 'lead_offer_names',
+            'lead_qualification_status',
             'title', 'summary', 'source_name', 'source_url',
             'category', 'category_display', 'priority', 'priority_display',
             'signal_strength', 'signal_strength_display', 'signal_score', 'signal_rationale',

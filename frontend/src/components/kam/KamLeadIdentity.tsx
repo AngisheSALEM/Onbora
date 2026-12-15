@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import { Icons } from '@/components/shared/Icons';
 import type { KamLeadContact } from './kamTypes';
@@ -24,9 +24,10 @@ interface KamLeadIdentityProps {
   contacts?: KamLeadContact[];
   address?: string;
   detail?: boolean;
+  qualificationBadge?: ReactNode;
 }
 
-export default function KamLeadIdentity({ name, location, website, sector, photo, contacts = [], address, detail }: KamLeadIdentityProps) {
+export default function KamLeadIdentity({ name, location, website, sector, photo, contacts = [], address, detail, qualificationBadge }: KamLeadIdentityProps) {
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const site = publicWebsite(website);
   const term = 'text-golden-eyebrow font-medium text-zinc-600 dark:text-zinc-400';
@@ -55,10 +56,13 @@ export default function KamLeadIdentity({ name, location, website, sector, photo
         {detail ? (
           <h1 className="break-words text-golden-title font-semibold tracking-tight text-foreground sm:text-golden-large-title">{name}</h1>
         ) : (
-          <dl>
-            <dt className={term}>Nom de l’entreprise</dt>
-            <dd className="break-words text-golden-headline font-semibold text-foreground">{name}</dd>
-          </dl>
+          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+            <dl className="min-w-0">
+              <dt className={term}>Nom de l’entreprise</dt>
+              <dd className="break-words text-golden-headline font-semibold text-foreground">{name}</dd>
+            </dl>
+            {qualificationBadge}
+          </div>
         )}
         <dl className="space-y-3">
           <div>

@@ -8,7 +8,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework import status
 from sales.models import Enterprise, Plaque
-from kam.models import B2BNewsFeedItem
+from kam.models import B2BNewsFeedItem, KamVisitReport
 from kam.services.news_feed_service import B2BNewsFeedService
 from ai_core.services.commercial_signal_scorer import commercial_signal_scorer
 
@@ -128,6 +128,34 @@ class B2BNewsFeedServiceTestCase(TestCase):
         self.kam_user.save(update_fields=["location"])
         fallback = self.client.get(url, params).json()
         self.assertEqual((fallback["count"], fallback["location"]), (3, ""))
+
+    def test_lead_badges_distinguish_confirmed_needs_from_candidate_offers(self):
+        self.enterprise.contact_email = "info@example.org"
+        self.enterprise.save(update_fields=["contact_email"])
+        candidate = B2BNewsFeedItem.objects.create(
+            title="Signal avec offre à explorer", is_web_discovery=True, enterprise=self.enterprise,
+            lead_offer_analysis={"status": "ready", "offers": [{"name": "Liaison Internet"}]},
+        )
+        known_only = B2BNewsFeedItem.objects.create(
+            title="Entreprise repérée", is_web_discovery=True, discovered_location="Kinshasa",
+            discovered_sector="Services",
+        )
+        KamVisitReport.objects.create(
+            enterprise=self.enterprise, kam=self.kam_user, confirmed_needs=["Piste issue d’un brouillon"],
+        )
+
+        def statuses():
+            with self.assertNumQueries(3):
+                response = self.client.get(reverse("kam-feed-list"), {"type": "WEB_DISCOVERY"})
+            self.assertEqual(response.status_code, 200)
+            return {row["id"]: row["lead_qualification_status"] for row in response.data["results"]}
+
+        self.assertEqual(statuses(), {str(candidate.pk): "incomplete", str(known_only.pk): "to_qualify"})
+        KamVisitReport.objects.create(
+            enterprise=self.enterprise, kam=self.kam_user, confirmed_needs=["Liaison entre les bureaux"],
+            crm_payload={"reviewed_by": self.kam_user.pk},
+        )
+        self.assertEqual(statuses(), {str(candidate.pk): "qualified", str(known_only.pk): "to_qualify"})
 
     def test_commercial_signal_scorer_heuristics(self):
         # 1. Strong signal: incident / concurrent

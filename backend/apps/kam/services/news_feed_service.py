@@ -8,6 +8,7 @@ from django.db import transaction
 from django.db.models import Case, Count, Q, When
 from sales.models import Enterprise, Plaque
 from kam.models import B2BNewsFeedItem
+from kam.services.lead_qualification import with_lead_qualification
 from ai_core.services.commercial_signal_scorer import commercial_signal_scorer
 from rest_framework.exceptions import PermissionDenied
 
@@ -36,7 +37,7 @@ class B2BNewsFeedService:
         if user is not None and user.role == 'KAM':
             qs = qs.filter(Q(enterprise__assigned_kam=user) | Q(
                 is_web_discovery=True, enterprise__assigned_kam__isnull=True))
-        return qs
+        return with_lead_qualification(qs)
 
     @classmethod
     def get_feed(
