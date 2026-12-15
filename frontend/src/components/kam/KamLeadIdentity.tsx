@@ -38,9 +38,16 @@ export default function KamLeadIdentity({ name, location, website, sector, photo
         {photo && failedPhoto !== photo ? (
           <Image src={photo} alt={`Visuel de ${name}`} fill sizes="192px" unoptimized className="object-cover" onError={() => setFailedPhoto(photo)} />
         ) : (
-          <div className="flex h-full flex-col items-center justify-center gap-3 text-zinc-600 dark:text-zinc-400">
-            <Icons.Building size={36} aria-hidden="true" />
-            <span className="text-golden-subhead">Photo non disponible</span>
+          <div className="flex h-full flex-col items-center justify-center gap-2 bg-background p-3 text-[color:var(--kam-muted,var(--foreground))]">
+            <Image
+              src="/illustrations/kam/lead-placeholder.webp"
+              alt=""
+              width={384}
+              height={279}
+              className="h-auto w-full max-w-40 rounded-md saturate-75"
+              unoptimized
+            />
+            <span className="text-center text-golden-subhead">Photo non disponible</span>
           </div>
         )}
       </div>

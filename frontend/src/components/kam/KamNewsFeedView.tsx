@@ -5,6 +5,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 
 import Link from 'next/link';
+import Image from 'next/image';
 
 import { useRouter } from 'next/navigation';
 
@@ -36,6 +37,7 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
   const {
 
     searchQuery,
+    setSearchQuery,
 
     visits,
 
@@ -127,6 +129,17 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
   // Signal filter is controlled via search bar filter dropdown in KamHeader
 
   const signalFilter = (activeFilter === 'STRONG' || activeFilter === 'WEAK') ? activeFilter : 'ALL';
+  const hasFilters = Boolean(debouncedSearch || savedOnly || signalFilter !== 'ALL' || (area === 'local' && location));
+
+  const resetFeedFilters = () => {
+    setSearchQuery('');
+    setDebouncedSearch('');
+    setSavedOnly(false);
+    setArea('all');
+    setActiveFilter('ALL');
+    setRequestedPage({ key: '', page: 1 });
+  };
+
 
 
 
@@ -792,32 +805,32 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
         </div>
 
       ) : feedItems.length === 0 ? (
-
-        <div className="p-14 text-center bg-[#F6F5F2] dark:bg-[#2D2A2D] rounded-3xl border border-black/5 dark:border-white/5 space-y-3 max-w-md mx-auto">
-
-          <Icons.Newspaper size={34} className="text-zinc-400 mx-auto" />
-
-          <h3 className="text-sm font-bold text-zinc-900 dark:text-white">Aucun signal trouvé</h3>
-
-          <p className="text-xs text-zinc-500">
-
-            Aucun résultat ne correspond à votre filtre. Vous pouvez lancer une actualisation du flux.
-
-          </p>
-
+        <section className="mx-auto w-full max-w-md space-y-3 rounded-2xl bg-[#F6F5F2] p-6 text-center dark:bg-[#2D2A2D] sm:p-8">
+          <Image
+            src={scope === 'WEB_DISCOVERY' ? '/illustrations/kam/lead-empty.webp' : '/illustrations/kam/portfolio-empty.webp'}
+            alt=""
+            width={384}
+            height={scope === 'WEB_DISCOVERY' ? 320 : 384}
+            className="mx-auto h-auto max-h-40 w-auto max-w-full rounded-lg object-contain saturate-75"
+            unoptimized
+          />
+          <h2 className="text-golden-headline font-semibold text-foreground">
+            {scope === 'WEB_DISCOVERY' ? 'Aucun lead trouvé' : 'Aucun signal trouvé'}
+          </h2>
+          {hasFilters && (
+            <p className="text-golden-body-sm text-zinc-600 dark:text-zinc-300">
+              {debouncedSearch ? `Aucun résultat pour « ${debouncedSearch} » avec ces filtres.` : 'Aucun résultat ne correspond aux filtres actifs.'}
+            </p>
+          )}
           <button
-
-            onClick={handleRefreshFeed}
-
-            className="px-4 py-2 bg-[#4F6CE8] text-white rounded-xl text-xs font-semibold cursor-pointer"
-
+            type="button"
+            onClick={hasFilters ? resetFeedFilters : handleRefreshFeed}
+            disabled={!hasFilters && refreshing}
+            className="min-h-11 cursor-pointer rounded-lg bg-[#4F6CE8] px-4 text-golden-body-sm font-semibold text-white hover:bg-[#3E5AC8] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50"
           >
-
-            Actualiser
-
+            {hasFilters ? 'Réinitialiser les filtres' : refreshing ? 'Actualisation…' : 'Actualiser'}
           </button>
-
-        </div>
+        </section>
 
       ) : (
 
