@@ -288,15 +288,8 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
         request = controller;
         fetchFeedData(controller.signal).then((res) => {
           if (controller.signal.aborted || !Array.isArray(res?.results)) return;
-          const photos = new Map<string, B2BNewsItem>(
-            res.results.map((item: B2BNewsItem) => [item.id, item]),
-          );
-          setFeedItems((items) => items.map((item) => {
-            const update = photos.get(item.id);
-            return update && update.company_photo_url !== item.company_photo_url
-              ? { ...item, company_photo_url: update.company_photo_url }
-              : item;
-          }));
+          setFeedItems(res.results);
+          if (res.counters) setCounters(res.counters);
         }).catch(() => {
           // The existing feed and its manual refresh remain usable.
         });

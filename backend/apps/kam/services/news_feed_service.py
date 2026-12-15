@@ -5,7 +5,7 @@ from typing import Dict, Any, List, Optional
 from datetime import datetime
 from django.utils import timezone
 from django.db import transaction
-from django.db.models import Q, Count
+from django.db.models import Case, Count, Q, When
 from sales.models import Enterprise, Plaque
 from kam.models import B2BNewsFeedItem
 from ai_core.services.commercial_signal_scorer import commercial_signal_scorer
@@ -78,6 +78,8 @@ class B2BNewsFeedService:
             qs = qs.filter(is_web_discovery=False)
         elif feed_type == 'WEB_DISCOVERY':
             qs = qs.filter(is_web_discovery=True)
+            without_photo = Case(When(company_photo_url='', then=1), default=0)
+            qs = qs.order_by(without_photo, '-published_at', '-created_at')
 
         # Filtre par intensité de signal (Signaux forts / Signaux faibles)
         if signal_strength and signal_strength.upper() in ('STRONG', 'WEAK'):

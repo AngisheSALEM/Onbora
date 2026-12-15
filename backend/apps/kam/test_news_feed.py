@@ -1,7 +1,10 @@
 import uuid
+from datetime import timedelta
+
 from django.test import TestCase
 from django.contrib.auth import get_user_model
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework import status
 from sales.models import Enterprise, Plaque
@@ -74,6 +77,26 @@ class B2BNewsFeedServiceTestCase(TestCase):
         for item in weak_feed["items"]:
             self.assertEqual(item.signal_strength, 'WEAK')
             self.assertLess(item.signal_score, 70)
+
+    def test_discovery_prioritizes_photos_before_applying_the_limit(self):
+        now = timezone.now()
+        recent = B2BNewsFeedItem.objects.create(
+            title="Lead récent", is_web_discovery=True, published_at=now,
+        )
+        older_photo = B2BNewsFeedItem.objects.create(
+            title="Ancien lead avec photo", is_web_discovery=True,
+            published_at=now - timedelta(days=2),
+            company_photo_url="https://encrypted-tbn0.gstatic.com/images?q=older",
+        )
+        recent_photo = B2BNewsFeedItem.objects.create(
+            title="Lead récent avec photo", is_web_discovery=True,
+            published_at=now - timedelta(days=1),
+            company_photo_url="https://encrypted-tbn0.gstatic.com/images?q=recent",
+        )
+        discovery = B2BNewsFeedService.get_feed(self.kam_user, feed_type='WEB_DISCOVERY', limit=2)
+        self.assertEqual(discovery['items'], [recent_photo, older_photo])
+        all_news = B2BNewsFeedService.get_feed(self.kam_user, limit=1)
+        self.assertEqual(all_news['items'], [recent])
 
     def test_commercial_signal_scorer_heuristics(self):
         # 1. Strong signal: incident / concurrent
