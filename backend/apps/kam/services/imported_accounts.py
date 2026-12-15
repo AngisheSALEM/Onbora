@@ -2,6 +2,7 @@
 import uuid
 from urllib.parse import urlsplit
 
+from apps.ai_core.services.commercial_action import recorded_commercial_angle
 from kam.models import B2BNewsFeedItem
 
 
@@ -22,10 +23,6 @@ def lead_information(enterprise, payload):
     details = [activity, *public[:4]]
     if enterprise.address:
         details.append('Adresse : ' + enterprise.address)
-    rationale = ('Cet élément public fournit un point de départ pour contacter l’entreprise. '
-                 'Vérifiez les équipes concernées, le calendrier et les besoins associés.') if event else (
-        'Cette entreprise est à qualifier au regard de son activité. '
-        'Aucun événement commercial précis n’est établi ; identifiez ses usages et ses priorités lors du premier échange.')
     url = ''
     if event:
         captures = {capture['id']: capture for capture in enterprise.scraped_data.get('evidence', [])}
@@ -41,7 +38,7 @@ def lead_information(enterprise, payload):
     except ValueError:
         url = ''
     return {'basis': basis, 'title': (event['statement'] if event else activity)[:255],
-            'summary': ' '.join(dict.fromkeys(details))[:1000], 'rationale': rationale, 'source_url': url}
+            'summary': ' '.join(dict.fromkeys(details))[:1000], 'source_url': url}
 
 
 def publish_imported_account(record, enterprise):
@@ -59,7 +56,7 @@ def publish_imported_account(record, enterprise):
         # A registry profile is not an economic event or a commercial signal.
         'source_url': information['source_url'], 'category': 'NEW_ACCOUNT', 'priority': 'NORMAL',
         'signal_strength': 'WEAK', 'signal_score': 0, 'signal_rationale': '',
-        'commercial_angle': information['rationale'], 'recommended_offer': '',
+        'commercial_angle': '', 'recommended_offer': '',
         'recommended_action': 'Identifier l’interlocuteur et qualifier les usages, les difficultés et les services existants.',
         'discovered_company_name': payload['name'][:150],
         'discovered_website': enterprise.website or '',
@@ -69,7 +66,8 @@ def publish_imported_account(record, enterprise):
     item, created = B2BNewsFeedItem.objects.get_or_create(
         id=import_entry_id(record.external_id), defaults=fields)
     if not created:
-        # Preserve publication time, read status and favorites across re-imports.
+        # Preserve recorded analysis, publication time, read status and favorites across re-imports.
+        fields['commercial_angle'] = recorded_commercial_angle(item.commercial_angle)
         for key, value in fields.items():
             setattr(item, key, value)
         item.save(update_fields=[*fields, 'updated_at'])

@@ -66,7 +66,7 @@ class ImportedAccountScreensTests(APITestCase):
         self.assertEqual(lead['summary'], self.lead['activity'])
         self.assertEqual(lead['title'], self.lead['activity'])
         self.assertEqual(lead['lead_basis'], 'Activité à qualifier')
-        self.assertIn('Aucun événement commercial précis', lead['commercial_angle'])
+        self.assertEqual(lead['commercial_angle'], '')
         self.assertEqual(self.feed('PORTFOLIO')['count'], 0)
         response = self.client.post(f"/api/kam/feed/{lead['id']}/convert/")
         self.assertEqual(response.status_code, 200, response.data)

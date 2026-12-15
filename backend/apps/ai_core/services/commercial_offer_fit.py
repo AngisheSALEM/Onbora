@@ -22,6 +22,12 @@ OFFER_FIT = (
         "Comment les rapports non cliniques sont-ils partagés aujourd’hui, et combien de personnes y contribuent ?",
     ),
     (
+        ("sante, agriculture et education", "programmes multisectoriels"),
+        "microsoft_365",
+        "Des équipes qui gèrent des programmes dans plusieurs domaines peuvent utiliser un espace commun pour centraliser les rapports et suivre les dossiers entre programmes.",
+        "Les équipes santé, agriculture et éducation travaillent-elles avec des fichiers séparés ou un espace partagé ?",
+    ),
+    (
         ("interconnexion", "multi-sites", "multisite", "nouvelles implantations", "plusieurs sites"),
         "liaison_specialisee_vpn",
         "Un réseau privé peut relier les sites qui doivent accéder aux mêmes outils de gestion depuis plusieurs implantations.",
@@ -53,7 +59,10 @@ def published_offers():
 def suggest_commercial_offers(*context):
     normalized = unicodedata.normalize("NFKD", " ".join(value or "" for value in context).casefold())
     evidence = "".join(char for char in normalized if not unicodedata.combining(char))
-    matches = [entry for entry in OFFER_FIT if any(term in evidence for term in entry[0])]
+    matches = {}
+    for terms, service_id, reason, question in OFFER_FIT:
+        if any(term in evidence for term in terms):
+            matches.setdefault(service_id, (reason, question))
     if not matches:
         return []
 
@@ -65,5 +74,5 @@ def suggest_commercial_offers(*context):
             "reason": reason,
             "question": question,
         }
-        for _, service_id, reason, question in matches if service_id in offerings
+        for service_id, (reason, question) in matches.items() if service_id in offerings
     ][:3]

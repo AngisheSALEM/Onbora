@@ -106,6 +106,21 @@ class CommercialActionAPITests(TestCase):
         self.assertIn("couverture", offers[0]["question"])
         self.assertTrue(offers[0]["source_url"].startswith("https://"))
 
+    def test_legacy_import_angle_is_replaced_by_an_offer_linked_to_activity(self):
+        self.lead.commercial_angle = (
+            "Cette entreprise est à qualifier au regard de son activité. "
+            "Aucun événement commercial précis n’est établi ; identifiez ses usages et ses priorités lors du premier échange."
+        )
+        self.lead.title = "Santé, agriculture et éducation"
+        self.lead.summary = self.lead.title
+        self.lead.save(update_fields=["commercial_angle", "title", "summary"])
+        response = self.client.get(self.url(self.lead))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["interest_reason"], "")
+        [offer] = response.data["offer_opportunities"]
+        self.assertEqual(offer["name"], "Microsoft 365")
+        self.assertIn("agriculture", offer["question"])
+
     def test_unknown_news_returns_404(self):
         response = self.client.get(f"/api/kam/feed/{uuid.uuid4()}/commercial-action/")
         self.assertEqual(response.status_code, 404)

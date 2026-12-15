@@ -7,6 +7,7 @@ import { SkeletonBox } from '@/components/shared/SkeletonLoader';
 import { Icons } from '@/components/shared/Icons';
 import { useKamContext } from './KamContext';
 import KamLeadIdentity, { publicWebsite } from './KamLeadIdentity';
+import KamAddToPortfolioButton from './KamAddToPortfolioButton';
 import styles from './KamCommercialActionView.module.css';
 
 interface CommercialAction {
@@ -83,11 +84,13 @@ export default function KamCommercialActionView({ newsId }: { newsId: string }) 
       <article className="mx-auto w-full max-w-[960px] pb-12">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <button type="button" onClick={handleReturn} className="min-h-11 rounded-lg px-3 py-2 text-[14px] leading-[22px] font-medium text-zinc-600 dark:text-zinc-300 hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4F6CE8]">Retour</button>
-          {data && (
-            <button type="button" onClick={handleAddToPortfolio} disabled={adding || !data.can_add_to_portfolio} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#4F6CE8] px-4 py-2 text-[14px] leading-[22px] font-semibold text-white hover:bg-[#3E5AC8] disabled:bg-black/5 disabled:text-zinc-500 dark:disabled:bg-white/10 dark:disabled:text-zinc-400 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F6CE8]">
-              {adding && <SkeletonBox width={16} height={16} rounded="rounded-md" />}
-              {adding ? 'Ajout en cours' : data.is_in_portfolio ? 'Ajouté au portefeuille' : 'Ajouter au portefeuille'}
-            </button>
+          {data?.can_add_to_portfolio && (
+            <KamAddToPortfolioButton pending={adding} onClick={handleAddToPortfolio} />
+          )}
+          {data?.is_in_portfolio && (
+            <span role="status" className="inline-flex items-center gap-2 text-golden-body-sm text-zinc-700 dark:text-zinc-200">
+              <Icons.CheckCircle size={16} aria-hidden="true" /> Au portefeuille
+            </span>
           )}
         </div>
         {addError && <p role="alert" className="mb-4 text-[14px] leading-[22px] text-zinc-700 dark:text-zinc-300">{addError}</p>}
@@ -135,10 +138,12 @@ export default function KamCommercialActionView({ newsId }: { newsId: string }) 
               )}
             </section>
 
-            <section className={`${surface} space-y-3`}>
-              <h2 className={sectionTitle}>Pourquoi contacter cette entreprise ?</h2>
-              <p className={body}>{data.interest_reason}</p>
-            </section>
+            {data.interest_reason && (
+              <section className={`${surface} space-y-3`}>
+                <h2 className={sectionTitle}>Angle commercial</h2>
+                <p className={body}>{data.interest_reason}</p>
+              </section>
+            )}
 
             <section className={`${surface} space-y-4`}>
               <h2 className={sectionTitle}>Pourquoi nos offres pourraient l’intéresser</h2>

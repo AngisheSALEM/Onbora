@@ -6,6 +6,7 @@ import { Icons } from '@/components/shared/Icons';
 import { SkeletonBox } from '@/components/shared/SkeletonLoader';
 import { B2BNewsItem } from './kamTypes';
 import KamLeadIdentity from './KamLeadIdentity';
+import KamAddToPortfolioButton from './KamAddToPortfolioButton';
 
 interface KamNewLeadCardProps {
   item: B2BNewsItem;
@@ -39,28 +40,26 @@ export default function KamNewLeadCard({ item, publishedLabel, converting, onOpe
           <button type="button" onClick={onOpen} className="text-left cursor-pointer hover:text-[#4F6CE8] focus-visible:outline-2 focus-visible:outline-[#4F6CE8]">{headline}</button>
         </h2>
         {item.summary !== headline && <p className="text-[16px] leading-[26px] text-zinc-600 dark:text-zinc-300 break-words">{item.summary}</p>}
-        {item.is_profile_entry && item.commercial_angle && (
-          <div className="space-y-1 text-[14px] leading-[22px] text-zinc-600 dark:text-zinc-300">
-            <h3 className="font-semibold text-zinc-900 dark:text-white">Pourquoi la contacter ?</h3>
-            <p>{item.commercial_angle}</p>
-          </div>
-        )}
+
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={onOpen}
+            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-[#4F6CE8] px-4 text-golden-body-sm font-semibold text-white hover:bg-[#3E5AC8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F6CE8]"
+          >
+            Détail <Icons.ArrowRight size={16} aria-hidden="true" />
+          </button>
           {item.is_converted_to_portfolio ? (
             <>
-              <span className="inline-flex items-center gap-2 text-[13px] leading-[21px] text-zinc-600 dark:text-zinc-300"><Icons.CheckCircle size={16} />Ajouté au portefeuille</span>
-              {item.enterprise && <Link href={`/kam/briefing?id=account-${item.enterprise}&tab=compare`} className="text-[14px] leading-[22px] font-semibold text-[#4F6CE8]">Comparer</Link>}
+              <span className="inline-flex items-center gap-2 text-golden-subhead text-zinc-600 dark:text-zinc-300"><Icons.CheckCircle size={16} aria-hidden="true" />Ajouté au portefeuille</span>
+              {item.enterprise && <Link href={`/kam/briefing?id=account-${item.enterprise}&tab=compare`} className="text-golden-body-sm font-semibold text-[#4F6CE8]">Comparer</Link>}
             </>
           ) : (
-            <button type="button" onClick={onConvert} disabled={converting} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#4F6CE8] px-4 py-2 text-[14px] leading-[22px] font-semibold text-white hover:bg-[#3E5AC8] disabled:opacity-70 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F6CE8]">
-              {converting ? <SkeletonBox width={16} height={16} rounded="rounded-md" /> : <Icons.UserPlus size={16} />}
-              {converting ? 'Ajout en cours' : 'Ajouter au portefeuille'}
-            </button>
+            <KamAddToPortfolioButton pending={converting} onClick={onConvert} />
           )}
-          <button type="button" onClick={onOpen} className="min-h-11 text-[14px] leading-[22px] font-medium text-zinc-600 dark:text-zinc-300 hover:text-[#4F6CE8] cursor-pointer">Détail</button>
         </div>
         <div className="flex items-center gap-3">
           {item.source_url && <a href={item.source_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 text-[13px] leading-[21px] text-zinc-500 dark:text-zinc-400 hover:text-[#4F6CE8]">Source<Icons.ExternalLink size={13} /></a>}
@@ -84,7 +83,10 @@ export function KamNewLeadCardSkeleton() {
           </div>
           <SkeletonBox width="75%" height={24} />
           <SkeletonBox height={64} />
-          <SkeletonBox width={192} height={44} rounded="rounded-lg" />
+          <div className="flex items-center gap-3">
+            <SkeletonBox width={92} height={44} rounded="rounded-lg" />
+            <SkeletonBox width={44} height={44} rounded="rounded-full" />
+          </div>
         </div>
       ))}
     </div>
