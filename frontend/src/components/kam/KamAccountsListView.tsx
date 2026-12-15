@@ -196,7 +196,15 @@ export default function KamAccountsListView({
       </div>
       {summaryError && <p role="alert" className="text-golden-body-sm text-[color:var(--kam-muted)]">{summaryError}</p>}
       <section className="rounded-2xl bg-[var(--kam-card)] p-4 sm:p-6">
-        <h2 className="mb-4 text-golden-headline font-semibold text-foreground">Mes comptes B2B ({visits.length})</h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-golden-headline font-semibold text-foreground">Mes comptes B2B ({visits.length})</h2>
+          <Link
+            href="/kam/accounts/all"
+            className={`${styles.priority} inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-golden-body-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2`}
+          >
+            Voir tous les comptes <Icons.ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
         <KamAccountsTable accounts={filteredAccounts.slice(0, 6)} loading={accountsLoading} error={accountsError} onSelectAccount={onSelectAccount} />
       </section>
     </div>
