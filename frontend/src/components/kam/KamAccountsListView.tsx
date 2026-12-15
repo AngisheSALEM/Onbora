@@ -155,8 +155,8 @@ export default function KamAccountsListView({
           </div>
           <div className="grid grid-cols-2 gap-4">
             {[
-              { href: '/kam/feed?type=WEB_DISCOVERY', label: 'Nouveaux comptes potentiels', value: summaryData.newPotentialsCount },
-              { href: '/kam/feed', label: 'Signaux', value: summaryData.signalsCount },
+              { href: '/kam/feed/leads', label: 'Nouveaux comptes potentiels', value: summaryData.newPotentialsCount },
+              { href: '/kam/feed/portfolio', label: 'Signaux', value: summaryData.signalsCount },
             ].map(({ href, label, value }) => (
               <Link key={href} href={href} className="group flex min-h-11 flex-col items-start gap-1 rounded-lg text-[color:var(--kam-muted)]">
                 <span className="flex items-center gap-1 text-golden-subhead font-medium group-hover:underline">
