@@ -173,6 +173,29 @@ class CommercialActionAPITests(TestCase):
         self.assertFalse(response.data["can_add_to_portfolio"])
         self.assertTrue(response.data["is_in_portfolio"])
 
+    def test_portfolio_detail_prioritizes_signal_and_existing_account_actions(self):
+        self.client.force_authenticate(self.other_kam)
+        excerpt = "Le compte annonce une nouvelle opération de financement. " * 6
+        self.portfolio.title = excerpt[:255]
+        self.portfolio.summary = excerpt
+        self.portfolio.source_name = "Publication du compte"
+        self.portfolio.source_url = "https://example.org/actualites"
+        self.portfolio.commercial_angle = "Vérifier les conséquences pour l’interconnexion existante."
+        self.portfolio.recommended_action = "Présenter le point lors du prochain rendez-vous."
+        self.portfolio.save()
+        response = self.client.get(self.url(self.portfolio))
+        self.assertEqual(response.status_code, 200)
+        data = response.data
+        self.assertNotIn("profile", data)
+        self.assertNotIn("offer_opportunities", data)
+        signal = data["signal"]
+        self.assertEqual(signal["account_id"], self.enterprise.pk)
+        self.assertEqual(signal["title"], f"Actualité du compte · {self.enterprise.name}")
+        self.assertEqual(signal["summary"], excerpt.strip())
+        self.assertEqual(signal["source_url"], self.portfolio.source_url)
+        self.assertEqual(signal["impact"], self.portfolio.commercial_angle)
+        self.assertEqual(signal["next_action"], self.portfolio.recommended_action)
+
     def test_client_role_is_denied(self):
         self.client.force_authenticate(self.client_user)
         self.assertEqual(self.client.get(self.url(self.lead)).status_code, 403)

@@ -1,6 +1,6 @@
-import KamCommercialActionView from '@/components/kam/KamCommercialActionView';
+import KamPortfolioNewsDetail from '@/components/kam/KamPortfolioNewsDetail';
 
-export default async function KamCommercialActionPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function KamPortfolioNewsDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return <KamCommercialActionView key={id} newsId={id} />;
+  return <KamPortfolioNewsDetail key={id} newsId={id} />;
 }
