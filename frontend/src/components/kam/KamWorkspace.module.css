@@ -45,3 +45,24 @@
 .priority:hover {
   background-color: var(--kam-accent-soft-hover);
 }
+
+.directoryLink {
+  color: var(--kam-accent-text);
+}
+
+.directoryLink:hover,
+.directoryLink:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .directoryLink svg {
+    transition: transform 180ms ease-out;
+  }
+
+  .directoryLink:hover svg,
+  .directoryLink:focus-visible svg {
+    transform: translateX(4px);
+  }
+}

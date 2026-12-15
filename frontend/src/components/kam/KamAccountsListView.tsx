@@ -18,6 +18,8 @@ interface KamAccountsListViewProps {
   onOpenDebrief: (visit: StrategicVisit) => void;
 }
 
+const directoryLinkClass = `${styles.directoryLink} inline-flex min-h-9 items-center gap-1.5 text-golden-body-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 [@media(pointer:coarse)]:min-h-11`;
+
 export default function KamAccountsListView({
   visits,
   onSelectAccount,
@@ -149,8 +151,8 @@ export default function KamAccountsListView({
           <div>
             <h2 id="kam-portfolio-accounts" className="text-golden-headline font-semibold text-foreground">Comptes B2B</h2>
             <p className="mt-2 text-golden-hero font-bold tabular-nums tracking-tight text-foreground">{accountCount}</p>
-            <Link href="/kam/accounts/all" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg text-golden-body-sm font-semibold text-foreground hover:underline focus-visible:underline">
-              Voir tous les comptes <Icons.ArrowRight size={16} aria-hidden="true" />
+            <Link href="/kam/accounts/all" className={`mt-3 ${directoryLinkClass}`}>
+              Voir tous les comptes <Icons.ArrowRight size={14} aria-hidden="true" />
             </Link>
           </div>
           <div className="grid grid-cols-2 gap-4">
@@ -200,9 +202,9 @@ export default function KamAccountsListView({
           <h2 className="text-golden-headline font-semibold text-foreground">Mes comptes B2B ({visits.length})</h2>
           <Link
             href="/kam/accounts/all"
-            className={`${styles.priority} inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-golden-body-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2`}
+            className={directoryLinkClass}
           >
-            Voir tous les comptes <Icons.ArrowRight size={16} aria-hidden="true" />
+            Voir tous les comptes <Icons.ArrowRight size={14} aria-hidden="true" />
           </Link>
         </div>
         <KamAccountsTable accounts={filteredAccounts.slice(0, 6)} loading={accountsLoading} error={accountsError} onSelectAccount={onSelectAccount} />
