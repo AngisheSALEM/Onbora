@@ -6,6 +6,7 @@ import { Icons } from '@/components/shared/Icons';
 import { SkeletonBox } from '@/components/shared/SkeletonLoader';
 import type { B2BNewsItem } from './kamTypes';
 import KamLeadIdentity from './KamLeadIdentity';
+import KamLeadQualificationBadge from './KamLeadQualificationBadge';
 import KamAddToPortfolioButton from './KamAddToPortfolioButton';
 
 interface KamNewLeadCardProps {
@@ -17,26 +18,7 @@ interface KamNewLeadCardProps {
   onConvert: (event: React.MouseEvent) => void;
 }
 
-const qualificationBadges = {
-  qualified: {
-    label: 'Besoin qualifié',
-    icon: Icons.CheckCircle,
-    colors: 'bg-[#E9EEFF] text-[#2D46B5] dark:bg-[#252F56] dark:text-[#D4DFFF]',
-  },
-  incomplete: {
-    label: 'Infos à compléter',
-    icon: Icons.FileText,
-    colors: 'bg-[#EAE7E1] text-[#494643] dark:bg-[#464149] dark:text-[#E4DFE6]',
-  },
-  to_qualify: {
-    label: 'À qualifier',
-    icon: Icons.Search,
-    colors: 'bg-background text-zinc-600 dark:text-zinc-300',
-  },
-};
-
 export default function KamNewLeadCard({ item, publishedLabel, converting, onOpen, onSave, onConvert }: KamNewLeadCardProps) {
-  const badge = qualificationBadges[item.lead_qualification_status ?? 'to_qualify'];
   const name = item.discovered_company_name || item.enterprise_name || 'Entreprise';
   const headline = (item.title || '').replace(/^\[.*?\]\s*/, '').trim();
 
@@ -49,12 +31,7 @@ export default function KamNewLeadCard({ item, publishedLabel, converting, onOpe
         sector={item.discovered_sector || item.enterprise_sector || ''}
         photo={item.company_photo_url}
         contacts={item.contacts}
-        qualificationBadge={(
-          <span className={`inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-golden-subhead font-semibold ${badge.colors}`}>
-            <badge.icon size={14} aria-hidden="true" />
-            {badge.label}
-          </span>
-        )}
+        qualificationBadge={<KamLeadQualificationBadge status={item.lead_qualification_status ?? 'to_qualify'} />}
       />
 
       <div className="space-y-3">

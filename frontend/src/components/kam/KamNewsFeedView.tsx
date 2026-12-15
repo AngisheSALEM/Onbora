@@ -15,7 +15,7 @@ import { SkeletonNewsLoader } from '@/components/shared/SkeletonLoader';
 
 import { fetchAPI, openLeadPhotosSocket } from '@/lib/api';
 
-import { B2BNewsItem } from './kamTypes';
+import type { B2BNewsItem, KamLeadQualification } from './kamTypes';
 
 import { useKamContext } from './KamContext';
 import KamNewLeadCard, { KamNewLeadCardSkeleton } from './KamNewLeadCard';
@@ -50,7 +50,7 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
     setFilterOptions,
 
     setFilterCategoryLabel,
-    setFeedLocationFilter,
+    setFeedFilters,
     markAllNewsAsRead,
     loadNewsData,
   } = useKamContext();
@@ -75,15 +75,16 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
 
   const [savedOnly, setSavedOnly] = useState(false);
   const [area, setArea] = useState<'local' | 'all'>('local');
+  const [qualification, setQualification] = useState<KamLeadQualification | 'all'>('all');
   const [location, setLocation] = useState<string | null>(null);
   const [requestedPage, setRequestedPage] = useState({ key: '', page: 1 });
   const [pageInfo, setPageInfo] = useState({ page: 1, pages: 1, count: 0 });
   const feedHeader = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    setFeedLocationFilter({ area, location, onChange: setArea });
-    return () => setFeedLocationFilter(null);
-  }, [area, location, setFeedLocationFilter]);
+    setFeedFilters({ area, location, onLocationChange: setArea, qualification, onQualificationChange: setQualification });
+    return () => setFeedFilters(null);
+  }, [area, location, qualification, setFeedFilters]);
 
   const title = scope === 'WEB_DISCOVERY' ? 'Nouveaux leads' : 'Actualité portefeuille';
 
@@ -135,13 +136,14 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
   // Signal filter is controlled via search bar filter dropdown in KamHeader
 
   const signalFilter = (activeFilter === 'STRONG' || activeFilter === 'WEAK') ? activeFilter : 'ALL';
-  const hasFilters = Boolean(debouncedSearch || savedOnly || signalFilter !== 'ALL' || (area === 'local' && location));
+  const hasFilters = Boolean(debouncedSearch || savedOnly || signalFilter !== 'ALL' || qualification !== 'all' || (area === 'local' && location));
 
   const resetFeedFilters = () => {
     setSearchQuery('');
     setDebouncedSearch('');
     setSavedOnly(false);
     setArea('all');
+    setQualification('all');
     setActiveFilter('ALL');
     setRequestedPage({ key: '', page: 1 });
   };
@@ -209,15 +211,16 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
 
 
 
-  const filterKey = JSON.stringify([scope, savedOnly, area, signalFilter, debouncedSearch]);
+  const filterKey = JSON.stringify([scope, savedOnly, area, qualification, signalFilter, debouncedSearch]);
   const page = requestedPage.key === filterKey ? requestedPage.page : 1;
   const fetchFeedData = useCallback(async (signal?: AbortSignal) => {
     const params = new URLSearchParams({ type: scope, area, page: String(page), limit: String(PAGE_SIZE) });
     if (savedOnly) params.set('saved', 'true');
+    if (qualification !== 'all') params.set('qualification', qualification);
     if (signalFilter !== 'ALL') params.set('signal', signalFilter);
     if (debouncedSearch) params.set('search', debouncedSearch);
     return fetchAPI(`/api/kam/feed/?${params}`, signal ? { signal } : {});
-  }, [scope, area, page, savedOnly, signalFilter, debouncedSearch]);
+  }, [scope, area, qualification, page, savedOnly, signalFilter, debouncedSearch]);
 
   const applyFeedData = useCallback((response: {
     results?: B2BNewsItem[];

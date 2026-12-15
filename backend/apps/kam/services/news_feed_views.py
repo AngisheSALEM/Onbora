@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from accounts.permissions import IsKAMOrAdmin
 from rest_framework.exceptions import ValidationError
+from kam.services.lead_qualification import LEAD_QUALIFICATION_STATUSES
 from kam.services.news_feed_service import B2BNewsFeedService
 from kam.serializers import B2BNewsFeedItemSerializer
 
@@ -49,6 +50,10 @@ class B2BNewsFeedListView(APIView):
         if area not in ('local', 'all'):
             raise ValidationError({'area': 'Choisissez local ou all.'})
 
+        qualification = request.query_params.get('qualification', 'all')
+        if qualification not in ('all', *LEAD_QUALIFICATION_STATUSES):
+            raise ValidationError({'qualification': 'Niveau de qualification inconnu.'})
+
         data = B2BNewsFeedService.get_feed(
             user=request.user,
             feed_type=feed_type,
@@ -61,6 +66,7 @@ class B2BNewsFeedListView(APIView):
             origin=origin,
             page=page,
             local_only=area == 'local',
+            qualification=None if qualification == 'all' else qualification,
         )
 
         serializer = B2BNewsFeedItemSerializer(data["items"], many=True)

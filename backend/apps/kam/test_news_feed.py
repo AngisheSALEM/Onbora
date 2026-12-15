@@ -157,6 +157,17 @@ class B2BNewsFeedServiceTestCase(TestCase):
         )
         self.assertEqual(statuses(), {str(candidate.pk): "qualified", str(known_only.pk): "to_qualify"})
 
+        url = reverse("kam-feed-list")
+        params = {"type": "WEB_DISCOVERY", "limit": 1}
+        for status, result in (("qualified", candidate), ("to_qualify", known_only)):
+            with self.subTest(status=status):
+                payload = self.client.get(url, {**params, "qualification": status}).json()
+                self.assertEqual(payload["count"], 1)
+                self.assertEqual(payload["results"][0]["id"], str(result.pk))
+        empty = self.client.get(url, {**params, "qualification": "incomplete"}).json()
+        self.assertEqual((empty["count"], empty["results"]), (0, []))
+
+
     def test_commercial_signal_scorer_heuristics(self):
         # 1. Strong signal: incident / concurrent
         res_incident = commercial_signal_scorer.score_news(

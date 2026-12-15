@@ -8,7 +8,7 @@ from django.db import transaction
 from django.db.models import Case, Count, Q, When
 from sales.models import Enterprise, Plaque
 from kam.models import B2BNewsFeedItem
-from kam.services.lead_qualification import with_lead_qualification
+from kam.services.lead_qualification import lead_qualification_status, with_lead_qualification
 from ai_core.services.commercial_signal_scorer import commercial_signal_scorer
 from rest_framework.exceptions import PermissionDenied
 
@@ -53,6 +53,7 @@ class B2BNewsFeedService:
         origin: Optional[str] = None,
         page: int = 1,
         local_only: bool = False,
+        qualification: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Récupère le fil d'actualité filtré et agrégé pour le KAM connecté.
@@ -123,13 +124,20 @@ class B2BNewsFeedService:
                 Q(discovered_location__icontains=s)
             )
 
-        total_count = qs.count()
+        if feed_type != 'WEB_DISCOVERY':
+            qs = qs.order_by('-published_at', '-created_at', 'pk')
+
+        matching_ids = None
+        if qualification:
+            matching_ids = [item.pk for item in qs.filter(is_web_discovery=True).iterator(chunk_size=150)
+                            if lead_qualification_status(item) == qualification]
+
+        total_count = qs.count() if matching_ids is None else len(matching_ids)
         page_count = max(1, (total_count + limit - 1) // limit)
         page = min(max(1, page), page_count)
         offset = (page - 1) * limit
-        if feed_type != 'WEB_DISCOVERY':
-            qs = qs.order_by('-published_at', '-created_at', 'pk')
-        items = list(qs[offset:offset + limit])
+        items = (list(qs[offset:offset + limit]) if matching_ids is None else
+                 list(qs.filter(pk__in=matching_ids[offset:offset + limit])))
 
         # Métriques globales rapides
 

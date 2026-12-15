@@ -8,6 +8,9 @@ from kam.models import KamVisitReport
 from kam.services.lead_contacts import lead_contacts
 
 
+LEAD_QUALIFICATION_STATUSES = ('qualified', 'incomplete', 'to_qualify')
+
+
 def with_lead_qualification(queryset):
     reviewed_reports = KamVisitReport.objects.filter(
         enterprise_id=OuterRef('enterprise_id'),
