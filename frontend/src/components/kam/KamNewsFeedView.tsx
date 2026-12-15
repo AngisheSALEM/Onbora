@@ -50,6 +50,7 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
     setFilterOptions,
 
     setFilterCategoryLabel,
+    setFeedLocationFilter,
     markAllNewsAsRead,
     loadNewsData,
   } = useKamContext();
@@ -78,6 +79,11 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
   const [requestedPage, setRequestedPage] = useState({ key: '', page: 1 });
   const [pageInfo, setPageInfo] = useState({ page: 1, pages: 1, count: 0 });
   const feedHeader = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    setFeedLocationFilter({ area, location, onChange: setArea });
+    return () => setFeedLocationFilter(null);
+  }, [area, location, setFeedLocationFilter]);
 
   const title = scope === 'WEB_DISCOVERY' ? 'Nouveaux leads' : 'Actualité portefeuille';
 
@@ -675,27 +681,6 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
         </div>
 
 
-        <div className="flex w-fit flex-wrap items-center gap-1 rounded-xl bg-black/[0.04] p-1 dark:bg-white/[0.06]" role="group" aria-label="Localisation des signaux">
-          <button
-            type="button"
-            onClick={() => setArea('local')}
-            disabled={location === ''}
-            aria-pressed={area === 'local' && location !== ''}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-golden-subhead font-semibold aria-pressed:bg-white aria-pressed:text-[#2D46B5] disabled:cursor-default disabled:opacity-60 dark:aria-pressed:bg-[#2D2A2D] dark:aria-pressed:text-[#D4DFFF] focus-visible:outline-2"
-          >
-            <Icons.MapPin size={15} aria-hidden="true" />
-            {location ? `Ma localisation · ${location}` : 'Ma localisation'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setArea('all')}
-            aria-pressed={area === 'all' || location === ''}
-            className="min-h-11 cursor-pointer rounded-lg px-3 text-golden-subhead font-semibold aria-pressed:bg-white aria-pressed:text-[#2D46B5] dark:aria-pressed:bg-[#2D2A2D] dark:aria-pressed:text-[#D4DFFF] focus-visible:outline-2"
-          >
-            Tous les signaux
-          </button>
-        </div>
-
         {/* Action Button: Refresh */}
 
         <button
@@ -717,10 +702,6 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
       </div>
 
 
-
-      {location === '' && (
-        <p className="text-golden-subhead text-zinc-600 dark:text-zinc-400">Renseignez votre ville dans les paramètres pour filtrer les signaux par localisation.</p>
-      )}
 
       {/* Active Signal Filter Indicator if set via Search Bar Filter */}
 

@@ -11,6 +11,12 @@ export interface KamFilterOption {
   icon?: React.ReactNode;
 }
 
+interface KamFeedLocationFilter {
+  area: 'local' | 'all';
+  location: string | null;
+  onChange: (area: 'local' | 'all') => void;
+}
+
 interface KamContextType {
   visits: StrategicVisit[];
   loading: boolean;
@@ -31,6 +37,8 @@ interface KamContextType {
   setFilterOptions: React.Dispatch<React.SetStateAction<KamFilterOption[]>>;
   filterCategoryLabel: string;
   setFilterCategoryLabel: React.Dispatch<React.SetStateAction<string>>;
+  feedLocationFilter: KamFeedLocationFilter | null;
+  setFeedLocationFilter: React.Dispatch<React.SetStateAction<KamFeedLocationFilter | null>>;
   dateFilter: string;
   setDateFilter: React.Dispatch<React.SetStateAction<string>>;
   isScrolled: boolean;
@@ -59,6 +67,7 @@ export function KamProvider({ children }: { children: React.ReactNode }) {
   const [activeFilter, setActiveFilter] = useState<string>('ALL');
   const [filterOptions, setFilterOptions] = useState<KamFilterOption[]>([]);
   const [filterCategoryLabel, setFilterCategoryLabel] = useState<string>('FILTRER PAR STATUT');
+  const [feedLocationFilter, setFeedLocationFilter] = useState<KamFeedLocationFilter | null>(null);
   const [dateFilter, setDateFilter] = useState<string>('ALL');
   const [isScrolled, setIsScrolled] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
@@ -206,6 +215,8 @@ export function KamProvider({ children }: { children: React.ReactNode }) {
         setFilterOptions,
         filterCategoryLabel,
         setFilterCategoryLabel,
+        feedLocationFilter,
+        setFeedLocationFilter,
         dateFilter,
         setDateFilter,
         isScrolled,

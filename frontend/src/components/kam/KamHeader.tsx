@@ -119,6 +119,10 @@ export default function KamHeader({
   const activeFilter = kamContext?.activeFilter || 'ALL';
   const setActiveFilter = kamContext?.setActiveFilter || (() => {});
   const filterCategoryLabel = kamContext?.filterCategoryLabel || 'FILTRER';
+  const isFeed = pathname === '/kam/feed/leads' || pathname === '/kam/feed/portfolio';
+  const locationFilter = isFeed ? kamContext?.feedLocationFilter : null;
+  const isLocationActive = locationFilter?.area === 'local' && Boolean(locationFilter.location);
+  const filterButtonRef = useRef<HTMLButtonElement>(null);
 
   return (
     <header className="pt-4 pb-2 px-6 md:px-8 flex items-start justify-between gap-4 shrink-0 select-none bg-[#ECEAE5]/80 dark:bg-[#242124]/80 backdrop-blur-md z-30">
@@ -149,16 +153,19 @@ export default function KamHeader({
           {filterOptions.length > 0 && (
             <button
               type="button"
+              ref={filterButtonRef}
+              aria-expanded={showFilterDropdown}
               onClick={() => setShowFilterDropdown((prev) => !prev)}
               className={`p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center shrink-0 relative ${
-                activeFilter !== 'ALL' || showFilterDropdown
+                activeFilter !== 'ALL' || isLocationActive || showFilterDropdown
                   ? 'bg-[#4F6CE8]/10 text-[#4F6CE8]'
                   : 'text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-black/5 dark:hover:bg-white/5'
               }`}
               title="Filtrer"
+              aria-label="Filtrer"
             >
               <Icons.Sliders size={15} />
-              {activeFilter !== 'ALL' && (
+              {(activeFilter !== 'ALL' || isLocationActive) && (
                 <span className="w-1.5 h-1.5 rounded-full bg-[#4F6CE8] absolute top-1 right-1" />
               )}
             </button>
@@ -167,7 +174,7 @@ export default function KamHeader({
 
         {/* Dropdown Filtres contextuels */}
         {showFilterDropdown && filterOptions.length > 0 && (
-          <div className="absolute left-0 right-0 sm:left-auto sm:right-0 sm:w-72 top-full mt-2 z-40 bg-white dark:bg-[#1E1B1E] rounded-2xl shadow-xl border border-black/10 dark:border-white/10 p-2 animate-in fade-in zoom-in-95 duration-150">
+          <div className="absolute left-0 right-0 sm:left-auto sm:right-0 sm:w-72 top-full mt-2 z-40 max-h-[min(65vh,28rem)] overflow-y-auto bg-white dark:bg-[#1E1B1E] rounded-2xl shadow-xl border border-black/10 dark:border-white/10 p-2 animate-in fade-in zoom-in-95 duration-150">
             <div className="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1 flex items-center justify-between">
               <span>{filterCategoryLabel}</span>
               {activeFilter !== 'ALL' && (
@@ -216,6 +223,38 @@ export default function KamHeader({
                 );
               })}
             </div>
+            {locationFilter && (
+              <div className="mt-3 space-y-0.5" role="group" aria-label="Localisation">
+                <p className="px-3 py-2 text-golden-eyebrow font-bold uppercase text-zinc-600 dark:text-zinc-400">Localisation</p>
+                {[
+                  { id: 'local' as const, label: locationFilter.location ? `Ma localisation · ${locationFilter.location}` : 'Ma localisation', icon: Icons.MapPin },
+                  { id: 'all' as const, label: 'Toutes les localisations', icon: Icons.Globe },
+                ].map(({ id, label, icon: Icon }) => {
+                  const selected = id === 'local' ? isLocationActive : !isLocationActive;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={selected}
+                      disabled={id === 'local' && !locationFilter.location}
+                      onClick={() => {
+                        locationFilter.onChange(id);
+                        setShowFilterDropdown(false);
+                        filterButtonRef.current?.focus();
+                      }}
+                      className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-golden-subhead transition-colors focus-visible:outline-2 disabled:opacity-60 ${selected ? 'bg-[#4F6CE8]/10 font-semibold text-[#2D46B5] dark:text-[#D4DFFF]' : 'cursor-pointer text-foreground hover:bg-black/5 dark:hover:bg-white/5'}`}
+                    >
+                      <span className="flex w-4 shrink-0 justify-center">{selected && <Icons.Check size={13} aria-hidden="true" />}</span>
+                      <Icon size={15} className="shrink-0" aria-hidden="true" />
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+                {locationFilter.location === '' && (
+                  <p className="px-3 py-2 text-golden-subhead text-zinc-600 dark:text-zinc-400">Renseignez votre ville dans les paramètres.</p>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
