@@ -43,8 +43,8 @@ export default function KamLeadIdentity({ name, location, website, sector, photo
               src="/illustrations/kam/lead-placeholder.webp"
               alt=""
               width={384}
-              height={279}
-              className="h-auto w-full max-w-40 rounded-md saturate-75"
+              height={384}
+              className="h-auto w-full max-w-32 rounded-md saturate-75"
               unoptimized
             />
             <span className="text-center text-golden-subhead">Photo non disponible</span>
