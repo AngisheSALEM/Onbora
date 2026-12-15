@@ -1165,7 +1165,7 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
 
                     <span className="text-xs text-zinc-400 group-hover:text-zinc-600 dark:group-hover:text-zinc-300 font-medium inline-flex items-center gap-1">
 
-                      <span>Action commerciale</span>
+                      <span>Détail</span>
 
                       <Icons.ChevronRight size={12} />
 

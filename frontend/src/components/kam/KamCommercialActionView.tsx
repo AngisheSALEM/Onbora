@@ -4,7 +4,9 @@ import React, { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { fetchAPI } from '@/lib/api';
 import { SkeletonBox } from '@/components/shared/SkeletonLoader';
+import { Icons } from '@/components/shared/Icons';
 import { useKamContext } from './KamContext';
+import KamLeadIdentity, { publicWebsite } from './KamLeadIdentity';
 import styles from './KamCommercialActionView.module.css';
 
 interface CommercialAction {
@@ -12,6 +14,19 @@ interface CommercialAction {
   interest_reason: string;
   recommended_solution: string;
   next_action: string;
+  recorded_offer: string;
+  profile: {
+    location: string;
+    address: string;
+    website: string;
+    sector: string;
+    photo_url: string;
+    activity_label: string;
+    title: string;
+    summary: string;
+    source_url: string;
+  };
+  offer_opportunities: Array<{ name: string; reason: string; question: string; source_url: string }>;
   can_add_to_portfolio: boolean;
   is_in_portfolio: boolean;
 }
@@ -27,6 +42,12 @@ export default function KamCommercialActionView({ newsId }: { newsId: string }) 
   const [added, setAdded] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
   const returnHref = pathname?.startsWith('/kam/feed/leads') ? '/kam/feed/leads' : '/kam/feed/portfolio';
+
+  const source = data ? publicWebsite(data.profile.source_url) : null;
+  const activityTitle = data?.profile.title.replace(/^\[.*?\]\s*/, '').trim();
+  const surface = 'rounded-xl bg-[#F6F5F2] p-5 dark:bg-[#2F2C30] sm:p-7';
+  const sectionTitle = 'text-golden-headline font-semibold text-foreground';
+  const body = 'break-words text-golden-body text-zinc-700 dark:text-zinc-200';
 
   const handleReturn = () => {
     if (added) void loadAssignedAccounts();
@@ -76,7 +97,7 @@ export default function KamCommercialActionView({ newsId }: { newsId: string }) 
             <button type="button" onClick={() => { setFailed(false); setAttempt((value) => value + 1); }} className="mt-4 min-h-11 rounded-lg bg-[#4F6CE8] px-4 text-white cursor-pointer">Réessayer</button>
           </div>
         ) : !data ? (
-          <div role="status" aria-label="Chargement de l’action commerciale" className="space-y-5">
+          <div role="status" aria-label="Chargement du détail" className="space-y-5">
             <SkeletonBox width="65%" height={40} />
             {[0, 1, 2].map((index) => (
               <div key={index} className="rounded-xl bg-[#F6F5F2] dark:bg-[#2F2C30] p-6 sm:p-8 space-y-4">
@@ -87,25 +108,73 @@ export default function KamCommercialActionView({ newsId }: { newsId: string }) 
             ))}
           </div>
         ) : (
-          <div className={styles.slideIn}>
-            <header className="mb-8 space-y-2">
-              <p className="text-[13px] leading-[21px] font-medium text-zinc-500 dark:text-zinc-400">Action commerciale</p>
-              <h1 className="text-[26px] leading-[32px] sm:text-[34px] sm:leading-[40px] tracking-tight font-semibold text-[#242124] dark:text-white break-words">{data.company_name}</h1>
+          <div className={`${styles.slideIn} space-y-4`}>
+            <header className={surface}>
+              <p className="mb-4 text-golden-subhead font-medium text-zinc-600 dark:text-zinc-400">Détail</p>
+              <KamLeadIdentity
+                name={data.company_name}
+                location={data.profile.location}
+                address={data.profile.address}
+                website={data.profile.website}
+                sector={data.profile.sector}
+                photo={data.profile.photo_url}
+                detail
+              />
             </header>
-            <div className="space-y-4">
-              {[
-                { label: 'Pourquoi cette entreprise ?', text: data.interest_reason, solution: false },
-                { label: 'Solution recommandée', text: data.recommended_solution, solution: true },
-                { label: 'Prochaine action', text: data.next_action, solution: false },
-              ].map(({ label, text, solution }) => (
-                <section key={label} aria-label={label} className="rounded-xl bg-[#F6F5F2] dark:bg-[#2F2C30] p-6 sm:p-8">
-                  <div className="mb-4 flex items-center gap-2.5 text-zinc-500 dark:text-zinc-400">
-                    <h2 className="text-[13px] leading-[21px] font-medium">{label}</h2>
-                  </div>
-                  <p className={`${solution ? 'text-[21px] leading-[27px] font-semibold text-[#242124] dark:text-white' : 'text-[16px] leading-[26px] text-zinc-700 dark:text-zinc-300'} max-w-[760px] break-words whitespace-pre-line`}>{text}</p>
-                </section>
-              ))}
-            </div>
+
+            <section className={`${surface} space-y-3`}>
+              <h2 className={sectionTitle}>{data.profile.activity_label}</h2>
+              {activityTitle && <p className={`${body} font-semibold`}>{activityTitle}</p>}
+              {data.profile.summary && data.profile.summary.trim() !== activityTitle && (
+                <p className={body}>{data.profile.summary}</p>
+              )}
+              {source && (
+                <a href={source.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-golden-subhead text-foreground underline underline-offset-4 focus-visible:outline-2">
+                  Consulter la source <Icons.ExternalLink size={14} aria-hidden="true" />
+                </a>
+              )}
+            </section>
+
+            <section className={`${surface} space-y-3`}>
+              <h2 className={sectionTitle}>Pourquoi contacter cette entreprise ?</h2>
+              <p className={body}>{data.interest_reason}</p>
+            </section>
+
+            <section className={`${surface} space-y-4`}>
+              <h2 className={sectionTitle}>Pourquoi nos offres pourraient l’intéresser</h2>
+              {data.recorded_offer && (
+                <p className={body}><strong>Offre déjà recommandée</strong> · {data.recorded_offer}</p>
+              )}
+              {data.offer_opportunities.length > 0 ? (
+                <ul className="space-y-5">
+                  {data.offer_opportunities.map((offer) => {
+                    const offerSource = publicWebsite(offer.source_url);
+                    return (
+                      <li key={offer.name} className="space-y-1">
+                        <h3 className="text-golden-body font-semibold text-foreground">
+                          {offerSource ? (
+                            <a href={offerSource.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 underline underline-offset-4 focus-visible:outline-2">
+                              {offer.name} <Icons.ExternalLink size={14} className="shrink-0" aria-hidden="true" />
+                            </a>
+                          ) : offer.name}
+                        </h3>
+                        <p className={body}>{offer.reason}</p>
+                        <p className="text-golden-body-sm text-zinc-700 dark:text-zinc-200">
+                          <strong>À vérifier</strong> · {offer.question}
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : !data.recorded_offer && (
+                <p className={body}>{data.recommended_solution}</p>
+              )}
+            </section>
+
+            <section className={`${surface} space-y-3`}>
+              <h2 className={sectionTitle}>Prochaine action</h2>
+              <p className={body}>{data.next_action}</p>
+            </section>
           </div>
         )}
       </article>

@@ -76,6 +76,36 @@ class CommercialActionAPITests(TestCase):
         self.assertFalse(self.lead.is_read)
         self.assertFalse(self.lead.is_converted_to_portfolio)
 
+    def test_detail_includes_public_profile_and_offer_fit_for_rural_health_activity(self):
+        organisation = Enterprise.objects.create(
+            name="Soins de santé en milieu rural", website="https://www.example.org/",
+            address="12 avenue de la Santé", location="Kinshasa",
+        )
+        lead = B2BNewsFeedItem.objects.create(
+            enterprise=organisation, is_web_discovery=True,
+            discovered_company_name=organisation.name,
+            discovered_sector="Organisations non gouvernementales", discovered_location="Kinshasa, Kinshasa",
+            title="Soins de santé primaires", summary="Renforcement des systèmes de santé.",
+            company_photo_url="https://encrypted-tbn0.gstatic.com/images?q=demo",
+            source_url="https://www.example.org/activites",
+            recommended_action="Échanger avec la coordination.",
+        )
+        response = self.client.get(self.url(lead))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["profile"]["photo_url"], lead.company_photo_url)
+        self.assertEqual(response.data["profile"]["address"], organisation.address)
+        self.assertEqual(response.data["profile"]["website"], organisation.website)
+        self.assertEqual(response.data["profile"]["location"], lead.discovered_location)
+        self.assertEqual(response.data["profile"]["sector"], lead.discovered_sector)
+        self.assertEqual(response.data["profile"]["summary"], lead.summary)
+        self.assertEqual(response.data["next_action"], lead.recommended_action)
+        self.assertEqual(response.data["recorded_offer"], "")
+        offers = response.data["offer_opportunities"]
+        self.assertEqual(len(offers), 2)
+        self.assertIn("4G", offers[0]["name"])
+        self.assertIn("couverture", offers[0]["question"])
+        self.assertTrue(offers[0]["source_url"].startswith("https://"))
+
     def test_unknown_news_returns_404(self):
         response = self.client.get(f"/api/kam/feed/{uuid.uuid4()}/commercial-action/")
         self.assertEqual(response.status_code, 404)

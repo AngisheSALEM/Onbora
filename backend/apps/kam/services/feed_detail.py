@@ -1,0 +1,38 @@
+"""Compose the KAM detail with the lead profile and its commercial context."""
+
+from apps.ai_core.services.commercial_action import build_commercial_action
+from apps.ai_core.services.commercial_offer_fit import suggest_commercial_offers
+from kam.serializers import B2BNewsFeedItemSerializer
+
+
+def feed_detail(item):
+    enterprise = item.enterprise
+    company_name = item.discovered_company_name if item.is_web_discovery else getattr(enterprise, "name", "")
+    action = build_commercial_action(
+        company_name=company_name or getattr(enterprise, "name", ""),
+        commercial_angle=item.commercial_angle,
+        signal_rationale=item.signal_rationale,
+        recommended_offer=item.recommended_offer,
+        recommended_action=item.recommended_action,
+    )
+    sector = item.discovered_sector or getattr(enterprise, "sector", "") or ""
+    action.update(
+        profile={
+            "location": item.discovered_location or getattr(enterprise, "location", "") or "",
+            "address": getattr(enterprise, "address", ""),
+            "website": item.discovered_website or getattr(enterprise, "website", "") or "",
+            "sector": sector,
+            "photo_url": item.company_photo_url,
+            "activity_label": B2BNewsFeedItemSerializer().get_lead_basis(item),
+            "title": item.title,
+            "summary": item.summary,
+            "source_url": item.source_url,
+        },
+        recorded_offer=item.recommended_offer.strip(),
+        offer_opportunities=suggest_commercial_offers(
+            action["company_name"], sector, item.title, item.summary, item.commercial_angle,
+        ),
+        can_add_to_portfolio=item.is_web_discovery and not item.is_converted_to_portfolio,
+        is_in_portfolio=not item.is_web_discovery or item.is_converted_to_portfolio,
+    )
+    return action
