@@ -873,65 +873,46 @@ ${(ai?.gaps || []).map((g) => `- ${g}`).join('\n')}
       {/* Account sections use contrast rather than decorative separator lines. */}
       {(briefingData || currentAccount) && (
         <nav aria-label="Sections du compte" className="flex items-center gap-6 overflow-x-auto shrink-0 mb-6">
-          <button
-            onClick={() => setActiveTab('brief')}
-            aria-current={visibleTab === 'brief' ? 'page' : undefined}
-            className={`min-h-11 px-3 py-2 rounded-lg text-[14px] leading-[22px] font-semibold whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4F6CE8] ${
-              visibleTab === 'brief'
-                ? 'bg-[#ECEAE5] dark:bg-[#3B373D] text-[#242124] dark:text-white'
-                : 'text-zinc-600 dark:text-zinc-400 hover:bg-black/5 dark:hover:bg-white/5'
-            }`}
-          >
-            Synthèse & Solutions
-          </button>
-          <button
-            onClick={() => setActiveTab('details')}
-            aria-current={visibleTab === 'details' ? 'page' : undefined}
-            className={`min-h-11 px-3 py-2 rounded-lg text-[14px] leading-[22px] font-semibold whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4F6CE8] ${
-              visibleTab === 'details'
-                ? 'bg-[#ECEAE5] dark:bg-[#3B373D] text-[#242124] dark:text-white'
-                : 'text-zinc-600 dark:text-zinc-400 hover:bg-black/5 dark:hover:bg-white/5'
-            }`}
-          >
-            Faits & Vigilance
-          </button>
-          <button
-            type="button"
-            onClick={() => { setActiveTab('compare'); setIsEditing(false); }}
-            aria-current={visibleTab === 'compare' ? 'page' : undefined}
-            className={`min-h-11 px-3 py-2 rounded-lg text-[14px] leading-[22px] font-semibold whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4F6CE8] ${
-              visibleTab === 'compare'
-                ? 'bg-[#ECEAE5] dark:bg-[#3B373D] text-[#242124] dark:text-white'
-                : 'text-zinc-600 dark:text-zinc-400 hover:bg-black/5 dark:hover:bg-white/5'
-            }`}
-          >
-            Comparatif sectoriel
-          </button>
-          <button
-            type="button"
-            onClick={() => { setActiveTab('news'); setIsEditing(false); }}
-            aria-current={visibleTab === 'news' ? 'page' : undefined}
-            className={`min-h-11 px-3 py-2 rounded-lg text-[14px] leading-[22px] font-semibold whitespace-nowrap cursor-pointer flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#4F6CE8] ${
-              visibleTab === 'news'
-                ? 'bg-[#ECEAE5] dark:bg-[#3B373D] text-[#242124] dark:text-white'
-                : 'text-zinc-600 dark:text-zinc-400 hover:bg-black/5 dark:hover:bg-white/5'
-            }`}
-          >
-            <span>Actualités</span>
-            {accountNewsCount > 0 && (
-              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 font-mono font-medium">
-                {accountNewsCount}
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => { setActiveTab('history'); setIsEditing(false); }}
-            aria-current={visibleTab === 'history' ? 'page' : undefined}
-            className={`min-h-11 px-3 py-2 rounded-lg text-[14px] leading-[22px] font-semibold whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4F6CE8] ${visibleTab === 'history' ? 'bg-[#ECEAE5] dark:bg-[#3B373D] text-[#242124] dark:text-white' : 'text-zinc-600 dark:text-zinc-400 hover:bg-black/5 dark:hover:bg-white/5'}`}
-          >
-            Historique
-          </button>
+          {(
+            [
+              { id: 'brief', label: 'Synthèse & Solutions', resetEdit: false },
+              { id: 'details', label: 'Faits & Vigilance', resetEdit: false },
+              { id: 'compare', label: 'Comparatif sectoriel', resetEdit: true },
+              { id: 'news', label: 'Actualités', resetEdit: true, count: accountNewsCount },
+              { id: 'history', label: 'Historique', resetEdit: true },
+            ] as const
+          ).map((tab) => {
+            const isSelected = visibleTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  if (tab.resetEdit) setIsEditing(false);
+                }}
+                aria-current={isSelected ? 'page' : undefined}
+                className={`group min-h-11 px-3 py-2 rounded-lg text-[14px] leading-[22px] font-semibold whitespace-nowrap cursor-pointer transition-colors flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#4F6CE8] focus:text-[#4F6CE8] dark:focus:text-[#7B92F2] ${
+                  isSelected
+                    ? 'bg-[#ECEAE5] dark:bg-[#3B373D] text-[#4F6CE8] dark:text-[#7B92F2]'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:bg-black/5 dark:hover:bg-white/5'
+                }`}
+              >
+                <span>{tab.label}</span>
+                {'count' in tab && tab.count > 0 && (
+                  <span
+                    className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono font-medium transition-colors ${
+                      isSelected
+                        ? 'bg-[#4F6CE8]/10 text-[#4F6CE8] dark:text-[#7B92F2]'
+                        : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 group-focus:text-[#4F6CE8] dark:group-focus:text-[#7B92F2]'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </nav>
       )}
 
