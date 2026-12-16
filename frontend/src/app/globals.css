@@ -182,6 +182,7 @@
 
   /* 4-Color Personality Accent Palette */
   --color-primary-blue: #4F6CE8;     /* Accent 1: Royal Iris Blue #4F6CE8 */
+  --kam-alert-pink: #FF5B95;
   --color-accent-blue-light: #7B92F2;
   --color-accent-amber: #F59E0B;     /* Accent 2: Warm Amber / Tangerine */
   --color-status-success: #10B981;   /* Accent 3: Emerald / Mint Green */
@@ -256,6 +257,7 @@
 
 @theme inline {
   --color-background: var(--background);
+  --color-kam-alert-pink: var(--kam-alert-pink);
   --color-foreground: var(--foreground);
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "SF Pro", system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;

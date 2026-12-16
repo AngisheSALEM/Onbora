@@ -29,7 +29,9 @@ interface Props {
   onSelectAccount?: (account: StrategicVisit) => void;
 }
 
-const accountAction = 'inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-golden-subhead font-semibold text-foreground transition-colors';
+const accountAction = 'inline-flex size-11 items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current';
+const signalAction = `${accountAction} bg-kam-alert-pink text-[#141317] hover:bg-kam-alert-pink/85`;
+const compareAction = `${accountAction} bg-primary-blue text-white hover:bg-primary-blue/85`;
 
 export default function KamAccountsTable({ accounts, loading, error, onSelectAccount }: Props) {
   const [upsellMap, setUpsellMap] = useState<Record<string, AccountUpsellState>>({});
@@ -118,13 +120,11 @@ export default function KamAccountsTable({ accounts, loading, error, onSelectAcc
                         {upsellInfo.signalUpsell && (
                           <Link
                             href={upsellInfo.signalUpsell.targetUrl || `/kam/briefing?id=${encodeURIComponent(account.id)}&tab=news`}
-                            className={`${accountAction} ${styles.secondaryAction}`}
+                            className={signalAction}
+                            aria-label={`Voir le signal de ${account.account_name}`}
                             title={`Opportunité d’upsell (Signal d’actualité) : ${upsellInfo.signalUpsell.recommendedSolution || 'Voir les signaux d’actualité'}`}
                           >
-                            <span className="inline-flex items-center justify-center" aria-hidden="true">
-                              <Icons.ArrowUp size={12} />
-                            </span>
-                            <span>Voir le signal</span>
+                            <Icons.Newspaper size={18} aria-hidden="true" />
                           </Link>
                         )}
 
@@ -132,13 +132,11 @@ export default function KamAccountsTable({ accounts, loading, error, onSelectAcc
                         {upsellInfo.compareUpsell && (
                           <Link
                             href={upsellInfo.compareUpsell.targetUrl || `/kam/briefing?id=${encodeURIComponent(account.id)}&tab=compare`}
-                            className={`${accountAction} ${styles.secondaryAction}`}
+                            className={compareAction}
+                            aria-label={`Comparer ${account.account_name}`}
                             title={`Opportunité d’upsell (Score du pair de référence supérieur) : ${upsellInfo.compareUpsell.recommendedSolution || 'Voir le comparateur sectoriel'}`}
                           >
-                            <span className="inline-flex items-center justify-center" aria-hidden="true">
-                              <Icons.ArrowUp size={12} />
-                            </span>
-                            <span>Comparer</span>
+                            <Icons.BarChart2 size={18} aria-hidden="true" />
                           </Link>
                         )}
                       </>
@@ -146,10 +144,11 @@ export default function KamAccountsTable({ accounts, loading, error, onSelectAcc
                       /* Bouton standard en l'absence d'opportunité d'upsell */
                       <Link
                         href={`/kam/briefing?id=${encodeURIComponent(account.id)}&tab=compare`}
-                        className={`${accountAction} ${styles.secondaryAction}`}
+                        className={compareAction}
+                        aria-label={`Comparer ${account.account_name}`}
                         title="Comparer avec les pairs du secteur"
                       >
-                        <span>Comparer</span>
+                        <Icons.BarChart2 size={18} aria-hidden="true" />
                       </Link>
                     )}
                   </div>

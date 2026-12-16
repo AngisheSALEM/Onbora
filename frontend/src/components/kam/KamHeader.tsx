@@ -134,6 +134,7 @@ export default function KamHeader({
   const qualificationFilter = pathname === '/kam/feed/leads' ? feedFilters : null;
   const isQualificationActive = Boolean(qualificationFilter && qualificationFilter.qualification !== 'all');
   const isLocationActive = feedFilters?.area === 'local' && Boolean(feedFilters.location);
+  const hasActiveFilter = activeFilter !== 'ALL' || isLocationActive || isQualificationActive;
   const filterButtonRef = useRef<HTMLButtonElement>(null);
 
   return (
@@ -169,16 +170,18 @@ export default function KamHeader({
               aria-expanded={showFilterDropdown}
               onClick={() => setShowFilterDropdown((prev) => !prev)}
               className={`p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center shrink-0 relative ${
-                activeFilter !== 'ALL' || isLocationActive || isQualificationActive || showFilterDropdown
-                  ? 'bg-[#4F6CE8]/10 text-[#4F6CE8]'
-                  : 'text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-black/5 dark:hover:bg-white/5'
+                hasActiveFilter
+                  ? 'bg-kam-alert-pink/15 text-[#AD2456] dark:text-kam-alert-pink'
+                  : showFilterDropdown
+                    ? 'bg-black/5 text-zinc-700 dark:bg-white/10 dark:text-zinc-200'
+                    : 'text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-black/5 dark:hover:bg-white/5'
               }`}
               title="Filtrer"
-              aria-label="Filtrer"
+              aria-label={hasActiveFilter ? 'Filtrer (filtres actifs)' : 'Filtrer'}
             >
               <Icons.Sliders size={15} />
-              {(activeFilter !== 'ALL' || isLocationActive || isQualificationActive) && (
-                <span className="w-1.5 h-1.5 rounded-full bg-[#4F6CE8] absolute top-1 right-1" />
+              {hasActiveFilter && (
+                <span aria-hidden="true" className="absolute right-1 top-1 size-1.5 rounded-full bg-kam-alert-pink" />
               )}
             </button>
           )}
