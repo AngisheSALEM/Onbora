@@ -294,6 +294,8 @@ export default function KamPreCallView({
     initialTab === 'history' ? 'history' : initialTab === 'compare' ? 'compare' : initialTab === 'news' ? 'news' : 'brief'
   );
   const [accountNewsCount, setAccountNewsCount] = useState<number>(0);
+  const [actionFormAccount, setActionFormAccount] = useState<string | null>(null);
+  const showActionForm = actionFormAccount === selectedAccountId;
   const visibleTab = activeTab;
 
   // Manual Editing States
@@ -778,6 +780,19 @@ ${(ai?.gaps || []).map((g) => `- ${g}`).join('\n')}
 
         {/* Clean, discreet top actions */}
         <div className="flex items-center flex-wrap gap-2">
+          {visibleTab === 'history' && selectedAccountId && (
+            <button
+              type="button"
+              aria-label="Consigner une action"
+              title="Consigner une action"
+              aria-haspopup="dialog"
+              aria-expanded={showActionForm}
+              onClick={() => setActionFormAccount(selectedAccountId)}
+              className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-primary-blue text-white hover:bg-[#3E5AC8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-blue"
+            >
+              <Icons.Plus size={20} aria-hidden="true" />
+            </button>
+          )}
           {briefingData && (visibleTab === 'brief' || visibleTab === 'details') && (
             <button
               onClick={() => {
@@ -929,7 +944,12 @@ ${(ai?.gaps || []).map((g) => `- ${g}`).join('\n')}
       )}
       {visibleTab === 'history' ? (
         <div className="mx-auto w-full max-w-4xl pb-12">
-          <KamAccountHistoryTab key={selectedAccountId} accountId={selectedAccountId} />
+          <KamAccountHistoryTab
+            key={selectedAccountId}
+            accountId={selectedAccountId}
+            showForm={showActionForm}
+            onCloseForm={() => setActionFormAccount(null)}
+          />
         </div>
       ) : loading ? (
         <div className="w-full max-w-4xl mx-auto p-8 space-y-6" role="status" aria-live="polite" aria-busy="true">

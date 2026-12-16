@@ -16,7 +16,7 @@ type AccountActivity = { history: Activity[] };
 const statusLabels: Record<string, string> = { COMPLETED: 'Réalisée', CANCELLED: 'Annulée', RECORDED: 'Consigné' };
 
 function ActivityRow({ entry }: { entry: Activity }) {
-  return <li className="flex gap-4 py-5">
+  return <li className="flex gap-4 rounded-2xl bg-white p-5 sm:p-6 dark:bg-[#282528]">
     <span aria-hidden="true" className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#ECEAE5] dark:bg-[#3B373D] text-zinc-600 dark:text-zinc-300"><Icons.Clock size={16} /></span>
     <div className="min-w-0 flex-1">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-5">
@@ -35,13 +35,14 @@ function ActivityRow({ entry }: { entry: Activity }) {
   </li>;
 }
 
-export default function KamAccountHistoryTab({ accountId }: { accountId: string }) {
+export default function KamAccountHistoryTab({ accountId, showForm, onCloseForm }: {
+  accountId: string; showForm: boolean; onCloseForm: () => void;
+}) {
   const cleanId = accountId.replace('account-', '');
   const id = useId();
   const [data, setData] = useState<AccountActivity | null>(null);
   const [error, setError] = useState('');
   const [version, setVersion] = useState(0);
-  const [showForm, setShowForm] = useState(false);
   const [success, setSuccess] = useState('');
   const [visible, setVisible] = useState(20);
 
@@ -54,26 +55,21 @@ export default function KamAccountHistoryTab({ accountId }: { accountId: string 
   }, [cleanId, version]);
 
   function saved() {
-    setSuccess('Action ajoutée à l’historique.'); setShowForm(false);
+    setSuccess('Action ajoutée à l’historique.'); onCloseForm();
     setVersion(value => value + 1);
   }
 
-  return <section aria-label="Historique commercial du compte" className="rounded-2xl bg-white dark:bg-[#282528] p-5 sm:p-8 text-[#242124] dark:text-zinc-100">
-    <header className="flex items-center justify-between gap-4">
-      <h2 className="text-[26px] leading-[32px] font-semibold">Historique</h2>
-      <button type="button" aria-label="Consigner une action" title="Consigner une action" aria-haspopup="dialog" aria-expanded={showForm}
-        onClick={() => { setShowForm(true); setSuccess(''); }}
-        className={`${actionButton} h-11 w-11 shrink-0 px-0 bg-[#4F6CE8] text-white`}><Icons.Plus size={20} /></button>
-    </header>
-    {success && <p role="status" className="mt-5 text-[14px] leading-[22px]">{success}</p>}
-    {showForm && <KamAccountActionForm accountId={cleanId} onCancel={() => setShowForm(false)} onSaved={saved} />}
+  return <section aria-label="Historique commercial du compte" className="text-[#242124] dark:text-zinc-100">
+    <h2 className="text-[26px] leading-[32px] font-semibold">Historique</h2>
+    {!showForm && success && <p role="status" className="mt-5 text-[14px] leading-[22px]">{success}</p>}
+    {showForm && <KamAccountActionForm accountId={cleanId} onCancel={onCloseForm} onSaved={saved} />}
     {error && <div role="alert" className="mt-6 text-[14px] leading-[22px]"><p>{error}</p><button type="button" className={actionButton} onClick={() => setVersion(value => value + 1)}>Réessayer</button></div>}
     {!data && !error && <div role="status" aria-label="Chargement de l’historique" className="mt-8 space-y-8">{[0, 1, 2].map(index => <div key={index} className="flex gap-4"><SkeletonBox width={36} height={36} rounded="rounded-full" /><div className="flex-1 space-y-3"><SkeletonBox width="65%" height={21} /><SkeletonBox width="45%" height={16} /></div></div>)}</div>}
     {data && <div className="mt-8">
       <section aria-labelledby={`${id}-past`}>
         <h3 id={`${id}-past`} className="text-[16px] leading-[26px] font-semibold">Actions passées <span className="ml-2 text-[13px] font-normal text-zinc-600 dark:text-zinc-400">{data.history.length}</span></h3>
-        {data.history.length === 0 ? <p className="mt-3 text-[14px] leading-[22px] text-zinc-600 dark:text-zinc-400">Aucune action enregistrée pour ce compte. Consignez une action réalisée pour commencer son historique.</p> : <ol>{data.history.slice(0, visible).map(entry => <ActivityRow key={entry.id} entry={entry} />)}</ol>}
-        {visible < data.history.length && <button type="button" onClick={() => setVisible(value => value + 20)} className={`${actionButton} bg-[#F6F5F2] dark:bg-[#3B373D]`}>Afficher les actions précédentes</button>}
+        {data.history.length === 0 ? <p className="mt-3 rounded-2xl bg-white p-5 text-[14px] leading-[22px] text-zinc-600 dark:bg-[#282528] dark:text-zinc-400">Aucune action enregistrée pour ce compte. Consignez une action réalisée pour commencer son historique.</p> : <ol className="mt-3 space-y-4">{data.history.slice(0, visible).map(entry => <ActivityRow key={entry.id} entry={entry} />)}</ol>}
+        {visible < data.history.length && <button type="button" onClick={() => setVisible(value => value + 20)} className={`${actionButton} mt-4 bg-[#F6F5F2] dark:bg-[#3B373D]`}>Afficher les actions précédentes</button>}
       </section>
     </div>}
   </section>;
