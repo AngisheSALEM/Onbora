@@ -9,6 +9,7 @@ import { useAuth } from '@/context/AuthContext';
 import UserAvatar, { ActivityStatus } from './UserAvatar';
 import { useKamContext } from './KamContext';
 import KamCountBadge from './KamCountBadge';
+import { fetchAPI } from '@/lib/api';
 
 export type KamView = 'precall' | 'visits' | 'leadscoring' | 'churnradar' | 'accounts' | 'agenda' | 'signals' | 'settings' | 'briefing' | 'report' | 'prepare-visit' | 'vocal-visit' | 'compare' | 'feed' | 'new-leads';
 
@@ -25,6 +26,7 @@ export default function KamSidebar({
   const { user, logout } = useAuth();
   const displayName = user ? `${user.first_name || user.username}` : 'Salem';
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [accountAlerts, setAccountAlerts] = useState({ upsell: 0, noAction: 0 });
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [activityStatus, setActivityStatus] = useState<ActivityStatus>(() => {
     if (typeof window === 'undefined') return 'AVAILABLE';
@@ -58,13 +60,44 @@ export default function KamSidebar({
     };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    let loading = false;
+    const refreshAccountAlerts = async () => {
+      if (loading) return;
+      loading = true;
+      try {
+        const data = await fetchAPI('/api/kam/portfolio-summary/');
+        const summary = data?.summary_cards;
+        if (active && summary) {
+          setAccountAlerts({ upsell: summary.upsell?.count ?? 0, noAction: summary.no_action?.count ?? 0 });
+        }
+      } catch (error) {
+        console.error('Impossible d’actualiser les alertes du portefeuille :', error);
+      } finally {
+        loading = false;
+      }
+    };
+    const refreshWhenVisible = () => {
+      if (!document.hidden) void refreshAccountAlerts();
+    };
+    void refreshAccountAlerts();
+    const timer = window.setInterval(refreshWhenVisible, 60_000);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
+  }, [pathname]);
+
   const navItems = [
     {
       id: 'accounts' as KamView,
       href: '/kam/accounts',
       label: 'Comptes',
       icon: Icons.Building,
-      badge: null,
+      badge: accountAlerts.upsell + accountAlerts.noAction,
     },
     {
       id: 'new-leads' as KamView,
@@ -165,7 +198,10 @@ export default function KamSidebar({
             const isActive = checkIsActive(item);
             const Icon = item.icon;
             const count = item.badge ?? 0;
-            const accessibleLabel = count > 0 ? `${item.label} (${count} depuis la dernière visite)` : item.label;
+            const badgeDescription = item.id === 'accounts'
+              ? `${accountAlerts.upsell} opportunités d’upsell, ${accountAlerts.noAction} comptes sans prochaine action`
+              : `${count} depuis la dernière visite`;
+            const accessibleLabel = count > 0 ? `${item.label} (${badgeDescription})` : item.label;
 
             const buttonClass = `group relative flex items-center justify-center gap-1 p-3 ${isCollapsed ? 'md:justify-center md:p-3.5' : 'md:justify-between md:p-3.5'} rounded-2xl transition-all text-left cursor-pointer ${
               isActive
@@ -191,7 +227,7 @@ export default function KamSidebar({
                   )}
                 </div>
 
-                <KamCountBadge count={count} className={`absolute -right-1 -top-1 ${isCollapsed ? '' : 'md:static'}`} />
+                <KamCountBadge count={count} circular className={`absolute -right-1 -top-1 ${isCollapsed ? '' : 'md:static'}`} />
               </>
             );
 
