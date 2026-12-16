@@ -10,13 +10,13 @@ import { Icons } from '@/components/shared/Icons';
 import { SkeletonBox } from '@/components/shared/SkeletonLoader';
 
 function KamShell({ children }: { children: React.ReactNode }) {
-  const { loading, error, loadAssignedAccounts, unreadNewsCount } = useKamContext();
+  const { loading, error, loadAssignedAccounts } = useKamContext();
   const pathname = usePathname();
   const needsAccounts = pathname === '/kam' || pathname === '/kam/' || pathname?.startsWith('/kam/accounts');
 
   return (
     <div className="flex h-screen w-full bg-[#ECEAE5] dark:bg-[#242124] text-zinc-900 dark:text-white font-sans antialiased overflow-hidden select-none transition-colors duration-300">
-      <KamSidebar unreadSignalsCount={unreadNewsCount} />
+      <KamSidebar />
       <main className="flex-1 min-w-0 flex flex-col h-full overflow-hidden">
         <KamHeader />
         {needsAccounts && loading ? (

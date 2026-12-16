@@ -34,6 +34,7 @@ from .comparison_views import (
 )
 from .commercial_action_views import B2BNewsCommercialActionView
 from .services.news_feed_views import (
+    B2BFeedNavigationView,
     B2BNewsFeedListView,
     B2BNewsFeedReadToggleView,
     B2BNewsFeedSaveToggleView,
@@ -122,6 +123,7 @@ urlpatterns = [
 
     # 7. Fil d'actualité B2B & Veille Web Sourcing
     path('feed/', B2BNewsFeedListView.as_view(), name='kam-feed-list'),
+    path('feed/navigation/', B2BFeedNavigationView.as_view(), name='kam-feed-navigation'),
     path('feed/<uuid:pk>/commercial-action/', B2BNewsCommercialActionView.as_view(), name='kam-feed-commercial-action'),
     path('feed/refresh/', B2BNewsFeedRefreshView.as_view(), name='kam-feed-refresh'),
     path('feed/mark-all-read/', B2BNewsFeedMarkAllReadView.as_view(), name='kam-feed-mark-all-read'),

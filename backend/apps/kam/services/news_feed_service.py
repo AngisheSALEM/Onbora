@@ -7,7 +7,7 @@ from django.utils import timezone
 from django.db import transaction
 from django.db.models import Case, Count, Q, When
 from sales.models import Enterprise, Plaque
-from kam.models import B2BNewsFeedItem
+from kam.models import B2BNewsFeedItem, KamFeedVisit
 from kam.services.lead_qualification import lead_qualification_status, with_lead_qualification
 from ai_core.services.commercial_signal_scorer import commercial_signal_scorer
 from rest_framework.exceptions import PermissionDenied
@@ -38,6 +38,30 @@ class B2BNewsFeedService:
             qs = qs.filter(Q(enterprise__assigned_kam=user) | Q(
                 is_web_discovery=True, enterprise__assigned_kam__isnull=True))
         return with_lead_qualification(qs)
+
+    @classmethod
+    def navigation_counts(cls, user):
+        scopes = KamFeedVisit.Scope
+        visits = dict(KamFeedVisit.objects.filter(user=user).values_list('scope', 'visited_at'))
+        filters = {
+            scopes.LEADS: Q(is_web_discovery=True),
+            scopes.PORTFOLIO: Q(is_web_discovery=False),
+            scopes.NOTIFICATIONS: Q(signal_strength='STRONG'),
+        }
+        for scope, visited_at in visits.items():
+            filters[scope] &= Q(created_at__gt=visited_at)
+        return cls.visible_feed(user).aggregate(**{
+            scope: Count('pk', filter=condition) for scope, condition in filters.items()
+        })
+
+    @staticmethod
+    def record_navigation_visit(user, scope):
+        visited_at = timezone.now()
+        visit, created = KamFeedVisit.objects.get_or_create(
+            user=user, scope=scope, defaults={'visited_at': visited_at},
+        )
+        if not created:
+            KamFeedVisit.objects.filter(pk=visit.pk, visited_at__lt=visited_at).update(visited_at=visited_at)
 
     @classmethod
     def get_feed(

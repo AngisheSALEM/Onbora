@@ -9,6 +9,7 @@ import { Icons } from '@/components/shared/Icons';
 import { KamView } from './KamSidebar';
 import { useKamContext } from './KamContext';
 import { B2BNewsItem } from './kamTypes';
+import KamCountBadge from './KamCountBadge';
 
 interface KamHeaderProps {
   activeView?: KamView;
@@ -61,8 +62,15 @@ export default function KamHeader({
   const notificationRef = useRef<HTMLDivElement>(null);
 
   const strongSignals = kamContext?.strongSignals || [];
-  const unreadStrongCount = strongSignals.filter((s) => !s.is_read).length;
-  const hasUnread = unreadStrongCount > 0;
+  const hasUnread = strongSignals.some((signal) => !signal.is_read);
+  const notificationCount = kamContext?.navigationCounts.notifications ?? 0;
+
+  const toggleNotifications = async () => {
+    setShowNotifications(!showNotifications);
+    if (!showNotifications && kamContext) {
+      await Promise.all([kamContext.loadNewsData(), kamContext.markFeedVisited('notifications')]);
+    }
+  };
 
   const handleMarkAllAsRead = async () => {
     if (kamContext?.markAllNewsAsRead) {
@@ -296,18 +304,18 @@ export default function KamHeader({
       <div className="relative shrink-0" ref={notificationRef}>
         <button
           type="button"
-          onClick={() => setShowNotifications((prev) => !prev)}
+          onClick={toggleNotifications}
           className={`w-10 h-10 rounded-full flex items-center justify-center transition-all cursor-pointer relative shadow-xs border ${
             showNotifications
               ? 'bg-[#4F6CE8] text-white border-transparent'
               : 'bg-white dark:bg-[#2D2A2D] text-zinc-700 dark:text-zinc-300 border-black/8 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5'
           }`}
           title="Signaux forts & Veille stratégique"
+          aria-label={notificationCount > 0 ? `Notifications (${notificationCount} nouveaux signaux forts)` : 'Notifications'}
+          aria-expanded={showNotifications}
         >
           <Icons.Bell size={16} />
-          {hasUnread && (
-            <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-[#242124]" />
-          )}
+          <KamCountBadge count={notificationCount} className="absolute -right-1 -top-1" />
         </button>
 
         {/* Notifications Dropdown (Pure Floating Card Style) */}
@@ -317,11 +325,6 @@ export default function KamHeader({
             <div className="flex items-center justify-between pb-2 border-b border-black/5 dark:border-white/5">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-zinc-900 dark:text-white">Signaux forts</span>
-                {hasUnread && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500/10 text-rose-600 dark:text-rose-400">
-                    {unreadStrongCount}
-                  </span>
-                )}
               </div>
               {hasUnread && (
                 <button

@@ -4,11 +4,26 @@ from rest_framework.response import Response
 from rest_framework import status
 from accounts.permissions import IsKAMOrAdmin
 from rest_framework.exceptions import ValidationError
+from kam.models import KamFeedVisit
 from kam.services.lead_qualification import LEAD_QUALIFICATION_STATUSES
 from kam.services.news_feed_service import B2BNewsFeedService
 from kam.serializers import B2BNewsFeedItemSerializer
 
 logger = logging.getLogger(__name__)
+
+
+class B2BFeedNavigationView(APIView):
+    permission_classes = [IsKAMOrAdmin]
+
+    def get(self, request):
+        return Response(B2BNewsFeedService.navigation_counts(request.user))
+
+    def post(self, request):
+        scope = request.data.get('scope')
+        if scope not in KamFeedVisit.Scope.values:
+            raise ValidationError({'scope': 'Fil d’actualité inconnu.'})
+        B2BNewsFeedService.record_navigation_visit(request.user, scope)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class B2BNewsFeedListView(APIView):

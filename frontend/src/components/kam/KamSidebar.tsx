@@ -8,20 +8,18 @@ import Logo from '@/components/shared/Logo';
 import { useAuth } from '@/context/AuthContext';
 import UserAvatar, { ActivityStatus } from './UserAvatar';
 import { useKamContext } from './KamContext';
+import KamCountBadge from './KamCountBadge';
 
 export type KamView = 'precall' | 'visits' | 'leadscoring' | 'churnradar' | 'accounts' | 'agenda' | 'signals' | 'settings' | 'briefing' | 'report' | 'prepare-visit' | 'vocal-visit' | 'compare' | 'feed' | 'new-leads';
 
 interface KamSidebarProps {
   activeView?: KamView;
   onViewChange?: (view: KamView) => void;
-  unreadSignalsCount?: number;
-  unreadDirectivesCount?: number;
 }
 
 export default function KamSidebar({
   activeView,
   onViewChange,
-  unreadSignalsCount,
 }: KamSidebarProps) {
   const pathname = usePathname() || '';
   const { user, logout } = useAuth();
@@ -44,10 +42,6 @@ export default function KamSidebar({
   } catch {
     // Rendered outside KamProvider
   }
-
-  const effectiveUnreadCount = unreadSignalsCount !== undefined
-    ? unreadSignalsCount
-    : (kamContext?.unreadNewsCount ?? 0);
 
   useEffect(() => {
 
@@ -77,14 +71,14 @@ export default function KamSidebar({
       href: '/kam/feed/leads',
       label: 'Nouveaux leads',
       icon: Icons.UserPlus,
-      badge: null,
+      badge: kamContext?.navigationCounts.leads ?? 0,
     },
     {
       id: 'feed' as KamView,
       href: '/kam/feed/portfolio',
       label: 'Actualité portefeuille',
       icon: Icons.Newspaper,
-      badge: effectiveUnreadCount > 0 ? effectiveUnreadCount : null,
+      badge: kamContext?.navigationCounts.portfolio ?? 0,
     },
     {
       id: 'agenda' as KamView,
@@ -170,8 +164,10 @@ export default function KamSidebar({
           {navItems.map((item) => {
             const isActive = checkIsActive(item);
             const Icon = item.icon;
+            const count = item.badge ?? 0;
+            const accessibleLabel = count > 0 ? `${item.label} (${count} depuis la dernière visite)` : item.label;
 
-            const buttonClass = `group flex items-center justify-center p-3 ${isCollapsed ? 'md:justify-center md:p-3.5' : 'md:justify-between md:p-3.5'} rounded-2xl transition-all text-left cursor-pointer ${
+            const buttonClass = `group relative flex items-center justify-center gap-1 p-3 ${isCollapsed ? 'md:justify-center md:p-3.5' : 'md:justify-between md:p-3.5'} rounded-2xl transition-all text-left cursor-pointer ${
               isActive
                 ? 'bg-primary-blue text-white shadow-none font-semibold'
                 : 'text-zinc-600 dark:text-zinc-400 hover:bg-[#E4E1DB]/60 dark:hover:bg-[#363336]/60 hover:text-[#787570] dark:hover:text-[#787570]'
@@ -195,17 +191,7 @@ export default function KamSidebar({
                   )}
                 </div>
 
-                {!isCollapsed && item.badge && (
-                  <span
-                    className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
-                      isActive
-                        ? 'bg-white text-[#787570]'
-                        : 'bg-zinc-500/15 text-[#787570] dark:bg-zinc-500/25 dark:text-[#787570]'
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
+                <KamCountBadge count={count} className={`absolute -right-1 -top-1 ${isCollapsed ? '' : 'md:static'}`} />
               </>
             );
 
@@ -213,7 +199,7 @@ export default function KamSidebar({
               return (
                 <button
                   key={item.id}
-                  aria-label={item.label}
+                  aria-label={accessibleLabel}
                   aria-current={isActive ? 'page' : undefined}
                   onClick={() => onViewChange(item.id)}
                   title={isCollapsed ? item.label : undefined}
@@ -227,7 +213,7 @@ export default function KamSidebar({
             return (
               <Link
                 key={item.id}
-                aria-label={item.label}
+                aria-label={accessibleLabel}
                 aria-current={isActive ? 'page' : undefined}
                 href={item.href}
                 title={isCollapsed ? item.label : undefined}

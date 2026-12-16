@@ -78,6 +78,34 @@ class B2BNewsFeedServiceTestCase(TestCase):
             self.assertEqual(item.signal_strength, 'WEAK')
             self.assertLess(item.signal_score, 70)
 
+    def test_navigation_badges_track_new_items_per_user_and_scope(self):
+        url = reverse('kam-feed-navigation')
+        other_kam = User.objects.create_user(username='other_badge_kam', role='KAM')
+        B2BNewsFeedItem.objects.create(title='Lead visible', is_web_discovery=True, signal_strength='WEAK')
+        B2BNewsFeedItem.objects.bulk_create([
+            B2BNewsFeedItem(title=f'Signal {index}', enterprise=self.enterprise) for index in range(12)
+        ])
+        self.assertEqual(self.client.get(url).json(), {'leads': 1, 'portfolio': 12, 'notifications': 12})
+
+        self.assertEqual(self.client.post(url, {'scope': 'leads'}).status_code, status.HTTP_204_NO_CONTENT)
+        self.assertEqual(self.client.get(url).json(), {'leads': 0, 'portfolio': 12, 'notifications': 12})
+        self.assertFalse(B2BNewsFeedItem.objects.filter(is_read=True).exists())
+
+        self.assertEqual(self.client.post(url, {'scope': 'notifications'}).status_code, status.HTTP_204_NO_CONTENT)
+        self.assertEqual(self.client.get(url).json(), {'leads': 0, 'portfolio': 12, 'notifications': 0})
+        self.assertEqual(self.client.post(url, {'scope': 'portfolio'}).status_code, status.HTTP_204_NO_CONTENT)
+        self.assertEqual(self.client.get(url).json(), {'leads': 0, 'portfolio': 0, 'notifications': 0})
+
+        B2BNewsFeedItem.objects.create(
+            title='Lead ajouté avec une source ancienne', is_web_discovery=True,
+            published_at=timezone.now() - timedelta(days=5),
+        )
+        self.assertEqual(self.client.get(url).json(), {'leads': 1, 'portfolio': 0, 'notifications': 1})
+
+        self.client.force_authenticate(user=other_kam)
+        self.assertEqual(self.client.get(url).json(), {'leads': 2, 'portfolio': 0, 'notifications': 1})
+        self.assertEqual(self.client.post(url, {'scope': 'all'}).status_code, status.HTTP_400_BAD_REQUEST)
+
     def test_discovery_prioritizes_photos_before_applying_the_limit(self):
         now = timezone.now()
         recent = B2BNewsFeedItem.objects.create(

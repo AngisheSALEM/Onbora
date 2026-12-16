@@ -677,6 +677,20 @@ class B2BNewsFeedItem(models.Model):
         return f"[{tag}] {target} : {self.title}"
 
 
+class KamFeedVisit(models.Model):
+    class Scope(models.TextChoices):
+        LEADS = 'leads', 'Nouveaux leads'
+        PORTFOLIO = 'portfolio', 'Actualité portefeuille'
+        NOTIFICATIONS = 'notifications', 'Notifications'
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    scope = models.CharField(max_length=16, choices=Scope.choices)
+    visited_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'scope'], name='unique_kam_feed_visit_scope')]
+
+
 class LeadImageSearchBudget(models.Model):
     """Serialise les reservations du quota des recherches d images."""
 

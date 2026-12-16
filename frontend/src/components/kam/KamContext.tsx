@@ -19,6 +19,8 @@ interface KamFeedFilters {
   onQualificationChange: (value: KamLeadQualification | 'all') => void;
 }
 
+type FeedScope = 'leads' | 'portfolio' | 'notifications';
+
 interface KamContextType {
   visits: StrategicVisit[];
   loading: boolean;
@@ -48,8 +50,8 @@ interface KamContextType {
   loadAssignedAccounts: () => Promise<void>;
   updateVisit: (updated: StrategicVisit) => void;
   // Veille B2B, signaux forts & badge actualité
-  unreadNewsCount: number;
-  setUnreadNewsCount: React.Dispatch<React.SetStateAction<number>>;
+  navigationCounts: Record<FeedScope, number>;
+  markFeedVisited: (scope: FeedScope) => Promise<void>;
   strongSignals: B2BNewsItem[];
   setStrongSignals: React.Dispatch<React.SetStateAction<B2BNewsItem[]>>;
   loadNewsData: () => Promise<void>;
@@ -76,8 +78,9 @@ export function KamProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
 
   // Unread news & strong signals
-  const [unreadNewsCount, setUnreadNewsCount] = useState<number>(0);
+  const [navigationCounts, setNavigationCounts] = useState({ leads: 0, portfolio: 0, notifications: 0 });
   const [strongSignals, setStrongSignals] = useState<B2BNewsItem[]>([]);
+  const navigationRequest = useRef<AbortController | null>(null);
 
   const accountsLoaded = useRef(false);
 
@@ -107,27 +110,49 @@ export function KamProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const refreshNavigationCounts = useCallback(async () => {
+    navigationRequest.current?.abort();
+    const controller = new AbortController();
+    navigationRequest.current = controller;
+    try {
+      const counts = await fetchAPI('/api/kam/feed/navigation/', { signal: controller.signal });
+      if (!controller.signal.aborted) setNavigationCounts(counts);
+    } catch (err) {
+      if (!controller.signal.aborted) console.error('Erreur chargement des compteurs KAM :', err);
+    }
+  }, []);
+
+  const markFeedVisited = useCallback(async (scope: FeedScope) => {
+    try {
+      await fetchAPI('/api/kam/feed/navigation/', { method: 'POST', body: JSON.stringify({ scope }) });
+      await refreshNavigationCounts();
+    } catch (err) {
+      console.error('Erreur enregistrement de la consultation KAM :', err);
+    }
+  }, [refreshNavigationCounts]);
+
   const loadNewsData = useCallback(async () => {
+    const refreshCounts = refreshNavigationCounts();
     try {
       const data = await fetchAPI('/api/kam/feed/?signal=STRONG&limit=10');
       if (data && Array.isArray(data.results)) {
         setStrongSignals(data.results);
-        setUnreadNewsCount(data.counters?.unread ?? 0);
       }
     } catch (err) {
       console.error("Erreur chargement signaux et actualités KAM:", err);
     }
-  }, []);
+    await refreshCounts;
+  }, [refreshNavigationCounts]);
 
   const markAllNewsAsRead = useCallback(async () => {
     try {
       await fetchAPI('/api/kam/feed/mark-all-read/', { method: 'POST' });
-      setUnreadNewsCount(0);
       setStrongSignals((prev) => prev.map((s) => ({ ...s, is_read: true })));
+      await markFeedVisited('notifications');
     } catch (err) {
       console.error("Erreur mark all news as read:", err);
     }
-  }, []);
+  }, [markFeedVisited]);
 
   const markArticleAsRead = useCallback(async (articleId: string) => {
     try {
@@ -135,7 +160,6 @@ export function KamProvider({ children }: { children: React.ReactNode }) {
         method: 'POST',
         body: JSON.stringify({ is_read: true }),
       });
-      setUnreadNewsCount((prev) => Math.max(0, prev - 1));
       setStrongSignals((prev) =>
         prev.map((s) => (s.id === articleId ? { ...s, is_read: true } : s))
       );
@@ -173,23 +197,24 @@ export function KamProvider({ children }: { children: React.ReactNode }) {
         }
       });
 
-    fetchAPI('/api/kam/feed/?signal=STRONG&limit=10')
-      .then((data) => {
-        if (!ignore) {
-          if (data && Array.isArray(data.results)) {
-            setStrongSignals(data.results);
-            setUnreadNewsCount(data.counters?.unread ?? 0);
-          }
-        }
-      })
-      .catch((err) => {
-        console.error("Erreur chargement signaux et actualités KAM:", err);
-      });
-
     return () => {
       ignore = true;
     };
   }, []);
+
+  useEffect(() => {
+    void loadNewsData();
+    const refreshWhenVisible = () => {
+      if (!document.hidden) void refreshNavigationCounts();
+    };
+    const timer = window.setInterval(refreshWhenVisible, 60_000);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+      navigationRequest.current?.abort();
+    };
+  }, [loadNewsData, refreshNavigationCounts]);
 
   const updateVisit = useCallback((updated: StrategicVisit) => {
     setVisits((prev) => prev.map((v) => (v.id === updated.id ? updated : v)));
@@ -225,8 +250,8 @@ export function KamProvider({ children }: { children: React.ReactNode }) {
         setIsScrolled,
         loadAssignedAccounts,
         updateVisit,
-        unreadNewsCount,
-        setUnreadNewsCount,
+        navigationCounts,
+        markFeedVisited,
         strongSignals,
         setStrongSignals,
         loadNewsData,

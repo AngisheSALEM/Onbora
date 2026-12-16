@@ -51,7 +51,7 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
 
     setFilterCategoryLabel,
     setFeedFilters,
-    markAllNewsAsRead,
+    markFeedVisited,
     loadNewsData,
   } = useKamContext();
 
@@ -96,13 +96,12 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
 
 
 
-  // When KAM enters the feed, mark news as viewed after a short delay so the sidebar badge disappears
+  const visitedScope = useRef<typeof scope | null>(null);
   useEffect(() => {
-    const timer = setTimeout(() => {
-      markAllNewsAsRead();
-    }, 700);
-    return () => clearTimeout(timer);
-  }, [markAllNewsAsRead]);
+    if (loading || error || visitedScope.current === scope) return;
+    visitedScope.current = scope;
+    void markFeedVisited(scope === 'WEB_DISCOVERY' ? 'leads' : 'portfolio');
+  }, [loading, error, scope, markFeedVisited]);
 
   const handleSelectArticle = (item: B2BNewsItem) => {
     router.push(`/kam/feed/${item.is_web_discovery ? 'leads' : 'portfolio'}/${encodeURIComponent(item.id)}`);
