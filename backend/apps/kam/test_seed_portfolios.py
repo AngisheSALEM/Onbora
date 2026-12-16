@@ -53,12 +53,13 @@ class KamPortfolioSeedTests(APITestCase):
         enterprise = self.demo_accounts.first()
         self.assertEqual(self.client.get(f'/api/kam/accounts/{enterprise.pk}/radar/').status_code, 404)
 
-    def test_cached_demo_briefing_and_radar_are_available_without_external_ai(self):
+    def test_briefing_and_radar_are_available_without_external_ai(self):
         self.client.force_authenticate(self.kam)
         enterprise = self.demo_accounts.first()
         briefing = self.client.get(f'/api/kam/pre-call/{enterprise.pk}/')
         self.assertEqual(briefing.status_code, 200)
-        self.assertEqual(briefing.data['ai_summary']['status'], 'DEMO')
+        self.assertEqual(briefing.data['ai_summary']['status'], 'available')
+        self.assertEqual(briefing.data['ai_inference']['status'], 'not_requested')
         self.assertEqual(briefing.data['enterprise_id'], enterprise.pk)
         radar = self.client.get(f'/api/kam/accounts/{enterprise.pk}/radar/')
         self.assertEqual(radar.status_code, 200)

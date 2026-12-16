@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -300,23 +300,17 @@ class CompanyAnalysisTestCase(TestCase):
         self.assertEqual(brief.company.rccm, "CD/KIN/RCCM/14-B-1088")
 
     def test_unified_core_ai_generates_onbora_analysis_brief(self):
+        from accounts.models import User
+        from sales.models import Enterprise
+
         core_ai = get_unified_core_ai()
-        enterprise_mock = MagicMock()
-        enterprise_mock.name = "Transit Congo"
-        enterprise_mock.sector = "Transport & Logistique"
-        enterprise_mock.city = "Kinshasa"
-        enterprise_mock.crm_id = "ARSP-001"
-        enterprise_mock.site_count = 2
-        enterprise_mock.annual_revenue = 100000.0
-        enterprise_mock.current_operator = "Concurrent"
-        enterprise_mock.current_connectivity = "Radio"
-        enterprise_mock.contact_name = "Directeur Logistique"
-
-        kam_mock = MagicMock()
-        kam_mock.username = "kam_test"
-        kam_mock.get_full_name.return_value = "Test KAM"
-
-        brief = core_ai.generate_pre_call_briefing(enterprise_mock, kam_mock)
+        kam = User.objects.create_user(username="kam_test", role=User.KAM)
+        enterprise = Enterprise.objects.create(
+            name="Transit Congo", sector="Transport & Logistique", city="Kinshasa",
+            crm_id="ARSP-001", site_count=2, annual_revenue=100000,
+            current_connectivity="Radio", contact_name="Directeur Logistique", assigned_kam=kam,
+        )
+        brief = core_ai.generate_pre_call_briefing(enterprise, kam)
         self.assertIsInstance(brief, dict)
         self.assertIn("identity_status", brief)
         self.assertIn("lead_qualification", brief)

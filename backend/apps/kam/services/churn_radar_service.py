@@ -603,7 +603,12 @@ class ChurnRadarService:
                 peers = EnterpriseComparisonService.get_sector_peers_by_sizing(ent)
                 my_scores = EnterpriseComparisonService._compute_enterprise_scores(ent)
                 my_overall = my_scores.get('overall_score', 0)
-                higher_peers = [p for p in peers if p.get('overall_score', 0) > my_overall]
+                higher_peers = [
+                    peer for peer in peers
+                    if peer.get('comparable_pillars_count')
+                    and peer.get('overall_score') is not None
+                    and peer['overall_score'] > my_overall
+                ]
 
                 if higher_peers:
                     ref_peer = higher_peers[0]

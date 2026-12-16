@@ -11,7 +11,7 @@ from kam.models import PreCallBriefing
 from kam.services.churn_radar_service import ChurnRadarService
 from kam.services.news_feed_service import B2BNewsFeedService
 from kam.serializers import B2BNewsFeedItemSerializer
-from sales.models import Enterprise
+from sales.models import Enterprise, EnterpriseInstalledOffer
 
 
 class KAMReadPerformanceTests(TestCase):
@@ -97,9 +97,16 @@ class KAMReadPerformanceTests(TestCase):
         account.current_connectivity = '4G'
         account.incident_count = 2
         account.save(update_fields=['current_connectivity', 'incident_count'])
-        Enterprise.objects.create(name='Sector reference', sector='Banque & Finance',
-                                  current_connectivity='Fibre dédiée VPN firewall cloud backup SD-WAN',
-                                  employee_count=10, site_count=1)
+        peer = Enterprise.objects.create(name='Sector reference', sector='Banque & Finance',
+                                         current_connectivity='Fibre dédiée VPN firewall cloud backup SD-WAN',
+                                         employee_count=10, site_count=1)
+        for enterprise, bandwidth in [(account, 20), (peer, 300)]:
+            EnterpriseInstalledOffer.objects.create(
+                enterprise=enterprise, installed_offer_name='Accès Internet',
+                category='CONNECTIVITY', sector_pillar_id='connectivity', bandwidth_mbps=bandwidth,
+            )
+        Enterprise.objects.create(name='Unrecorded reference', sector='Banque & Finance',
+                                  current_connectivity='Fibre dédiée VPN firewall cloud backup SD-WAN')
         summary, _ = self.read_summary()
         details = ChurnRadarService.get_upsell_accounts(self.user)
         self.assertTrue(any(row['source'] == 'COMPARATEUR' for row in details))

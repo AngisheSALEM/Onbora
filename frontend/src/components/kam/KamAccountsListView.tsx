@@ -119,7 +119,6 @@ export default function KamAccountsListView({
       href: '/kam/accounts/renewals',
       title: 'Renouvellements à surveiller',
       detail: summaryData.renewalsSubtitle,
-      action: 'Voir les échéances',
       value: summaryData.renewalsCount,
       icon: Icons.Calendar,
       priority: true,
@@ -128,7 +127,6 @@ export default function KamAccountsListView({
       href: '/kam/accounts/upsell',
       title: 'Opportunités d’upsell',
       detail: 'Comparateur et signaux',
-      action: 'Voir les opportunités',
       value: summaryData.upsellCount,
       icon: Icons.TrendingUp,
     },
@@ -136,7 +134,6 @@ export default function KamAccountsListView({
       href: '/kam/accounts/no-action',
       title: 'Sans prochaine action',
       detail: summaryData.noActionSubtitle,
-      action: 'Voir les comptes à relancer',
       value: summaryData.noActionCount,
       icon: Icons.Clock,
     },
@@ -151,9 +148,6 @@ export default function KamAccountsListView({
           <div>
             <h2 id="kam-portfolio-accounts" className="text-golden-headline font-semibold text-foreground">Comptes B2B</h2>
             <p className="mt-2 text-golden-hero font-bold tabular-nums tracking-tight text-foreground">{accountCount}</p>
-            <Link href="/kam/accounts/all" className={`mt-3 ${directoryLinkClass}`}>
-              Voir tous les comptes <Icons.ArrowRight size={14} aria-hidden="true" />
-            </Link>
           </div>
           <div className="grid grid-cols-2 gap-4">
             {[
@@ -173,21 +167,20 @@ export default function KamAccountsListView({
         </section>
 
         <div className="grid gap-3">
-          {metrics.map(({ href, title, detail, action, value, icon: MetricIcon, priority }) => (
+          {metrics.map(({ href, title, detail, value, icon: MetricIcon, priority }) => (
             <Link
               key={href}
               href={href}
-              className={`group flex items-start gap-3 rounded-2xl p-4 transition-colors sm:gap-4 ${priority ? styles.priority : 'bg-[var(--kam-card)] text-foreground hover:bg-[var(--kam-action-surface)]'}`}
+              className={`group flex items-center gap-3 rounded-2xl p-4 transition-colors sm:gap-4 ${priority ? styles.priority : 'bg-[var(--kam-card)] text-foreground hover:bg-[var(--kam-action-surface)]'}`}
             >
               <span className={`mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl ${priority ? 'bg-[var(--kam-accent)] text-white' : 'bg-[var(--kam-action-surface)] text-[color:var(--kam-muted)]'}`}>
                 <MetricIcon size={20} aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1">
-                <h2 className="text-golden-body font-semibold">{title}</h2>
+                <h2 className="flex items-center gap-2 text-golden-body font-medium group-hover:underline">
+                  {title} <Icons.ArrowRight size={15} className="shrink-0" aria-hidden="true" />
+                </h2>
                 <p className={`text-golden-subhead ${priority ? '' : 'text-[color:var(--kam-muted)]'}`}>{detail}</p>
-                <span className="mt-2 inline-flex items-center gap-2 text-golden-subhead font-semibold group-hover:underline">
-                  {action} <Icons.ArrowRight size={15} className="shrink-0" aria-hidden="true" />
-                </span>
               </div>
               <div className="self-center text-golden-large-title font-bold tabular-nums">
                 {summaryLoading ? <SkeletonBox width={36} height={32} /> : value ?? '—'}

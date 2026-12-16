@@ -23,7 +23,8 @@ def count_portfolio_upsells(enterprises):
         'incident_count', 'siren', 'crm_id', 'crm_record_id', 'rccm', 'nif', 'id_nat',
     ).prefetch_related(Prefetch('installed_offers', queryset=EnterpriseInstalledOffer.objects.filter(
         contract_status='ACTIVE').only('enterprise_id', 'contract_status', 'sector_pillar_id',
-                                      'installed_offer_name', 'category', 'bandwidth_mbps'))))
+                                      'installed_offer_name', 'category', 'bandwidth_mbps',
+                                      'active_licenses_count', 'provider', 'monthly_cost_mrr'))))
     groups = defaultdict(list)
     for candidate in candidates:
         groups[candidate.sector].append(candidate)
@@ -33,11 +34,21 @@ def count_portfolio_upsells(enterprises):
     ).exclude(category='NEW_ACCOUNT', signal_score=0).order_by().values(
         'enterprise_id', 'company_key').annotate(total=Count('pk')))
     scores = {}
+    measurements = {}
+    candidates_by_id = {candidate.pk: candidate for candidate in candidates}
 
     def score(ent):
         if ent.pk not in scores:
             scores[ent.pk] = Comparison._compute_enterprise_scores(ent)['overall_score']
         return scores[ent.pk]
+
+    def measured(ent, sector):
+        key = (ent.pk, sector)
+        if key not in measurements:
+            pillars = Comparison.get_sector_policy(sector).get('pillars', [])
+            measurements[key] = (Comparison._measured_pillars(ent, pillars).keys()
+                                 if Comparison._has_known_infrastructure(ent) else set())
+        return measurements[key]
 
     total = 0
     for ent in enterprises:
@@ -47,7 +58,12 @@ def count_portfolio_upsells(enterprises):
             peers = distinct_peers(ent, [candidate for sector, group in groups.items()
                                        if Comparison.get_canonical_sector_key(sector) == key
                                        for candidate in group])
-        comparison_count = int(any(score(peer) > score(ent) for peer in peers))
+        account = candidates_by_id.get(ent.pk, ent)
+        account_metrics = measured(account, ent.sector)
+        comparison_count = int(any(
+            account_metrics & measured(peer, ent.sector) and score(peer) > score(account)
+            for peer in peers
+        ))
         signal_count = min(2, sum(row['total'] for row in news
                                  if row['enterprise_id'] == ent.pk or row['company_key'] == ent.name.lower()))
         if comparison_count or signal_count:
