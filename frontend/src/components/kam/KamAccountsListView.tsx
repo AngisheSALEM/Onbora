@@ -131,8 +131,9 @@ export default function KamAccountsListView({
       <h1 className="text-golden-large-title font-bold tracking-tight text-foreground">Portefeuille</h1>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <section aria-labelledby="kam-portfolio-accounts" className="flex flex-col justify-between gap-8 rounded-2xl bg-[var(--surface-secondary)] p-6">
-          <div>
+        <section aria-labelledby="kam-portfolio-accounts" className="relative isolate flex flex-col justify-between gap-8 overflow-hidden rounded-2xl bg-[var(--surface-secondary)] p-6">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-[7%] w-[48%] bg-[url('/illustrations/kam/portfolio-contract.webp')] bg-contain bg-center bg-no-repeat opacity-[0.09] mix-blend-multiply grayscale dark:mix-blend-screen dark:invert" />
+          <div className="relative">
             <div className="flex flex-wrap items-center justify-between gap-x-4">
               <h2 id="kam-portfolio-accounts" className="text-golden-body-sm font-normal text-[color:var(--kam-muted)]">Comptes B2B</h2>
               <Link href="/kam/accounts/all" className={directoryLinkClass}>
@@ -141,7 +142,7 @@ export default function KamAccountsListView({
             </div>
             <p className="text-golden-hero font-bold tabular-nums tracking-tight text-[color:var(--kam-accent-text)]">{accountCount}</p>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="relative grid grid-cols-2 gap-4">
             {[
               { href: '/kam/feed/leads', label: 'Nouveaux comptes potentiels', value: summaryData.newPotentialsCount },
               { href: '/kam/feed/portfolio', label: 'Signaux', value: summaryData.signalsCount },
