@@ -229,6 +229,13 @@ interface KamPreCallViewProps {
   onBackToAccounts?: () => void;
 }
 
+function BriefingFactText({ text }: { text: string }) {
+  const fact = text.match(/^(\p{L}[^:\n]*?:[ \t]*)(?!\/\/)(\S[\s\S]*)$/u);
+  if (!fact) return text;
+
+  return <>{fact[1]}<strong className="font-bold">{fact[2]}</strong></>;
+}
+
 function MeetingPreparation({ questions }: { questions: string[] }) {
   const [copyStatus, setCopyStatus] = useState('');
 
@@ -967,14 +974,9 @@ ${(ai?.gaps || []).map((g) => `- ${g}`).join('\n')}
                   </div>
                 ) : overviewMatchesFacts ? (
                   <ul aria-label="Informations sur l’entreprise" className="list-disc space-y-2 pl-5 text-golden-body-sm text-zinc-800 select-text dark:text-zinc-200">
-                    {summaryFacts.map((fact, index) => {
-                      const separator = fact.indexOf(' : ');
-                      return (
-                        <li key={index}>
-                          {separator < 0 ? fact : <><strong className="font-medium">{fact.slice(0, separator)}</strong>{fact.slice(separator)}</>}
-                        </li>
-                      );
-                    })}
+                    {summaryFacts.map((fact, index) => (
+                      <li key={index}><BriefingFactText text={fact} /></li>
+                    ))}
                   </ul>
                 ) : (
                   <p className="text-sm md:text-[15px] leading-relaxed font-normal whitespace-pre-line text-zinc-800 dark:text-zinc-200">
@@ -1520,7 +1522,7 @@ ${(ai?.gaps || []).map((g) => `- ${g}`).join('\n')}
                       (briefingData.ai_summary?.key_facts || []).map((fact, idx) => (
                         <li key={idx} className="flex items-start gap-2.5">
                           <span className="w-1.5 h-1.5 rounded-full bg-zinc-400 shrink-0 mt-1.5" />
-                          <span className="leading-relaxed">{fact.text}</span>
+                          <span className="leading-relaxed"><BriefingFactText text={fact.text} /></span>
                         </li>
                       ))
                     ) : (
