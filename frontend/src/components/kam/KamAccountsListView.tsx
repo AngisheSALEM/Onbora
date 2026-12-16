@@ -19,6 +19,7 @@ interface KamAccountsListViewProps {
 }
 
 const directoryLinkClass = 'inline-flex min-h-11 items-center gap-1 text-golden-body-sm text-[color:var(--kam-muted)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2';
+const watermarkClass = 'pointer-events-none absolute inset-y-0 bg-contain bg-center bg-no-repeat opacity-[0.09] mix-blend-multiply grayscale dark:mix-blend-screen dark:invert';
 
 export default function KamAccountsListView({
   visits,
@@ -112,16 +113,19 @@ export default function KamAccountsListView({
     {
       href: '/kam/accounts/renewals',
       title: 'Renouvellements à surveiller',
+      illustration: '/illustrations/kam/portfolio-renewals.webp',
       value: summaryData.renewalsCount,
     },
     {
       href: '/kam/accounts/upsell',
       title: 'Opportunités d’upsell',
+      illustration: '/illustrations/kam/portfolio-upsell.webp',
       value: summaryData.upsellCount,
     },
     {
       href: '/kam/accounts/no-action',
       title: 'Sans prochaine action',
+      illustration: '/illustrations/kam/portfolio-no-action.webp',
       value: summaryData.noActionCount,
     },
   ];
@@ -132,7 +136,7 @@ export default function KamAccountsListView({
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <section aria-labelledby="kam-portfolio-accounts" className="relative isolate flex flex-col justify-between gap-8 overflow-hidden rounded-2xl bg-[var(--surface-secondary)] p-6">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-[7%] w-[48%] bg-[url('/illustrations/kam/portfolio-contract.webp')] bg-contain bg-center bg-no-repeat opacity-[0.09] mix-blend-multiply grayscale dark:mix-blend-screen dark:invert" />
+          <div aria-hidden="true" className={`${watermarkClass} right-[7%] w-[48%] bg-[url('/illustrations/kam/portfolio-contract.webp')]`} />
           <div className="relative">
             <div className="flex flex-wrap items-center justify-between gap-x-4">
               <h2 id="kam-portfolio-accounts" className="text-golden-body-sm font-normal text-[color:var(--kam-muted)]">Comptes B2B</h2>
@@ -158,17 +162,18 @@ export default function KamAccountsListView({
         </section>
 
         <div className="grid gap-3">
-          {metrics.map(({ href, title, value }) => (
+          {metrics.map(({ href, title, illustration, value }) => (
             <Link
               key={href}
               href={href}
-              className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-2xl bg-[var(--surface-primary)] p-4 text-[color:var(--kam-muted)] transition-colors hover:bg-[var(--surface-secondary)]"
+              className="group relative isolate grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 overflow-hidden rounded-2xl bg-[var(--surface-primary)] p-4 text-[color:var(--kam-muted)] transition-colors hover:bg-[var(--surface-secondary)]"
             >
-              <h2 className="col-span-2 text-golden-body-sm font-normal">{title}</h2>
-              <div className="text-golden-title font-semibold tabular-nums text-foreground">
+              <div aria-hidden="true" className={`${watermarkClass} right-[17%] w-[42%]`} style={{ backgroundImage: `url(${illustration})` }} />
+              <h2 className="relative col-span-2 text-golden-body-sm font-normal">{title}</h2>
+              <div className="relative text-golden-title font-semibold tabular-nums text-foreground">
                 {summaryLoading ? <SkeletonBox width={36} height={26} /> : value ?? '—'}
               </div>
-              <span className="inline-flex items-center gap-1 justify-self-end text-golden-body-sm group-hover:underline">
+              <span className="relative inline-flex items-center gap-1 justify-self-end text-golden-body-sm group-hover:underline">
                 Voir <Icons.ArrowRight size={14} aria-hidden="true" />
               </span>
             </Link>
