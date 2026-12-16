@@ -168,7 +168,11 @@ export default function KamAccountsListView({
               href={href}
               className="group relative isolate grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 overflow-hidden rounded-2xl bg-[var(--surface-primary)] p-4 text-[color:var(--kam-muted)] transition-colors hover:bg-[var(--surface-secondary)]"
             >
-              <div aria-hidden="true" className={`${watermarkClass} right-[17%] w-[42%]`} style={{ backgroundImage: `url(${illustration})` }} />
+              <div
+                aria-hidden="true"
+                className={`${watermarkClass} right-[10%] w-[56%]`}
+                style={{ backgroundImage: `url(${illustration})`, backgroundSize: 'auto 135%' }}
+              />
               <h2 className="relative col-span-2 text-golden-body-sm font-normal">{title}</h2>
               <div className="relative text-golden-title font-semibold tabular-nums text-foreground">
                 {summaryLoading ? <SkeletonBox width={36} height={26} /> : value ?? '—'}
