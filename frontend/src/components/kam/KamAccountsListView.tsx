@@ -171,7 +171,7 @@ export default function KamAccountsListView({
               <div
                 aria-hidden="true"
                 className={`${watermarkClass} right-[10%] w-[56%]`}
-                style={{ backgroundImage: `url(${illustration})`, backgroundSize: 'auto 540%' }}
+                style={{ backgroundImage: `url(${illustration})`, backgroundSize: 'auto 135%' }}
               />
               <h2 className="relative col-span-2 text-golden-body-sm font-normal">{title}</h2>
               <div className="relative text-golden-title font-semibold tabular-nums text-foreground">
