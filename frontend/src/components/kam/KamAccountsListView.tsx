@@ -126,14 +126,12 @@ export default function KamAccountsListView({
       title: 'Opportunités d’upsell',
       detail: 'Comparateur & Signaux',
       value: summaryData.upsellCount,
-      accent: true,
     },
     {
       href: '/kam/accounts/no-action',
       title: 'Sans prochaine action',
       detail: summaryData.noActionSubtitle,
       value: summaryData.noActionCount,
-      accent: true,
     },
   ];
 
@@ -160,7 +158,7 @@ export default function KamAccountsListView({
             ].map(({ href, label, value }) => (
               <Link key={href} href={href} className="group flex min-h-11 flex-col items-start gap-1 rounded-lg text-[color:var(--kam-muted)]">
                 <span className="text-golden-body-sm group-hover:underline">{label}</span>
-                <div className="text-golden-title font-semibold tabular-nums text-[color:var(--kam-accent-text)]">
+                <div className="text-golden-title font-semibold tabular-nums text-foreground">
                   {summaryLoading ? <SkeletonBox width={45} height={26} /> : value ?? '—'}
                 </div>
               </Link>
@@ -169,7 +167,7 @@ export default function KamAccountsListView({
         </section>
 
         <div className="grid gap-3">
-          {metrics.map(({ href, title, detail, value, accent }) => (
+          {metrics.map(({ href, title, detail, value }) => (
             <Link
               key={href}
               href={href}
@@ -177,7 +175,7 @@ export default function KamAccountsListView({
             >
               <h2 className="text-golden-body-sm font-normal">{title}</h2>
               <p className="max-w-44 text-right text-golden-subhead sm:max-w-none sm:text-golden-body-sm">{detail}</p>
-              <div className={`text-golden-title font-semibold tabular-nums ${accent ? 'text-[color:var(--kam-accent-text)]' : 'text-foreground'}`}>
+              <div className="text-golden-title font-semibold tabular-nums text-foreground">
                 {summaryLoading ? <SkeletonBox width={36} height={26} /> : value ?? '—'}
               </div>
               <span className="inline-flex items-center gap-1 justify-self-end text-golden-body-sm group-hover:underline">
