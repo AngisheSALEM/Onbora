@@ -48,19 +48,15 @@ export default function KamAccountsListView({
     newPotentialsCount: number | null;
     signalsCount: number | null;
     renewalsCount: number | null;
-    renewalsSubtitle: string;
     upsellCount: number | null;
     noActionCount: number | null;
-    noActionSubtitle: string;
   }>({
     b2bCount: null,
     newPotentialsCount: null,
     signalsCount: null,
     renewalsCount: null,
-    renewalsSubtitle: 'Dans les 90 prochains jours',
     upsellCount: null,
     noActionCount: null,
-    noActionSubtitle: 'Depuis plus de 14 jours',
   });
   const [summaryError, setSummaryError] = useState('');
   const [summaryLoading, setSummaryLoading] = useState(true);
@@ -78,10 +74,8 @@ export default function KamAccountsListView({
             newPotentialsCount: sc.b2b_accounts?.new_potentials_count ?? sc.high_risk?.new_potentials_count ?? null,
             signalsCount: sc.b2b_accounts?.signals_count ?? sc.high_risk?.signals_count ?? null,
             renewalsCount: sc.renewals?.count ?? 0,
-            renewalsSubtitle: sc.renewals?.subtitle ?? 'Dans les 90 prochains jours',
             upsellCount: sc.upsell?.count ?? 0,
             noActionCount: sc.no_action?.count ?? 0,
-            noActionSubtitle: sc.no_action?.subtitle ?? 'Depuis plus de 14 jours',
           });
         }
       })
@@ -118,19 +112,16 @@ export default function KamAccountsListView({
     {
       href: '/kam/accounts/renewals',
       title: 'Renouvellements à surveiller',
-      detail: summaryData.renewalsSubtitle,
       value: summaryData.renewalsCount,
     },
     {
       href: '/kam/accounts/upsell',
       title: 'Opportunités d’upsell',
-      detail: 'Comparateur & Signaux',
       value: summaryData.upsellCount,
     },
     {
       href: '/kam/accounts/no-action',
       title: 'Sans prochaine action',
-      detail: summaryData.noActionSubtitle,
       value: summaryData.noActionCount,
     },
   ];
@@ -149,7 +140,6 @@ export default function KamAccountsListView({
               </Link>
             </div>
             <p className="text-golden-hero font-bold tabular-nums tracking-tight text-[color:var(--kam-accent-text)]">{accountCount}</p>
-            <p className="mt-1 text-golden-body-sm text-[color:var(--kam-muted)]">Portefeuille d’entreprises B2B sous gestion</p>
           </div>
           <div className="grid grid-cols-2 gap-4">
             {[
@@ -167,14 +157,13 @@ export default function KamAccountsListView({
         </section>
 
         <div className="grid gap-3">
-          {metrics.map(({ href, title, detail, value }) => (
+          {metrics.map(({ href, title, value }) => (
             <Link
               key={href}
               href={href}
               className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-2xl bg-[var(--surface-primary)] p-4 text-[color:var(--kam-muted)] transition-colors hover:bg-[var(--surface-secondary)]"
             >
-              <h2 className="text-golden-body-sm font-normal">{title}</h2>
-              <p className="max-w-44 text-right text-golden-subhead sm:max-w-none sm:text-golden-body-sm">{detail}</p>
+              <h2 className="col-span-2 text-golden-body-sm font-normal">{title}</h2>
               <div className="text-golden-title font-semibold tabular-nums text-foreground">
                 {summaryLoading ? <SkeletonBox width={36} height={26} /> : value ?? '—'}
               </div>
