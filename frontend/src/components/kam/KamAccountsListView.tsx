@@ -18,7 +18,7 @@ interface KamAccountsListViewProps {
   onOpenDebrief: (visit: StrategicVisit) => void;
 }
 
-const directoryLinkClass = `${styles.directoryLink} inline-flex min-h-9 items-center gap-1.5 text-golden-body-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 [@media(pointer:coarse)]:min-h-11`;
+const directoryLinkClass = 'inline-flex min-h-11 items-center gap-1 text-golden-body-sm text-[color:var(--kam-muted)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2';
 
 export default function KamAccountsListView({
   visits,
@@ -120,22 +120,18 @@ export default function KamAccountsListView({
       title: 'Renouvellements à surveiller',
       detail: summaryData.renewalsSubtitle,
       value: summaryData.renewalsCount,
-      icon: Icons.Calendar,
-      priority: true,
     },
     {
       href: '/kam/accounts/upsell',
       title: 'Opportunités d’upsell',
-      detail: 'Comparateur et signaux',
+      detail: 'Comparateur & Signaux',
       value: summaryData.upsellCount,
-      icon: Icons.TrendingUp,
     },
     {
       href: '/kam/accounts/no-action',
       title: 'Sans prochaine action',
       detail: summaryData.noActionSubtitle,
       value: summaryData.noActionCount,
-      icon: Icons.Clock,
     },
   ];
 
@@ -143,11 +139,17 @@ export default function KamAccountsListView({
     <div className={`${styles.workspace} flex min-w-0 flex-1 flex-col gap-6 overflow-y-auto bg-background p-5 sm:p-6 lg:p-8`}>
       <h1 className="text-golden-large-title font-bold tracking-tight text-foreground">Portefeuille</h1>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <section aria-labelledby="kam-portfolio-accounts" className="flex flex-col justify-between gap-8 rounded-2xl bg-[var(--kam-card)] p-6">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <section aria-labelledby="kam-portfolio-accounts" className="flex flex-col justify-between gap-8 rounded-2xl bg-[var(--surface-secondary)] p-6">
           <div>
-            <h2 id="kam-portfolio-accounts" className="text-golden-headline font-semibold text-foreground">Comptes B2B</h2>
-            <p className="mt-2 text-golden-hero font-bold tabular-nums tracking-tight text-foreground">{accountCount}</p>
+            <div className="flex flex-wrap items-center justify-between gap-x-4">
+              <h2 id="kam-portfolio-accounts" className="text-golden-body-sm font-normal text-[color:var(--kam-muted)]">Comptes B2B</h2>
+              <Link href="/kam/accounts/all" className={directoryLinkClass}>
+                Voir tous les {accountCount} comptes <Icons.ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
+            <p className="text-golden-hero font-bold tabular-nums tracking-tight text-foreground">{accountCount}</p>
+            <p className="mt-1 text-golden-body-sm text-[color:var(--kam-muted)]">Portefeuille d’entreprises B2B sous gestion</p>
           </div>
           <div className="grid grid-cols-2 gap-4">
             {[
@@ -155,9 +157,7 @@ export default function KamAccountsListView({
               { href: '/kam/feed/portfolio', label: 'Signaux', value: summaryData.signalsCount },
             ].map(({ href, label, value }) => (
               <Link key={href} href={href} className="group flex min-h-11 flex-col items-start gap-1 rounded-lg text-[color:var(--kam-muted)]">
-                <span className="flex items-center gap-1 text-golden-subhead font-medium group-hover:underline">
-                  {label} <Icons.ArrowRight size={14} className="shrink-0" aria-hidden="true" />
-                </span>
+                <span className="text-golden-body-sm group-hover:underline">{label}</span>
                 <div className="text-golden-title font-semibold tabular-nums text-foreground">
                   {summaryLoading ? <SkeletonBox width={45} height={26} /> : value ?? '—'}
                 </div>
@@ -167,37 +167,34 @@ export default function KamAccountsListView({
         </section>
 
         <div className="grid gap-3">
-          {metrics.map(({ href, title, detail, value, icon: MetricIcon, priority }) => (
+          {metrics.map(({ href, title, detail, value }) => (
             <Link
               key={href}
               href={href}
-              className={`group flex items-center gap-3 rounded-2xl p-4 transition-colors sm:gap-4 ${priority ? styles.priority : 'bg-[var(--kam-card)] text-foreground hover:bg-[var(--kam-action-surface)]'}`}
+              className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-2xl bg-[var(--surface-primary)] p-4 text-[color:var(--kam-muted)] transition-colors hover:bg-[var(--surface-secondary)]"
             >
-              <span className={`mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl ${priority ? 'bg-[var(--kam-accent)] text-white' : 'bg-[var(--kam-action-surface)] text-[color:var(--kam-muted)]'}`}>
-                <MetricIcon size={20} aria-hidden="true" />
+              <h2 className="text-golden-body-sm font-normal">{title}</h2>
+              <p className="max-w-44 text-right text-golden-subhead sm:max-w-none sm:text-golden-body-sm">{detail}</p>
+              <div className="text-golden-title font-semibold tabular-nums text-foreground">
+                {summaryLoading ? <SkeletonBox width={36} height={26} /> : value ?? '—'}
+              </div>
+              <span className="inline-flex items-center gap-1 justify-self-end text-golden-body-sm group-hover:underline">
+                Voir <Icons.ArrowRight size={14} aria-hidden="true" />
               </span>
-              <div className="min-w-0 flex-1">
-                <h2 className="flex items-center gap-2 text-golden-body font-medium group-hover:underline">
-                  {title} <Icons.ArrowRight size={15} className="shrink-0" aria-hidden="true" />
-                </h2>
-                <p className={`text-golden-subhead ${priority ? '' : 'text-[color:var(--kam-muted)]'}`}>{detail}</p>
-              </div>
-              <div className="self-center text-golden-large-title font-bold tabular-nums">
-                {summaryLoading ? <SkeletonBox width={36} height={32} /> : value ?? '—'}
-              </div>
             </Link>
           ))}
         </div>
       </div>
       {summaryError && <p role="alert" className="text-golden-body-sm text-[color:var(--kam-muted)]">{summaryError}</p>}
-      <section className="rounded-2xl bg-[var(--kam-card)] p-4 sm:p-6">
+      <section className="rounded-2xl bg-[var(--surface-primary)] p-4 sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-golden-headline font-semibold text-foreground">Mes comptes B2B ({visits.length})</h2>
+          <h2 className="text-golden-body font-semibold text-foreground">Mes comptes B2B ({visits.length})</h2>
           <Link
             href="/kam/accounts/all"
-            className={directoryLinkClass}
+            aria-label="Voir tous les comptes B2B"
+            className={`${directoryLinkClass} font-medium`}
           >
-            Voir tous les comptes <Icons.ArrowRight size={14} aria-hidden="true" />
+            Voir tout
           </Link>
         </div>
         <KamAccountsTable accounts={filteredAccounts.slice(0, 6)} loading={accountsLoading} error={accountsError} onSelectAccount={onSelectAccount} />
