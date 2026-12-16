@@ -399,7 +399,8 @@ def persist_meeting_report(appointment, user, transcript, audio_file_path, conve
     ]
 
     contact_label = (appointment.contact_name or "").strip()
-    recipient = contact_label if contact_label else f"la direction de {appointment.enterprise.name if appointment.enterprise else 'l\'entreprise'}"
+    enterprise_name = appointment.enterprise.name if appointment.enterprise else "l’entreprise"
+    recipient = contact_label or f"la direction de {enterprise_name}"
 
     if actions_todo is None:
         is_unqualified = (

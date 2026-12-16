@@ -129,6 +129,20 @@ class B2BNewsFeedServiceTestCase(TestCase):
         fallback = self.client.get(url, params).json()
         self.assertEqual((fallback["count"], fallback["location"]), (3, ""))
 
+    def test_legacy_acquisition_heading_is_presented_as_an_enterprise_profile(self):
+        lead = B2BNewsFeedItem.objects.create(
+            title="Banque — Opportunité d'acquisition B2B (Banque & Finance)",
+            is_web_discovery=True, enterprise=self.enterprise, category="EXPANSION",
+        )
+        feed = self.client.get(reverse("kam-feed-list"), {"type": "WEB_DISCOVERY"}).json()
+        card = feed["results"][0]
+        self.assertEqual(card["display_title"], "Banque & Finance")
+        self.assertEqual(card["lead_basis"], "Entreprise repérée")
+
+        detail = self.client.get(reverse("kam-feed-commercial-action", args=[lead.pk])).json()
+        self.assertEqual(detail["profile"]["title"], card["display_title"])
+        self.assertEqual(detail["profile"]["activity_label"], card["lead_basis"])
+
     def test_lead_badges_distinguish_confirmed_needs_from_candidate_offers(self):
         self.enterprise.contact_email = "info@example.org"
         self.enterprise.save(update_fields=["contact_email"])

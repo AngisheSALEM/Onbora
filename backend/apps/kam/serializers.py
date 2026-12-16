@@ -148,16 +148,20 @@ class B2BNewsFeedItemSerializer(serializers.ModelSerializer):
         if self.get_is_profile_entry(obj):
             from kam.services.imported_accounts import lead_information
             return lead_information(obj.enterprise, obj.enterprise.seed_import.payload)['basis']
-        if obj.is_web_discovery and obj.category == 'NEW_ACCOUNT':
+        if obj.is_web_discovery and (obj.category == 'NEW_ACCOUNT' or self._is_listing_title(obj.title)):
             return 'Entreprise repérée'
         return 'Signal repéré'
 
     def get_display_title(self, obj):
-        _, _, descriptor = obj.title.partition(' — ')
-        if (obj.is_web_discovery and obj.category == 'NEW_ACCOUNT'
-                and descriptor.casefold().startswith(('opportunité b2b', 'opportunité d’acquisition b2b', "opportunité d'acquisition b2b"))):
+        if obj.is_web_discovery and self._is_listing_title(obj.title):
             return obj.discovered_sector or getattr(obj.enterprise, 'sector', '') or 'Activité à qualifier'
         return obj.title
+
+    @staticmethod
+    def _is_listing_title(title):
+        _, _, descriptor = title.partition(' — ')
+        descriptor = descriptor.casefold().replace('’', "'")
+        return descriptor.startswith(('opportunité b2b (', "opportunité d'acquisition b2b ("))
 
     def get_account_origin(self, obj):
         from sales.services.account_origin import account_origin

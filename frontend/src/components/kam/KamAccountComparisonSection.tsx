@@ -365,12 +365,12 @@ function AccountComparisonContent({
                   : 'Aucun critère comparable'}
               </p>
               {comparison.meta_a.has_infrastructure_data === false && (
-                <p>Le parc de {comparison.meta_a.name} est à renseigner.</p>
+                <p>Parc à renseigner pour {comparison.meta_a.name}.</p>
               )}
               {comparison.meta_b.has_infrastructure_data === false && (
                 <p>{comparison.is_benchmark_comparison
                   ? 'Deux entreprises disposant d’une mesure vérifiée sont nécessaires pour publier une moyenne.'
-                  : `Le parc de ${comparison.meta_b.name} est à renseigner. Vous pouvez choisir une autre référence.`}</p>
+                  : `Parc à renseigner pour ${comparison.meta_b.name}. Vous pouvez choisir une autre référence.`}</p>
               )}
               {commonCriteria === 0 && visibleDimensions.length > 0 &&
                 comparison.meta_a.has_infrastructure_data && comparison.meta_b.has_infrastructure_data && (
