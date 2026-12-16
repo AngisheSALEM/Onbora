@@ -30,7 +30,7 @@ interface Props {
 }
 
 const accountAction = 'inline-flex size-11 items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current';
-const signalAction = `${accountAction} bg-kam-alert-pink text-[#141317] hover:bg-kam-alert-pink/85`;
+const signalAction = `${accountAction} bg-kam-alert-pink text-[#141317] hover:bg-kam-alert-pink/85 dark:bg-kam-alert-pink-deep dark:text-white dark:hover:bg-kam-alert-pink-deep/85`;
 const compareAction = `${accountAction} bg-primary-blue text-white hover:bg-primary-blue/85`;
 
 export default function KamAccountsTable({ accounts, loading, error, onSelectAccount }: Props) {

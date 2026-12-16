@@ -258,6 +258,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-kam-alert-pink: var(--kam-alert-pink);
+  --color-kam-alert-pink-deep: #BC285F;
   --color-foreground: var(--foreground);
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "SF Pro", system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
