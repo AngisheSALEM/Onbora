@@ -229,6 +229,42 @@ interface KamPreCallViewProps {
   onBackToAccounts?: () => void;
 }
 
+function MeetingPreparation({ questions }: { questions: string[] }) {
+  const [copyStatus, setCopyStatus] = useState('');
+
+  async function copyQuestions() {
+    try {
+      await navigator.clipboard.writeText(questions.map((question, index) => `${index + 1}. ${question}`).join('\n'));
+      setCopyStatus('Questions copiées.');
+    } catch {
+      setCopyStatus('Copie automatique indisponible. Vous pouvez sélectionner les questions et les copier.');
+    }
+  }
+
+  return (
+    <details className="group mt-6 rounded-xl bg-[var(--surface-primary)]">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-golden-body-sm font-semibold focus-visible:outline-2 focus-visible:outline-[var(--color-primary-blue)] [&::-webkit-details-marker]:hidden">
+        <span>Questions à préparer pour le rendez-vous</span>
+        <Icons.ChevronDown size={16} className="shrink-0 group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <div className="space-y-3 px-4 pb-4">
+        <ol className="list-decimal space-y-2 pl-5 text-golden-body-sm text-zinc-700 select-text dark:text-zinc-300">
+          {questions.map((question, index) => <li key={index}>{question}</li>)}
+        </ol>
+        <button
+          type="button"
+          onClick={copyQuestions}
+          className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-[var(--surface-secondary)] px-3 text-golden-body-sm font-medium hover:bg-[var(--surface-tertiary)] focus-visible:outline-2 focus-visible:outline-[var(--color-primary-blue)]"
+        >
+          <Icons.Copy size={16} aria-hidden="true" />
+          Copier les questions
+        </button>
+        <p role="status" className="text-golden-subhead text-zinc-700 empty:sr-only dark:text-zinc-300">{copyStatus}</p>
+      </div>
+    </details>
+  );
+}
+
 export default function KamPreCallView({
   assignedAccounts,
   initialAccountId,
@@ -699,6 +735,11 @@ ${(ai?.gaps || []).map((g) => `- ${g}`).join('\n')}
 
   const displayedSolutions = briefingData ? extractRecommendedSolutions(briefingData) : [];
   const enterpriseTitle = briefingData?.enterprise_name || currentAccount?.account_name || "Entreprise";
+  const summaryOverview = briefingData?.ai_summary?.overview?.text?.trim() || '';
+  const summaryFacts = (briefingData?.ai_summary?.key_facts ?? []).slice(0, 5).map((fact) => fact.text);
+  // Generated summaries concatenate the first five recorded facts. Preserve custom summaries as written.
+  const overviewMatchesFacts = summaryFacts.length > 0 && summaryOverview === summaryFacts.map((fact) => `${fact.replace(/\.+$/, '')}.`).join(' ');
+  const meetingQuestions = (briefingData?.commercial_preparation?.questions ?? []).map((question) => question.trim()).filter(Boolean);
 
   return (
     <div className="flex-1 min-w-0 flex flex-col h-full bg-[#ECEAE5] dark:bg-[#242124] overflow-y-auto p-4 sm:p-6 md:p-10 select-none transition-colors duration-300">
@@ -924,9 +965,20 @@ ${(ai?.gaps || []).map((g) => `- ${g}`).join('\n')}
                       Astuce : À l&apos;enregistrement, la synthèse et les solutions sont réalignées avec vos faits édités.
                     </p>
                   </div>
+                ) : overviewMatchesFacts ? (
+                  <ul aria-label="Informations sur l’entreprise" className="list-disc space-y-2 pl-5 text-golden-body-sm text-zinc-800 select-text dark:text-zinc-200">
+                    {summaryFacts.map((fact, index) => {
+                      const separator = fact.indexOf(' : ');
+                      return (
+                        <li key={index}>
+                          {separator < 0 ? fact : <><strong className="font-medium">{fact.slice(0, separator)}</strong>{fact.slice(separator)}</>}
+                        </li>
+                      );
+                    })}
+                  </ul>
                 ) : (
                   <p className="text-sm md:text-[15px] leading-relaxed font-normal whitespace-pre-line text-zinc-800 dark:text-zinc-200">
-                    {(briefingData.ai_summary?.overview?.text || "Aucune synthèse disponible.")
+                    {(summaryOverview || "Aucune synthèse disponible.")
                       .replace(/\s*Opportunités et besoins d'infrastructure identifiés par Core AI\s*:[^.]*\.?/gi, '')
                       .replace(/\s*Besoins réels confirmés lors des derniers échanges terrain\s*:[^.]*\.?/gi, '')
                       .replace(/\s*identifiés par Core AI\s*:[^.]*\.?/gi, '')
@@ -934,15 +986,8 @@ ${(ai?.gaps || []).map((g) => `- ${g}`).join('\n')}
                   </p>
                 )}
 
-                {!isEditing && (briefingData.commercial_preparation?.questions.length || 0) > 0 && (
-                  <div className="mt-6 space-y-3">
-                    <h3 className="text-[16px] font-semibold">À préparer pour le rendez-vous</h3>
-                    <ul className="list-disc pl-5 space-y-2 text-[14px] leading-[1.618] text-zinc-700 dark:text-zinc-300">
-                      {briefingData.commercial_preparation?.questions.map((question) => (
-                        <li key={question}>{question}</li>
-                      ))}
-                    </ul>
-                  </div>
+                {!isEditing && meetingQuestions.length > 0 && (
+                  <MeetingPreparation key={selectedAccountId} questions={meetingQuestions} />
                 )}
 
                 {/* Points du rapport : Besoins & Besoins anticipés (présentation sobre) */}
