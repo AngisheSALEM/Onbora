@@ -98,16 +98,16 @@ export default function KamLeadIdentity({ name, location, website, sector, photo
                     );
                   })}
                 </ul>
-              ) : 'Non renseigné'}
+              ) : 'Contact professionnel à rechercher'}
             </dd>
           </div>
-          {site && (
+          {(site || detail) && (
             <div>
               <dt className={term}>Site web</dt>
               <dd className={description}>
-                <a href={site.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 underline underline-offset-4 focus-visible:outline-2">
+                {site ? <a href={site.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 underline underline-offset-4 focus-visible:outline-2">
                   {site.hostname.replace(/^www\./, '')}<Icons.ExternalLink size={13} aria-hidden="true" />
-                </a>
+                </a> : 'Site officiel à vérifier'}
               </dd>
             </div>
           )}

@@ -131,6 +131,7 @@ class B2BNewsFeedItemSerializer(serializers.ModelSerializer):
     account_origin = serializers.SerializerMethodField()
     is_profile_entry = serializers.SerializerMethodField()
     lead_basis = serializers.SerializerMethodField()
+    display_title = serializers.SerializerMethodField()
 
     def get_lead_qualification_status(self, obj):
         from kam.services.lead_qualification import lead_qualification_status
@@ -144,10 +145,19 @@ class B2BNewsFeedItemSerializer(serializers.ModelSerializer):
         return lead_contacts(obj.enterprise)
 
     def get_lead_basis(self, obj):
-        if not self.get_is_profile_entry(obj):
-            return 'Signal repéré'
-        from kam.services.imported_accounts import lead_information
-        return lead_information(obj.enterprise, obj.enterprise.seed_import.payload)['basis']
+        if self.get_is_profile_entry(obj):
+            from kam.services.imported_accounts import lead_information
+            return lead_information(obj.enterprise, obj.enterprise.seed_import.payload)['basis']
+        if obj.is_web_discovery and obj.category == 'NEW_ACCOUNT':
+            return 'Entreprise repérée'
+        return 'Signal repéré'
+
+    def get_display_title(self, obj):
+        _, _, descriptor = obj.title.partition(' — ')
+        if (obj.is_web_discovery and obj.category == 'NEW_ACCOUNT'
+                and descriptor.casefold().startswith(('opportunité b2b', 'opportunité d’acquisition b2b', "opportunité d'acquisition b2b"))):
+            return obj.discovered_sector or getattr(obj.enterprise, 'sector', '') or 'Activité à qualifier'
+        return obj.title
 
     def get_account_origin(self, obj):
         from sales.services.account_origin import account_origin
@@ -161,6 +171,7 @@ class B2BNewsFeedItemSerializer(serializers.ModelSerializer):
     enterprise_name = serializers.ReadOnlyField(source='enterprise.name')
     enterprise_sector = serializers.ReadOnlyField(source='enterprise.sector')
     enterprise_location = serializers.ReadOnlyField(source='enterprise.location')
+    enterprise_website = serializers.ReadOnlyField(source='enterprise.website')
     enterprise_assigned_kam = serializers.ReadOnlyField(source='enterprise.assigned_kam.username')
     category_display = serializers.CharField(source='get_category_display', read_only=True)
     priority_display = serializers.CharField(source='get_priority_display', read_only=True)
@@ -169,8 +180,8 @@ class B2BNewsFeedItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = B2BNewsFeedItem
         fields = [
-            'id', 'enterprise', 'enterprise_name', 'enterprise_sector', 'enterprise_location',
-            'account_origin', 'is_profile_entry', 'lead_basis',
+            'id', 'enterprise', 'enterprise_name', 'enterprise_sector', 'enterprise_location', 'enterprise_website',
+            'account_origin', 'is_profile_entry', 'lead_basis', 'display_title',
             'enterprise_assigned_kam', 'is_web_discovery',
             'discovered_company_name', 'discovered_website', 'discovered_sector',
             'discovered_location', 'discovered_size', 'discovered_signals',

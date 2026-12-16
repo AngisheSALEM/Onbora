@@ -8,7 +8,9 @@ interface PeerOption {
   id: number;
   name: string;
   city: string;
-  overall_score: number;
+  overall_score: number | null;
+  has_infrastructure_data?: boolean;
+  comparable_pillars_count?: number;
   employee_count?: number;
   site_count?: number;
   similarity_percentage?: number;
@@ -37,6 +39,7 @@ interface RadarItem {
   pack_name_b?: string;
   is_deficit_a?: boolean;
   is_winner_a?: boolean;
+  benchmark_sample_size?: number | null;
 }
 
 interface Advantage {
@@ -145,6 +148,7 @@ interface KamAccountComparisonSectionProps {
   enterpriseName?: string;
   sector?: string;
   initialPeerId?: number;
+  onViewInstalledOffers?: () => void;
 }
 
 export default function KamAccountComparisonSection(props: KamAccountComparisonSectionProps) {
@@ -154,6 +158,7 @@ export default function KamAccountComparisonSection(props: KamAccountComparisonS
 function AccountComparisonContent({
   enterpriseId,
   initialPeerId,
+  onViewInstalledOffers,
 }: KamAccountComparisonSectionProps) {
   const cleanId = String(enterpriseId).replace('account-', '').replace(/\D/g, '') || String(enterpriseId);
   const numericId = parseInt(cleanId, 10);
@@ -164,6 +169,7 @@ function AccountComparisonContent({
   const [comparison, setComparison] = useState<ComparisonData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   // Charger les données de comparaison
   const fetchComparisonData = useCallback(async (aId: number, bId: number | 'AUTO' | 'BENCHMARK') => {
@@ -182,8 +188,6 @@ function AccountComparisonContent({
           if (!ignore) {
             setComparison(data);
             setPeers((data.sector_peers || []).filter(peer => peer.id !== numericId));
-            const resolvedPeer = data.meta_b?.id ?? 'BENCHMARK';
-            if (selectedPeerId !== resolvedPeer) setSelectedPeerId(resolvedPeer);
             setLoading(false);
           }
         })
@@ -198,7 +202,7 @@ function AccountComparisonContent({
     return () => {
       ignore = true;
     };
-  }, [numericId, selectedPeerId, fetchComparisonData]);
+  }, [numericId, selectedPeerId, fetchComparisonData, retryCount]);
 
   // Tri d'impact : ROUGE (Manques / Déficits) en premier -> BLEU (Excellence / Atouts) en deuxième -> GRIS (Égalités) en dernier
   const radarDimensions = React.useMemo(() => {
@@ -215,17 +219,24 @@ function AccountComparisonContent({
     });
   }, [comparison?.radar]);
 
+  const visibleDimensions = radarDimensions.filter(dim => dim.score_a !== null || dim.score_b !== null);
+  const commonCriteria = visibleDimensions.filter(dim => dim.score_a !== null && dim.score_b !== null).length;
+  const selectedValue = selectedPeerId === 'AUTO' && comparison
+    ? comparison.meta_b.id ?? 'BENCHMARK'
+    : selectedPeerId;
+
   return (
     <div className="space-y-4 select-none">
       {/* 1. Barre d'action Épurée : Choix du Pair */}
       <div className="flex justify-end pb-1">
         {/* Sélecteur du Pair épuré */}
         <div className="flex items-center gap-2 bg-[#F6F5F2] dark:bg-[#2D2A2D] rounded-full px-3 py-1.5 border border-black/5 dark:border-white/5">
-          <span className="text-xs font-medium text-zinc-500 shrink-0">
-            Comparer avec :
-          </span>
+          <label htmlFor="comparison-peer" className="text-golden-subhead font-medium text-zinc-600 dark:text-zinc-400 shrink-0">
+            Comparer avec
+          </label>
           <select
-            value={selectedPeerId}
+            id="comparison-peer"
+            value={selectedValue}
             onChange={(e) => {
               if (e.target.value === 'BENCHMARK') {
                 setSelectedPeerId('BENCHMARK');
@@ -236,21 +247,19 @@ function AccountComparisonContent({
               setError(null);
             }}
             disabled={loading}
-            className="bg-transparent border-none text-xs font-bold text-zinc-900 dark:text-white outline-none cursor-pointer max-w-[320px] pr-2"
+            className="min-h-11 min-w-0 max-w-full cursor-pointer rounded-lg bg-transparent pr-2 text-golden-body-sm font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-[#4F6CE8] sm:max-w-[320px]"
           >
             {selectedPeerId === 'AUTO' && <option value="AUTO">Sélection du pair…</option>}
-            {peers.map((p) => {
-              const prefix = p.is_closest_twin
-                ? `[Jumeau ${p.similarity_percentage}%] `
-                : p.is_twin
-                ? `[Pair ${p.similarity_percentage}%] `
-                : '';
-              return (
-                <option key={p.id} value={p.id} className="bg-white dark:bg-[#2D2A2D]">
-                  {prefix}{p.name}
-                </option>
-              );
-            })}
+            {comparison?.meta_b.id && !peers.some(peer => peer.id === comparison.meta_b.id) && (
+              <option value={comparison.meta_b.id}>{comparison.meta_b.name}</option>
+            )}
+            {peers.map(peer => (
+              <option key={peer.id} value={peer.id} className="bg-white dark:bg-[#2D2A2D]">
+                {peer.name}
+                {peer.has_infrastructure_data === false ? ' · parc à renseigner'
+                  : peer.comparable_pillars_count ? ` · ${peer.comparable_pillars_count} critères en commun` : ''}
+              </option>
+            ))}
             <option value="BENCHMARK" className="bg-white dark:bg-[#2D2A2D]">
               Moyenne du secteur
             </option>
@@ -267,8 +276,15 @@ function AccountComparisonContent({
           </span>
         </div>
       ) : error ? (
-        <div className="bg-[#F6F5F2] dark:bg-[#2D2A2D] rounded-xl p-6 text-center space-y-2">
-          <p className="text-xs text-zinc-500">{error}</p>
+        <div className="bg-[#F6F5F2] dark:bg-[#2D2A2D] rounded-xl p-6 text-center space-y-2" role="alert">
+          <p className="text-golden-body-sm text-zinc-600 dark:text-zinc-400">{error}</p>
+          <button type="button" className="min-h-11 rounded-lg px-3 text-golden-body-sm font-semibold text-foreground underline focus-visible:outline-2" onClick={() => {
+            setError(null);
+            setLoading(true);
+            setRetryCount(count => count + 1);
+          }}>
+            Réessayer
+          </button>
         </div>
       ) : comparison ? (
         <>
@@ -281,7 +297,7 @@ function AccountComparisonContent({
                 <div className="flex items-center gap-2">
 
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#4F6CE8]">
-                    Entreprise  analysé
+                    Entreprise analysée
                   </span>
                 </div>
                 <div className="relative group">
@@ -295,7 +311,7 @@ function AccountComparisonContent({
                     {comparison.meta_a.name}
                   </div>
                 </div>
-                <div className="flex items-baseline gap-2 pt-0.5">
+                {commonCriteria > 0 && !comparison.is_benchmark_comparison && <div className="flex items-baseline gap-2 pt-0.5">
                   <span
                     className={`text-xl font-black ${
                       comparison.overall_score_a !== null && comparison.overall_score_b !== null && comparison.overall_score_a < comparison.overall_score_b
@@ -306,16 +322,16 @@ function AccountComparisonContent({
                     {comparison.overall_score_a ?? "—"}
                   </span>
                   <span className="text-xs text-zinc-400 font-bold">{comparison.overall_score_a === null ? "Non évalué" : "/ 100 pts de maturité"}</span>
-                </div>
+                </div>}
               </div>
 
               {/* Entreprise 2 */}
               <div className="space-y-1.5 md:text-right min-w-0">
                 <div className="flex items-center md:justify-end gap-2">
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500">
-                    Entreprise de Référence
+                    {comparison.is_benchmark_comparison ? 'Référence sectorielle' : 'Entreprise de référence'}
                   </span>
-                  {comparison.meta_b?.is_closest_twin && (
+                  {commonCriteria > 0 && comparison.meta_b?.is_closest_twin && (
                     <span className="px-2 py-0.5 text-[10px] font-bold rounded-md bg-[#4F6CE8]/10 text-[#4F6CE8] border border-[#4F6CE8]/20">
                       Jumeau Vectoriel {comparison.meta_b?.similarity_percentage}%
                     </span>
@@ -332,23 +348,42 @@ function AccountComparisonContent({
                     {comparison.meta_b.name}
                   </div>
                 </div>
-                <div className="flex items-baseline md:justify-end gap-2 pt-0.5">
+                {commonCriteria > 0 && !comparison.is_benchmark_comparison && <div className="flex items-baseline md:justify-end gap-2 pt-0.5">
                   <span className="text-xl font-black text-zinc-900 dark:text-white">
                     {comparison.overall_score_b ?? "—"}
                   </span>
                   <span className="text-xs text-zinc-400 font-bold">{comparison.overall_score_b === null ? "Non évalué" : "/ 100 pts de maturité"}</span>
-                </div>
+                </div>}
               </div>
             </div>
 
             {/* Justification de Correspondance Vectorielle IA */}
-            {(comparison.meta_a.has_infrastructure_data === false || comparison.meta_b.has_infrastructure_data === false) && (
-              <p className="text-[13px] leading-[21px] text-zinc-500 dark:text-zinc-400">
-                Parc non renseigné. Complétez les informations de l’entreprise pour établir la comparaison.
+            <div role="status" className="space-y-1 text-golden-body-sm text-zinc-600 dark:text-zinc-400">
+              <p className="font-semibold text-foreground">
+                {commonCriteria > 0
+                  ? `${commonCriteria} critère${commonCriteria > 1 ? 's' : ''} comparable${commonCriteria > 1 ? 's' : ''} sur ${radarDimensions.length}`
+                  : 'Aucun critère comparable'}
               </p>
-            )}
+              {comparison.meta_a.has_infrastructure_data === false && (
+                <p>Le parc de {comparison.meta_a.name} est à renseigner.</p>
+              )}
+              {comparison.meta_b.has_infrastructure_data === false && (
+                <p>{comparison.is_benchmark_comparison
+                  ? 'Deux entreprises disposant d’une mesure vérifiée sont nécessaires pour publier une moyenne.'
+                  : `Le parc de ${comparison.meta_b.name} est à renseigner. Vous pouvez choisir une autre référence.`}</p>
+              )}
+              {commonCriteria === 0 && visibleDimensions.length > 0 &&
+                comparison.meta_a.has_infrastructure_data && comparison.meta_b.has_infrastructure_data && (
+                  <p>Les données disponibles portent sur des critères différents.</p>
+                )}
+              {comparison.meta_a.has_infrastructure_data === false && onViewInstalledOffers && (
+                <button type="button" onClick={onViewInstalledOffers} className="min-h-11 rounded-lg font-semibold text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[#4F6CE8]">
+                  Ouvrir le parc installé
+                </button>
+              )}
+            </div>
 
-            {comparison.meta_b?.is_twin && comparison.meta_b?.twin_rationale && (
+            {commonCriteria > 0 && comparison.meta_b?.is_twin && comparison.meta_b?.twin_rationale && (
               <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/5 dark:border-white/5 text-xs text-zinc-600 dark:text-zinc-400">
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="font-semibold text-zinc-900 dark:text-white shrink-0">
@@ -366,10 +401,12 @@ function AccountComparisonContent({
 
             {/* Grille Match-Stats Face-à-face des Piliers Clés (Inspirée du tableau de bord de confrontation) */}
             <div className="space-y-2.5 pt-1">
-              {radarDimensions.map((dim) => {
+              {visibleDimensions.map((dim) => {
                 const isDeficitA = dim.is_deficit_a !== undefined ? dim.is_deficit_a : dim.score_a !== null && dim.score_b !== null && dim.score_a < dim.score_b;
                 const isWinnerA = dim.is_winner_a !== undefined ? dim.is_winner_a : dim.score_a !== null && dim.score_b !== null && dim.score_a > dim.score_b;
-                const isWinnerB = dim.winner === 'B' || (!isWinnerA && !isDeficitA && dim.score_b !== null && dim.score_a !== null && dim.score_b > dim.score_a);
+                const isWinnerB = !comparison.is_benchmark_comparison && (
+                  dim.winner === 'B' || (!isWinnerA && !isDeficitA && dim.score_b !== null && dim.score_a !== null && dim.score_b > dim.score_a)
+                );
 
                 const displayValA = dim.unit_val_a || `${dim.score_a}%`;
                 const displayValB = dim.unit_val_b || `${dim.score_b}%`;
@@ -424,6 +461,11 @@ function AccountComparisonContent({
                       >
                         {displayValB}
                       </span>
+                      {dim.benchmark_sample_size && (
+                        <span className="mt-0.5 text-right text-golden-subhead text-zinc-500 dark:text-zinc-400">
+                          {dim.benchmark_sample_size} entreprises
+                        </span>
+                      )}
                       {dim.pack_name_b && (
                         <span className="text-[10px] text-zinc-400 dark:text-zinc-500 font-medium truncate max-w-[140px] mt-0.5 text-right hidden sm:block">
                           {dim.pack_name_b}

@@ -177,6 +177,7 @@ export interface B2BNewsItem {
   account_origin?: AccountOrigin;
   is_profile_entry?: boolean;
   lead_basis?: string;
+  display_title?: string;
   company_photo_url?: string;
   contacts?: KamLeadContact[];
   lead_offer_names?: string[];
@@ -186,6 +187,7 @@ export interface B2BNewsItem {
   enterprise_name?: string;
   enterprise_sector?: string;
   enterprise_location?: string;
+  enterprise_website?: string;
   enterprise_assigned_kam?: string;
   is_web_discovery: boolean;
   discovered_company_name: string;

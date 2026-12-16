@@ -1598,6 +1598,10 @@ ${(ai?.gaps || []).map((g) => `- ${g}`).join('\n')}
               enterpriseName={briefingData?.enterprise_name || currentAccount?.account_name}
               sector={briefingData?.company?.activity_arsp || currentAccount?.briefing?.industry || ''}
               initialPeerId={initialPeerId}
+              onViewInstalledOffers={() => {
+                setSolutionsTab('installed');
+                setActiveTab('brief');
+              }}
             />
           )}
 

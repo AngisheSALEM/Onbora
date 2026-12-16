@@ -20,14 +20,14 @@ interface KamNewLeadCardProps {
 
 export default function KamNewLeadCard({ item, publishedLabel, converting, onOpen, onSave, onConvert }: KamNewLeadCardProps) {
   const name = item.discovered_company_name || item.enterprise_name || 'Entreprise';
-  const headline = (item.title || '').replace(/^\[.*?\]\s*/, '').trim();
+  const headline = (item.display_title || item.title || '').replace(/^\[.*?\]\s*/, '').trim();
 
   return (
     <article className="rounded-xl bg-[#F6F5F2] dark:bg-[#2D2A2D] p-5 sm:p-6 space-y-6">
       <KamLeadIdentity
         name={name}
         location={item.discovered_location || item.enterprise_location || ''}
-        website={item.discovered_website || ''}
+        website={item.discovered_website || item.enterprise_website || ''}
         sector={item.discovered_sector || item.enterprise_sector || ''}
         photo={item.company_photo_url}
         contacts={item.contacts}

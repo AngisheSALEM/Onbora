@@ -61,7 +61,8 @@ class EnterpriseComparisonService:
     def _apply_unknown_infrastructure(cls, result, ent_a, ent_b):
         """Restitue une absence de données, jamais un déficit ou un parc supposé."""
         known = {"a": cls._has_known_infrastructure(ent_a),
-                 "b": ent_b is None or cls._has_known_infrastructure(ent_b)}
+                                  "b": (result["meta_b"]["has_infrastructure_data"] if ent_b is None
+                       else cls._has_known_infrastructure(ent_b))}
         for side, has_data in known.items():
             ent = ent_a if side == 'a' else ent_b
             result[f'meta_{side}']['is_demo'] = bool(ent and any(o.is_demo for o in ent.installed_offers.all()))
@@ -83,7 +84,10 @@ class EnterpriseComparisonService:
             return result
         result.update(winner="TIE", score_diff=None, advantages_a=[], advantages_b=[],
                       kam_recommendations=[], sizing_comparison=None)
-        result["headline"] = "Parc à renseigner pour établir la comparaison"
+        result["headline"] = (
+            "Données sectorielles insuffisantes" if ent_b is None and known["a"]
+            else "Parc à renseigner pour établir la comparaison"
+        )
         for row in result["radar"]:
             row.update(winner="TIE", delta=None, is_deficit_a=False, is_winner_a=False)
         for row in result["criteria_breakdown"]:
@@ -393,6 +397,8 @@ class EnterpriseComparisonService:
             logger.debug("[EnterpriseComparisonService] Vector search fallback: %s", exc)
 
         peers_with_sim = []
+        pillars = cls.get_sector_policy(sector).get("pillars", [])
+        measured_a = cls._measured_pillars(ent_a, pillars) if cls._has_known_infrastructure(ent_a) else {}
         for ent_b in candidates:
             sim_data = cls._compute_sizing_similarity(ent_a, ent_b)
             score_b = cls._compute_enterprise_scores(ent_b)
@@ -419,6 +425,8 @@ class EnterpriseComparisonService:
 
             is_twin = hybrid_pct >= 75 and sim_data.get('data_sufficient', False)
 
+            has_park = cls._has_known_infrastructure(ent_b)
+            measured_b = cls._measured_pillars(ent_b, pillars) if has_park else {}
             peers_with_sim.append({
                 "id": ent_b.id,
                 "name": ent_b.name,
@@ -428,7 +436,9 @@ class EnterpriseComparisonService:
                 "site_count": ent_b.site_count,
                 "annual_revenue": float(ent_b.annual_revenue) if ent_b.annual_revenue is not None else None,
                 "current_connectivity": ent_b.current_connectivity or "",
-                "overall_score": score_b["overall_score"],
+                "overall_score": score_b["overall_score"] if has_park else None,
+                "has_infrastructure_data": has_park,
+                "comparable_pillars_count": len(measured_a.keys() & measured_b.keys()),
                 "similarity_percentage": hybrid_pct,
                 "vector_similarity_percentage": vec_pct,
                 "sizing_similarity_percentage": sim_data["similarity_percentage"],
@@ -438,8 +448,9 @@ class EnterpriseComparisonService:
                 "is_closest_twin": False,
             })
 
-        # Trier par pourcentage de similarité décroissant
-        peers_with_sim.sort(key=lambda x: x["similarity_percentage"], reverse=True)
+        peers_with_sim.sort(key=lambda peer: (
+            peer["comparable_pillars_count"], peer["has_infrastructure_data"], peer["similarity_percentage"]
+        ), reverse=True)
         if peers_with_sim and peers_with_sim[0]['is_twin']:
             peers_with_sim[0]["is_closest_twin"] = True
 
@@ -535,6 +546,15 @@ class EnterpriseComparisonService:
         result['is_deficit_a'] = a is not None and b is not None and a < b
         result['is_winner_a'] = a is not None and b is not None and a > b
         return result
+
+    @classmethod
+    def _measured_pillars(cls, enterprise, pillars):
+        measured = {}
+        for pillar in pillars:
+            metric = cls._recorded_pillar_metrics(pillar["id"], pillar["label"], enterprise, None)
+            if metric is not None and metric["raw_val_a"] is not None:
+                measured[pillar["id"]] = (metric["raw_val_a"], metric["unit"])
+        return measured
 
     @classmethod
     def _compute_pillar_metric_units(
@@ -654,7 +674,7 @@ class EnterpriseComparisonService:
             sizing_data["is_closest_twin"] = is_closest
         else:
             # Calcul de la moyenne sectorielle réelle
-            scores_b = cls._compute_sector_benchmark(ent_a.sector, exclude_id=ent_a.id)
+            scores_b = cls._compute_sector_benchmark(ent_a)
             name_b = f"Moyenne du secteur ({ent_a.sector or 'Global'})"
             sizing_data = {
                 "similarity_percentage": 50,
@@ -669,20 +689,24 @@ class EnterpriseComparisonService:
                 "name": name_b,
                 "sector": ent_a.sector or "Global",
                 "segment": "MOYENNE_SECTEUR",
-                "employee_count": int(scores_b.get("avg_employees", 50)),
-                "site_count": int(scores_b.get("avg_sites", 2)),
-                "annual_revenue": float(scores_b.get("avg_revenue", 250000)),
-                "current_connectivity": scores_b.get("typical_connectivity", "Fibre Pro / 4G"),
-                "incident_count": int(scores_b.get("avg_incidents", 1)),
-                "bandwidth_total": 50,
+                "employee_count": scores_b["avg_employees"],
+                "site_count": None,
+                "annual_revenue": None,
+                "current_connectivity": None,
+                "incident_count": None,
+                "bandwidth_total": None,
+                "has_infrastructure_data": bool(scores_b["measurements"]),
                 "sizing_tier": "Moyenne Sectorielle",
                 "similarity_percentage": 50,
             }
 
         overall_a = scores_a["overall_score"]
         overall_b = scores_b["overall_score"]
-        diff = overall_a - overall_b
-        if diff > 1:
+        diff = overall_a - overall_b if overall_b is not None else None
+        if diff is None:
+            winner = "TIE"
+            headline = "Mesures moyennes du secteur"
+        elif diff > 1:
             winner = "A"
             headline = f"Pourquoi {ent_a.name} est au-dessus de {name_b} ?"
         elif diff < -1:
@@ -722,6 +746,12 @@ class EnterpriseComparisonService:
                 scores_b=scores_b,
             )
 
+            sample_size = None
+            if is_benchmark_comparison and d_id in scores_b["measurements"]:
+                average, unit, sample_size = scores_b["measurements"][d_id]
+                metric_units.update(raw_val_b=average, unit_val_b=f"{average:g} {unit}", unit=unit)
+                val_b = scores_b["dimensions"][d_id]
+
             is_deficit = metric_units["is_deficit_a"]
             is_winner = metric_units["is_winner_a"]
             if metric_units['raw_val_a'] is None:
@@ -750,6 +780,7 @@ class EnterpriseComparisonService:
                 "pack_name_b": metric_units["pack_name_b"],
                 "is_deficit_a": is_deficit,
                 "is_winner_a": is_winner,
+                "benchmark_sample_size": sample_size,
             })
 
         # Tri stratégique par priorité métier (Déficits en premier, puis Atouts, puis Égalités) :
@@ -766,7 +797,7 @@ class EnterpriseComparisonService:
         radar_data.sort(key=_pillar_sort_priority)
 
         # Forces comparatives ("Où elle se démarque")
-        advantages_a = cls._extract_advantages(ent_a, scores_a, ent_b, scores_b, name_b)
+        advantages_a = cls._extract_advantages(ent_a, scores_a, ent_b, scores_b, name_b) if ent_b else []
         advantages_b = (
             cls._extract_advantages(ent_b, scores_b, ent_a, scores_a, ent_a.name)
             if ent_b
@@ -774,7 +805,7 @@ class EnterpriseComparisonService:
         )
 
         # Lacunes & Vulnérabilités ("Ce qui lui manque" - Priorité commerciale absolue)
-        comp_gaps_a = cls._extract_comparative_gaps(ent_a, scores_a, ent_b, scores_b, name_b)
+        comp_gaps_a = cls._extract_comparative_gaps(ent_a, scores_a, ent_b, scores_b, name_b) if ent_b else []
         existing_issues_a = {g.get("issue") for g in scores_a.get("gaps", [])}
         all_gaps_a = list(scores_a.get("gaps", []))
         for cg in comp_gaps_a:
@@ -797,7 +828,9 @@ class EnterpriseComparisonService:
             all_gaps_b.sort(key=lambda g: severity_order.get(g.get("severity", "MEDIUM"), 3))
 
         # Tableau détaillé des critères
-        criteria_breakdown = cls._build_criteria_breakdown(ent_a, scores_a, ent_b, scores_b)
+        criteria_breakdown = cls._build_criteria_breakdown(ent_a, scores_a, ent_b, scores_b) if ent_b else []
+        if not ent_b:
+            all_gaps_a = []
 
         # Recommandations stratégiques & Pitch KAM
         kam_recommendations = cls._generate_kam_recommendations(ent_a, all_gaps_a, ent_b, all_gaps_b)
@@ -807,8 +840,11 @@ class EnterpriseComparisonService:
             "headline": headline,
             "overall_score_a": overall_a,
             "overall_score_b": overall_b,
-            "score_diff": round(diff, 1),
-            "positioning_summary": f"{ent_a.name} affiche {overall_a}/100 de maturité face à {name_b} ({overall_b}/100).",
+            "score_diff": round(diff, 1) if diff is not None else None,
+            "positioning_summary": (
+                f"{ent_a.name} affiche {overall_a}/100 de maturité face à {name_b} ({overall_b}/100)."
+                if ent_b else "Les moyennes sont calculées critère par critère sur les mesures disponibles."
+            ),
             "critical_gaps_count": len([g for g in all_gaps_a if g.get("severity") in ("CRITICAL", "HIGH")]),
             "top_solutions": [g.get("solution_recommended") for g in all_gaps_a[:3] if g.get("solution_recommended")],
             "recommended_pitch": kam_recommendations[0].get("pitch_argument") if kam_recommendations else "",
@@ -823,7 +859,7 @@ class EnterpriseComparisonService:
             "winner": winner,
             "overall_score_a": overall_a,
             "overall_score_b": overall_b,
-            "score_diff": round(diff, 1),
+            "score_diff": round(diff, 1) if diff is not None else None,
             "meta_a": {
                 "id": ent_a.id,
                 "name": ent_a.name,
@@ -842,7 +878,7 @@ class EnterpriseComparisonService:
             "pillars": radar_data,
             "sector_pillars_count": len(radar_data),
             "sector_rules_origin": "core_ai_catalog_compiler",
-            "sizing_comparison": sizing_data,
+            "sizing_comparison": sizing_data if ent_b else None,
             "sector_peers": sector_peers,
             "advantages_a": advantages_a,
             "advantages_b": advantages_b,
@@ -1069,77 +1105,41 @@ class EnterpriseComparisonService:
         }
 
     @classmethod
-    def _compute_sector_benchmark(
-        cls, sector: Optional[str], exclude_id: Optional[int] = None
-    ) -> Dict[str, Any]:
-        """
-        Calcule la moyenne sectorielle réelle sans aucune requête N+1.
-        """
-        qs = Enterprise.objects.filter(sector=sector) if sector else Enterprise.objects.all()
-        if exclude_id:
-            qs = qs.exclude(id=exclude_id)
+    def _compute_sector_benchmark(cls, enterprise):
+        """Aggregate observed measurements from distinct, recorded sector peers."""
+        peers = (
+            Enterprise.objects.filter(sector=enterprise.sector, installed_offers__contract_status="ACTIVE")
+            .exclude(pk=enterprise.pk)
+            .select_related("crm_record")
+            .prefetch_related("installed_offers")
+            .order_by("pk").distinct()
+        ) if enterprise.sector else Enterprise.objects.none()
+        pillars = cls.get_sector_policy(enterprise.sector).get("pillars", [])
+        observations = {}
+        employee_counts = []
+        for peer in distinct_peers(enterprise, peers):
+            if not cls._has_known_infrastructure(peer) or any(offer.is_demo for offer in peer.installed_offers.all()):
+                continue
+            if peer.employee_count is not None:
+                employee_counts.append(peer.employee_count)
+            measured = cls._measured_pillars(peer, pillars)
+            scores = cls._compute_enterprise_scores(peer)["dimensions"] if measured else {}
+            for key, (value, unit) in measured.items():
+                observations.setdefault(key, []).append((value, unit, scores[key]))
 
-        ents = list(
-            qs.select_related("crm_record")
-            .prefetch_related("installed_offers")[:30]
-        )
-        if not ents:
-            return {
-                "overall_score": 60,
-                "dimensions": {
-                    "connectivity": 60,
-                    "security": 55,
-                    "cloud": 50,
-                    "sla": 70,
-                    "equipment": 55,
-                    "budget": 50,
-                },
-                "avg_employees": 50,
-                "avg_sites": 2,
-                "avg_revenue": 250000,
-                "typical_connectivity": "Fibre Pro / 4G LTE",
-                "avg_incidents": 1,
-                "bandwidth_total": 50,
-                "gaps": [],
-            }
-
-        all_scores = [cls._compute_enterprise_scores(e) for e in ents]
-        avg_overall = sum(s["overall_score"] for s in all_scores) / len(all_scores)
-        policy = cls.get_sector_policy(sector)
-        pillars = policy.get("pillars", [])
-        pillar_ids = [p["id"] for p in pillars] if pillars else ["connectivity", "security", "cloud", "sla", "equipment", "budget"]
-        for fallback_k in ["connectivity", "security", "cloud", "sla", "equipment", "budget"]:
-            if fallback_k not in pillar_ids:
-                pillar_ids.append(fallback_k)
-
-        avg_dims = {}
-        for d in pillar_ids:
-            avg_dims[d] = round(sum(s["dimensions"].get(d, 50) for s in all_scores) / len(all_scores))
-
-        avg_emp = sum(e.employee_count for e in ents) / len(ents)
-        avg_sites = sum(e.site_count or 1 for e in ents) / len(ents)
-        avg_rev = sum(float(e.annual_revenue or 0) for e in ents) / len(ents)
-        avg_inc = sum(e.incident_count for e in ents) / len(ents)
-
+        measurements = {}
+        dimensions = {}
+        for key, values in observations.items():
+            if len(values) < 2:
+                continue
+            measurements[key] = (round(sum(value for value, _, _ in values) / len(values), 1),
+                                 values[0][1], len(values))
+            dimensions[key] = round(sum(score for _, _, score in values) / len(values))
         return {
-            "overall_score": round(avg_overall),
-            "dimensions": avg_dims,
-            "avg_employees": round(avg_emp),
-            "avg_sites": round(avg_sites, 1),
-            "avg_revenue": round(avg_rev),
-            "typical_connectivity": "Fibre Pro / 4G",
-            "avg_incidents": round(avg_inc, 1),
-            "bandwidth_total": 50,
-            "has_fiber": True,
-            "has_dedicated": False,
-            "has_backup_link": False,
-            "has_firewall": False,
-            "has_vpn": False,
-            "has_cloud_backup": False,
-            "has_collab": False,
-            "has_sdwan": False,
-            "active_offers_count": 1,
-            "gaps": [],
+            "overall_score": None,
+            "avg_employees": round(sum(employee_counts) / len(employee_counts)) if len(employee_counts) >= 2 else None,
+            "measurements": measurements,
+            "dimensions": dimensions,
         }
 
     @classmethod

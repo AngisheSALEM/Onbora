@@ -81,3 +81,28 @@ class UnknownInfrastructureComparisonTests(TestCase):
         result = self.compare(self.unknown, self.known)
         self.assert_unknown(result, 'a')
         self.assert_unknown(result, 'b')
+
+    def test_benchmark_ignores_unknown_effectifs_and_requires_two_recorded_values(self):
+        sector = 'Hôtellerie, restauration et tourisme'
+        self.known.sector = sector
+        self.known.save(update_fields=['sector'])
+        policy = {'pillars': [{'id': 'connectivity', 'label': 'Accès Internet', 'weight': 1}]}
+        for name, bandwidth, is_demo in [('Hôtel Nord', 80, False), ('Hôtel Sud', 120, False), ('Hôtel Est', 900, True)]:
+            peer = Enterprise.objects.create(name=name, sector=sector, employee_count=None)
+            EnterpriseInstalledOffer.objects.create(
+                enterprise=peer, installed_offer_name='Fibre', sector_pillar_id='connectivity',
+                category='CONNECTIVITY', bandwidth_mbps=bandwidth, is_demo=is_demo,
+            )
+
+        with patch.object(Comparison, 'get_sector_peers_by_sizing', return_value=[]), \
+                patch.object(Comparison, 'get_sector_policy', return_value=policy):
+            result = Comparison.compare(self.known.pk, 'benchmark')
+            self.assertIsNone(result['meta_b']['employee_count'])
+            self.assertIsNone(result['overall_score_b'])
+            self.assertEqual(result['radar'][0]['raw_val_b'], 100)
+            self.assertEqual(result['radar'][0]['benchmark_sample_size'], 2)
+
+            EnterpriseInstalledOffer.objects.filter(enterprise__name='Hôtel Sud').delete()
+            result = Comparison.compare(self.known.pk, 'benchmark')
+            self.assertFalse(result['meta_b']['has_infrastructure_data'])
+            self.assertIsNone(result['radar'][0]['raw_val_b'])

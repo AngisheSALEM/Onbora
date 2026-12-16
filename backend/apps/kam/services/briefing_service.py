@@ -233,7 +233,7 @@ def serialize_enterprise_to_kam_visit(ent: Enterprise) -> dict:
         "debrief_completed": ent.conversion_status in ['CONVERTED', 'IN_NEGOTIATION'],
         "assigned_at": ent.assigned_at.isoformat() if ent.assigned_at else None,
         "is_recently_added": bool(ent.assigned_at and (timezone.now() - ent.assigned_at).total_seconds() < 86400 * 3),
-        "is_web_converted": ent.has_converted_news if hasattr(ent, 'has_converted_news') else ent.news_feed_items.filter(is_converted_to_portfolio=True).exists(),
+        "is_web_converted": ent.has_converted_news if hasattr(ent, 'has_converted_news') else ent.b2b_news_items.filter(is_converted_to_portfolio=True).exists(),
         "briefing": _build_briefing_payload(
             ent, rev_str, wallet_share, mrr, revenue_val, primary_contact_name, primary_contact_role, pains, opportunities
         )

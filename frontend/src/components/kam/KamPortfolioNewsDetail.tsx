@@ -20,6 +20,8 @@ interface PortfolioNewsDetail {
     title: string;
     summary: string;
     published_at: string;
+    added_at?: string;
+    source_published_at?: string | null;
     source_name: string;
     source_url: string;
     impact: string;
@@ -80,7 +82,11 @@ export default function KamPortfolioNewsDetail({ newsId }: { newsId: string }) {
             <header className={`${surface} space-y-4`}>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-golden-subhead text-zinc-600 dark:text-zinc-300">
                 <span className="font-semibold">{signal.category}</span>
-                <time dateTime={signal.published_at}>{dateFormat.format(new Date(signal.published_at))}</time>
+                {signal.source_published_at ? (
+                  <span>Publié le <time dateTime={signal.source_published_at}>{dateFormat.format(new Date(signal.source_published_at))}</time></span>
+                ) : signal.added_at && (
+                  <span>Ajouté au fil le <time dateTime={signal.added_at}>{dateFormat.format(new Date(signal.added_at))}</time></span>
+                )}
                 {signal.score > 0 && <span>{signal.intensity} · {signal.score} %</span>}
               </div>
               <h1 className="break-words text-golden-title font-semibold tracking-tight text-foreground sm:text-golden-large-title">{signal.title}</h1>
