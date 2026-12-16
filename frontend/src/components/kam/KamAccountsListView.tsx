@@ -126,12 +126,14 @@ export default function KamAccountsListView({
       title: 'Opportunités d’upsell',
       detail: 'Comparateur & Signaux',
       value: summaryData.upsellCount,
+      accent: true,
     },
     {
       href: '/kam/accounts/no-action',
       title: 'Sans prochaine action',
       detail: summaryData.noActionSubtitle,
       value: summaryData.noActionCount,
+      accent: true,
     },
   ];
 
@@ -148,7 +150,7 @@ export default function KamAccountsListView({
                 Voir tous les {accountCount} comptes <Icons.ArrowRight size={14} aria-hidden="true" />
               </Link>
             </div>
-            <p className="text-golden-hero font-bold tabular-nums tracking-tight text-foreground">{accountCount}</p>
+            <p className="text-golden-hero font-bold tabular-nums tracking-tight text-[color:var(--kam-accent-text)]">{accountCount}</p>
             <p className="mt-1 text-golden-body-sm text-[color:var(--kam-muted)]">Portefeuille d’entreprises B2B sous gestion</p>
           </div>
           <div className="grid grid-cols-2 gap-4">
@@ -158,7 +160,7 @@ export default function KamAccountsListView({
             ].map(({ href, label, value }) => (
               <Link key={href} href={href} className="group flex min-h-11 flex-col items-start gap-1 rounded-lg text-[color:var(--kam-muted)]">
                 <span className="text-golden-body-sm group-hover:underline">{label}</span>
-                <div className="text-golden-title font-semibold tabular-nums text-foreground">
+                <div className="text-golden-title font-semibold tabular-nums text-[color:var(--kam-accent-text)]">
                   {summaryLoading ? <SkeletonBox width={45} height={26} /> : value ?? '—'}
                 </div>
               </Link>
@@ -167,7 +169,7 @@ export default function KamAccountsListView({
         </section>
 
         <div className="grid gap-3">
-          {metrics.map(({ href, title, detail, value }) => (
+          {metrics.map(({ href, title, detail, value, accent }) => (
             <Link
               key={href}
               href={href}
@@ -175,7 +177,7 @@ export default function KamAccountsListView({
             >
               <h2 className="text-golden-body-sm font-normal">{title}</h2>
               <p className="max-w-44 text-right text-golden-subhead sm:max-w-none sm:text-golden-body-sm">{detail}</p>
-              <div className="text-golden-title font-semibold tabular-nums text-foreground">
+              <div className={`text-golden-title font-semibold tabular-nums ${accent ? 'text-[color:var(--kam-accent-text)]' : 'text-foreground'}`}>
                 {summaryLoading ? <SkeletonBox width={36} height={26} /> : value ?? '—'}
               </div>
               <span className="inline-flex items-center gap-1 justify-self-end text-golden-body-sm group-hover:underline">
