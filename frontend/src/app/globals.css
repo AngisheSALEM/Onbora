@@ -319,6 +319,13 @@ body {
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
+/* KAM pages scroll inside their content panels, including at the document's edges. */
+html:has([data-kam-shell]),
+body:has([data-kam-shell]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 /* Studio Solid Cards (Zéro bordure superflue, distinction par les couches de profondeur sémantique) */
 .studio-card {
   background: #FFFFFF;

@@ -15,7 +15,7 @@ function KamShell({ children }: { children: React.ReactNode }) {
   const needsAccounts = pathname === '/kam' || pathname === '/kam/' || pathname?.startsWith('/kam/accounts');
 
   return (
-    <div className="flex h-dvh w-full bg-[#ECEAE5] dark:bg-[#242124] text-zinc-900 dark:text-white font-sans antialiased overflow-clip select-none transition-colors duration-300">
+    <div data-kam-shell className="fixed inset-0 flex bg-[#ECEAE5] dark:bg-[#242124] text-zinc-900 dark:text-white font-sans antialiased overflow-clip select-none transition-colors duration-300">
       <KamSidebar />
       <main className="flex-1 min-w-0 flex flex-col h-full overflow-clip">
         <KamHeader />
