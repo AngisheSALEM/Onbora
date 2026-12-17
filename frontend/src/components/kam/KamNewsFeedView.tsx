@@ -79,7 +79,7 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
   const [location, setLocation] = useState<string | null>(null);
   const [requestedPage, setRequestedPage] = useState({ key: '', page: 1 });
   const [pageInfo, setPageInfo] = useState({ page: 1, pages: 1, count: 0 });
-  const feedHeader = useRef<HTMLHeadingElement>(null);
+  const feedScroll = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setFeedFilters({ area, location, onLocationChange: setArea, qualification, onQualificationChange: setQualification });
@@ -613,7 +613,7 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
 
   return (
 
-    <div className="flex-1 flex flex-col h-full overflow-y-auto px-6 md:px-12 py-7 space-y-6 max-w-5xl mx-auto w-full select-none">
+    <div ref={feedScroll} className="flex-1 flex flex-col h-full min-h-0 overflow-y-auto overscroll-y-contain px-6 md:px-12 py-7 space-y-6 max-w-5xl mx-auto w-full select-none">
 
       {/* Toast Notification */}
 
@@ -651,7 +651,7 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
 
       <div className="space-y-1">
 
-        <h1 ref={feedHeader} className="text-[34px] leading-[40px] font-black text-zinc-900 dark:text-white tracking-tight">
+        <h1 className="text-[34px] leading-[40px] font-black text-zinc-900 dark:text-white tracking-tight">
 
           {title}
 
@@ -1228,7 +1228,7 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
           className="border-t-0!"
           onPageChange={(nextPage) => {
             setRequestedPage({ key: filterKey, page: nextPage });
-            feedHeader.current?.scrollIntoView({ block: 'start' });
+            feedScroll.current?.scrollTo({ top: 0 });
           }}
         />
       )}

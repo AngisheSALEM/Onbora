@@ -163,7 +163,7 @@ export default function KamSidebar({
 
   return (
     <aside
-      className={`m-4 mr-0 rounded-[32px] bg-[#F6F5F2]/90 dark:bg-[#2D2A2D]/90 backdrop-blur-3xl shadow-xl dark:shadow-2xl flex flex-col justify-between shrink-0 h-[calc(100vh-2rem)] sticky top-4 select-none transition-all duration-300 ${
+      className={`m-4 mr-0 rounded-[32px] bg-[#F6F5F2]/90 dark:bg-[#2D2A2D]/90 backdrop-blur-3xl shadow-xl dark:shadow-2xl flex flex-col justify-between shrink-0 self-stretch select-none transition-all duration-300 ${
         isCollapsed ? 'w-16 p-2 md:w-20 md:p-3' : 'w-16 p-2 md:w-72 md:p-5'
       }`}
     >
