@@ -71,6 +71,7 @@ frontend/capture_signals.js
 onbora interface probleme/
 
 # Allow frontend public assets
+!frontend/public/onbora_logo_dark.png
 !frontend/public/memojis/
 !frontend/public/memojis/**
 
