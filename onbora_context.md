@@ -482,3 +482,11 @@ réalisé hors du dépôt applicatif.
     (aucune coupe ni répétition). Raccords à valider à l'oreille.
   * *Contrôle* : 88,81 s en 1080p30, −14,1 LUFS, crête −1,6 dBFS, image finale fixe à partir de
     85,5 s. Le mix n'a pas été écouté par l'agent (mesures et images uniquement).
+
+* **Film face caméra v10.3 (18 décembre 2026, validé)** — Dans `teaser claude\Film v10 face camera`,
+  `Onbora-Film-v10.3.mp4` dure 105,12 s en 1080p à 25 i/s. L'ouverture montre les trois dépôts de
+  Transports de Louise et une horloge pendant « très chronophage ». Le schéma des besoins et la fiche
+  reprennent cet exemple. Le comparatif sectoriel garde un cadre fixe et souligne l'écart sur le SD-WAN.
+  Le film conserve la bande-son de la v10.2, nettoyée depuis les rushes avec reprise du premier « Onbora »
+  et de la fin du mot « entreprises ». Sources dans `Projet Remotion/src/v103`, `tools/v103` et
+  `audio-source/v102`. Les versions précédentes sont conservées.
