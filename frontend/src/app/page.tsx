@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from 'react';
-import { useAuth } from '@/context/AuthContext';
+import { dashboardByRole, useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
 
 export default function Home() {
@@ -9,21 +9,9 @@ export default function Home() {
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading) {
-      if (user) {
-        switch (user.role) {
-          case 'CLIENT_B2B': router.push('/client'); break;
-          case 'SALESPERSON': router.push('/sales'); break;
-          case 'KAM': router.push('/kam'); break;
-          case 'KAM_MANAGER': router.push('/kamoffice'); break;
-          case 'SUPERVISOR': router.push('/backoffice'); break;
-          case 'ADMIN': router.push('/admin'); break;
-          default: router.push('/login');
-        }
-      } else {
-        router.push('/login');
-      }
-    }
+    if (loading) return;
+    if (user) router.replace(dashboardByRole[user.role]);
+    else window.location.replace('/landing/');
   }, [user, loading, router]);
 
   return (

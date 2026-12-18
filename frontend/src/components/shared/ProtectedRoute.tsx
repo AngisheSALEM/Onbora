@@ -15,7 +15,7 @@ export default function ProtectedRoute({ children, allowedRoles }: ProtectedRout
 
   useEffect(() => {
     if (!loading && !user) {
-      router.push('/login');
+      router.replace('/');
     }
   }, [user, loading, router]);
 

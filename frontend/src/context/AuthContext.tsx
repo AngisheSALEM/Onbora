@@ -16,6 +16,15 @@ export interface User {
   profile_picture_url?: string;
 }
 
+export const dashboardByRole: Record<User['role'], string> = {
+  CLIENT_B2B: '/client',
+  SALESPERSON: '/sales',
+  KAM: '/kam',
+  KAM_MANAGER: '/kamoffice',
+  SUPERVISOR: '/backoffice',
+  ADMIN: '/admin',
+};
+
 interface AuthContextType {
   user: User | null;
   token: string | null;
@@ -44,7 +53,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setToken(savedToken);
         setUser(parsedUser);
 
-        // Verify token validity against backend asynchronously
+        // Wait for session validation before routing to a dashboard.
         const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000';
         fetch(`${API_URL}/api/auth/me/`, {
           headers: {
@@ -69,19 +78,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
         }).catch(() => {
           // Network error or backend offline - keep local state
-        });
+        }).finally(() => setLoading(false));
       } catch (e) {
         // Clear corrupt data
         localStorage.removeItem('token');
         localStorage.removeItem('user');
         setUser(null);
         setToken(null);
+        setLoading(false);
       }
     } else {
       setUser(null);
       setToken(null);
+      setLoading(false);
     }
-    setLoading(false);
 
     const handleUnauthorized = () => {
       localStorage.removeItem('token');
@@ -102,24 +112,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setToken(newToken);
     setUser(newUser);
 
-    // Redirect user to the corresponding path based on role
-    switch (newUser.role) {
-      case 'CLIENT_B2B':
-        router.push('/client');
-        break;
-      case 'SALESPERSON':
-        router.push('/sales');
-        break;
-      case 'KAM':
-        router.push('/kam');
-        break;
-      case 'SUPERVISOR':
-      case 'ADMIN':
-        router.push('/admin');
-        break;
-      default:
-        router.push('/admin');
-    }
+    router.replace(dashboardByRole[newUser.role]);
   };
 
   const logout = () => {
@@ -127,7 +120,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem('user');
     setToken(null);
     setUser(null);
-    router.push('/login');
+    router.replace('/');
   };
 
   const updateUser = (updatedFields: Partial<User>) => {

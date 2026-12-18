@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { useAuth } from '@/context/AuthContext';
+import { dashboardByRole, useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
 import Logo from '@/components/shared/Logo';
 import ThemeToggle from '@/components/shared/ThemeToggle';
@@ -19,21 +19,7 @@ export default function LoginPage() {
 
   // Redirection automatique selon le rôle de l'utilisateur authentifié
   useEffect(() => {
-    if (!loading && user) {
-      if (user.role === 'ADMIN') {
-        router.push('/admin');
-      } else if (user.role === 'SUPERVISOR') {
-        router.push('/backoffice');
-      } else if (user.role === 'KAM_MANAGER') {
-        router.push('/kamoffice');
-      } else if (user.role === 'KAM') {
-        router.push('/kam');
-      } else if (user.role === 'CLIENT_B2B') {
-        router.push('/client');
-      } else if (user.role === 'SALESPERSON') {
-        router.push('/sales');
-      }
-    }
+    if (!loading && user) router.replace(dashboardByRole[user.role]);
   }, [user, loading, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -81,7 +67,7 @@ export default function LoginPage() {
   };
 
   // Seul un utilisateur déjà identifié et en cours de redirection voit l'écran de transition
-  if (loading && user) {
+  if (loading || user) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-[#F6F5F2] dark:bg-[#242124] gap-3">
         <div className="w-8 h-8 border-2 border-zinc-700 border-t-[#4F6CE8] rounded-full animate-spin" />
