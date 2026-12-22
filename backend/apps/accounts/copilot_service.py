@@ -1,10 +1,10 @@
-import re
 import json
 from typing import Dict, Any, List, Optional
 from django.utils import timezone
 from .models import User, UserAIAssistant, AIAssistantConversation, AIAssistantMessage
 from sales.models import Enterprise, Plaque
-from kam.models import KamAppointment, KamVisitReport
+from kam.models import KamAppointment
+from apps.ai_core.services.lead_conversation import analyze_signals, express_reply, qualify_lead, resolve_subject
 
 # Role-based default configurations
 ROLE_CONFIGS = {
@@ -172,8 +172,22 @@ def process_copilot_turn(
     # 1. ACTIONS KAM : PLANNING, PRIORITÉS & RECHERCHE DE BRIEF
     # =========================================================================
     if role == User.KAM:
+        previous = conversation.messages.filter(role='assistant').order_by('-created_at').first()
+        lead, account = resolve_subject(user, clean_text, previous.action_result if previous and previous.action_type == 'RESEARCH_BRIEF' else None)
+        drafting = any(word in lowered for word in ('rédige', 'écris', 'ecris', 'email', 'relance'))
+        if lead or account:
+            dossier = qualify_lead(analyze_signals(lead, account), lead, account, user)
+            response_content = express_reply(dossier, clean_text)
+            action_type = 'RESEARCH_BRIEF'
+            action_status = 'EXECUTED'
+            action_result = {
+                'lead_id': str(lead.pk) if lead else None, 'account_id': account.pk if account else None,
+                'name': dossier['name'], 'sector': dossier['sector'], 'city': dossier['location'],
+                'recommended_solution': next((offer['name'] for offer in dossier['offers'] if not offer['already_installed']), ''),
+            }
+
         # A. ANALYSE DU PLANNING & PROPOSITION DE PRIORITÉS
-        if any(w in lowered for w in ['planning', 'agenda', 'priorité', 'priorites', 'aujourd\'hui', 'programme', 'rdv', 'rendez-vous']):
+        elif any(w in lowered for w in ['planning', 'agenda', 'priorité', 'priorites', "aujourd'hui", 'programme', 'rdv', 'rendez-vous']):
             action_type = 'ANALYZE_AGENDA'
             action_status = 'EXECUTED'
             
@@ -229,113 +243,13 @@ def process_copilot_turn(
 
             response_content += "\nSouhaitez-vous que je génère un brief stratégique sur l'un de ces comptes ?"
 
-        # B. RECHERCHE & SYNTHÈSE D'UN BRIEF CLIENT
-        elif any(w in lowered for w in ['brief', 'info sur', 'recherche', 'analyse compte', 'dossier', 'rawbank', 'ecobank', 'orange', 'tmb', 'bcdc', 'equity']):
-            action_type = 'RESEARCH_BRIEF'
-            action_status = 'EXECUTED'
+        elif drafting:
+            response_content = "Pour quelle entreprise voulez-vous rédiger ce message ?"
 
-            # Trouver le nom du compte ciblé
-            matched_ent = None
-            assigned_accounts = Enterprise.objects.filter(assigned_kam=user)
-            
-            for ent in assigned_accounts:
-                if ent.name.lower() in lowered:
-                    matched_ent = ent
-                    break
-            
-            if not matched_ent:
-                # Recherche globale dans la base CRM
-                words = [w for w in re.findall(r'\b[A-Za-z0-9_-]{3,}\b', clean_text) if w.lower() not in ['brief', 'infos', 'info', 'sur', 'pour', 'le', 'la', 'les', 'des', 'avec']]
-                for w in words:
-                    candidate = Enterprise.objects.filter(name__icontains=w).first()
-                    if candidate:
-                        matched_ent = candidate
-                        break
-
-            if not matched_ent:
-                matched_ent = assigned_accounts.first() or Enterprise.objects.first()
-
-            if matched_ent:
-                # Historique des visites du compte
-                past_visits = KamVisitReport.objects.filter(enterprise=matched_ent).order_by('-created_at')[:2]
-                past_notes = [v.executive_summary for v in past_visits if v.executive_summary]
-
-                action_result = {
-                    'account_id': matched_ent.id,
-                    'name': matched_ent.name,
-                    'crm_id': matched_ent.crm_id,
-                    'sector': matched_ent.sector or "Services Généraux",
-                    'city': matched_ent.city,
-                    'annual_revenue': f"{matched_ent.annual_revenue:,.0f} $",
-                    'employee_count': matched_ent.employee_count,
-                    'contact_name': matched_ent.contact_name or "Direction Générale",
-                    'contact_phone': matched_ent.contact_phone,
-                    'current_operator': matched_ent.current_operator or "Opérateur historique",
-                    'current_connectivity': matched_ent.current_connectivity or "Fibre dédiée",
-                    'recommended_solution': matched_ent.recommended_solution or "Fibre Entreprise Haut Débit + Flotte Voix VIP",
-                    'conversion_status': matched_ent.conversion_status,
-                    'past_interactions_count': len(past_notes),
-                }
-
-                response_content = (
-                    f"Voici la **Fiche Brief Stratégique** préparée par le Codex pour **{matched_ent.name}** :\n\n"
-                    f"• **Chiffre d'affaires estimé :** {matched_ent.annual_revenue:,.0f} $ (Effectif: {matched_ent.employee_count} employés)\n"
-                    f"• **Localisation & Ville :** {matched_ent.city} ({matched_ent.commune or 'Gombe'})\n"
-                    f"• **Décideur référencé :** {matched_ent.contact_name or 'N/A'} ({matched_ent.contact_phone or 'Tél non renseigné'})\n"
-                    f"• **Opérateur actuel :** {matched_ent.current_operator or 'Non précisé'} (Type: {matched_ent.current_connectivity})\n"
-                    f"• **Solution cible recommandée :** {matched_ent.recommended_solution or 'Connectivité Dédiée & Flotte Pro'}\n\n"
-                    f"**Angle d'attaque commercial conseillé :** Mettre l'accent sur la redondance des liaisons de télécommunication "
-                    f"et la garantie de rétablissement en moins de 4 heures pour sécuriser leur activité critique.\n\n"
-                    f"Voulez-vous que je rédige un email d'approche ou que je planifie un rendez-vous dans votre agenda ?"
-                )
-            else:
-                response_content = "Veuillez préciser le nom de l'entreprise dont vous souhaitez obtenir le brief stratégique."
-
-        # C. RÉDACTION EMAIL DE RELANCE OU CLOSING
-        elif any(w in lowered for w in ['email', 'mail', 'relance', 'rédige', 'ecris', 'écris']):
-            action_type = 'DRAFT_FOLLOWUP_EMAIL'
-            action_status = 'PROPOSED'
-            
-            sample_account = Enterprise.objects.filter(assigned_kam=user).first() or Enterprise.objects.first()
-            acc_name = sample_account.name if sample_account else "la société cliente"
-            contact_name = (sample_account.contact_name if sample_account else None) or "Monsieur le Directeur"
-
-            email_body = (
-                f"Objet : Suite à notre échange - Sécurisation de la connectivité chez {acc_name}\n\n"
-                f"Bonjour {contact_name},\n\n"
-                f"Je tiens à vous remercier pour le temps accordé lors de notre récente discussion. "
-                f"Comme convenu, nous avons dimensionné notre offre de connectivité fibre Très Haut Débit "
-                f"avec une garantie de disponibilité de 99.8% et un engagement de rétablissement sous 4 heures.\n\n"
-                f"Cette infrastructure permettra à {acc_name} d'éliminer toute rupture opérationnelle "
-                f"tout en optimisant vos coûts actuels de télécommunication.\n\n"
-                f"Je vous propose un point d'étape de 20 minutes ce jeudi à 11h ou vendredi à 14h pour vous présenter "
-                f"la convention de service et convenir du planning de raccordement.\n\n"
-                f"Bien cordialement,\n"
-                f"{user.first_name or user.username} — Key Account Manager Onbora"
-            )
-
-            action_result = {
-                'subject': f"Suite à notre échange - Sécurisation de la connectivité chez {acc_name}",
-                'recipient': contact_name,
-                'email_body': email_body
-            }
-
-            response_content = (
-                f"Voici la proposition d'email de suivi commercial rédigée pour **{acc_name}** :\n\n"
-                f"```text\n{email_body}\n```\n\n"
-                f"Vous pouvez la copier en un clic ou me demander de modifier le ton ou les arguments avancés."
-            )
-
+        elif any(word in lowered for word in ('brief', 'analyse', 'dossier', 'offre', 'pourquoi', 'lead', 'besoin')):
+            response_content = "De quelle entreprise parlez-vous ? Donnez-moi son nom ou son sigle."
         else:
-            response_content = (
-                f"Bonjour {user.first_name or user.username}. En tant que votre **Codex B2B**, je peux exécuter "
-                f"instantanément vos tâches clés :\n\n"
-                f"1. **« Analyse mon planning »** : Priorisation de vos visites et opportunités du jour.\n"
-                f"2. **« Brief sur [Nom Entreprise] »** : Fiche complète de renseignements pré-visite.\n"
-                f"3. **« Rédige un email de relance »** : Proposition commerciale sans jargon prête à l'envoi.\n"
-                f"4. **« Évalue l'état BANT »** : Diagnostic de conversion de vos prospects assignés.\n\n"
-                f"Comment puis-je vous assister maintenant ?"
-            )
+            response_content = "Sur quel compte voulez-vous travailler ? Je peux aussi regarder votre agenda."
 
     # =========================================================================
     # 2. ACTIONS BACK-OFFICE : DIRECTIVES, DISPATCH & AUDIT TERRAIN

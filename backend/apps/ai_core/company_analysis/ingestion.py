@@ -1,11 +1,14 @@
 """Apply a completed observation to its explicit account, preserving CRM and manual edits."""
 from django.db import transaction
 from django.utils import timezone
+from django.utils.dateparse import parse_date
+from datetime import datetime, time
 
 from sales.models import Enterprise
 from ..models import CompanyResearchJob
 from .adapter import supported_facts
 from .http_client import ResearchError, validate_contract
+from .jobs import PORTFOLIO_NEWS_QUESTION
 
 
 def validate_target(job, data):
@@ -50,7 +53,10 @@ def apply_completed_research(claimed, data):
         result = data["result"]
         facts = supported_facts(result)
         job.application_status = "no_supported_facts"
-        if facts:
+        if job.request_data.get("question") == PORTFOLIO_NEWS_QUESTION:
+            published = _publish_news(enterprise, result, facts, include_projects=True)
+            job.application_status = "applied" if published else "no_supported_facts"
+        elif facts:
             # A cached observation must not overwrite a more recent completed observation.
             newer = CompanyResearchJob.objects.filter(enterprise=enterprise, applied_at__isnull=False,
                 created_at__gt=job.created_at).exists()
@@ -77,18 +83,32 @@ def apply_completed_research(claimed, data):
         job.save()
 
 
-def _publish_news(enterprise, result, facts):
+def _publish_news(enterprise, result, facts, *, include_projects=False):
     from kam.models import B2BNewsFeedItem
-    news = [fact for fact in facts if fact["field"] == "news"]
+    fields = ("news", "projects_partnerships") if include_projects else ("news",)
+    news = [fact for fact in facts if fact["field"] in fields]
     if not news:
-        return
+        return 0
     evidence = {item["id"]: item for item in result["evidence"]}
     sources = {item["id"]: item for item in result["sources"]}
+    published = 0
+    from .news_content import complete_news_text, news_headline
     for fact in news:
+        statement = complete_news_text(fact, evidence)
+        if statement is None:
+            continue
         source = sources[evidence[fact["evidence_ids"][0]]["source_id"]]
-        B2BNewsFeedItem.objects.get_or_create(enterprise=enterprise,
-            title=fact["statement"][:255], source_url=source["url"], defaults={
-                "summary": fact["statement"], "source_name": source["publisher"][:100],
+        source_date = parse_date((source.get("published_at") or "")[:10])
+        published_at = timezone.make_aware(datetime.combine(source_date, time.min)) if source_date else timezone.now()
+        item, created = B2BNewsFeedItem.objects.get_or_create(enterprise=enterprise, is_web_discovery=False,
+            title=news_headline(statement), source_url=source["url"], defaults={
+                "summary": statement, "source_name": source["publisher"][:100],
+                "category": "TECH_PROJECT" if fact["field"] == "projects_partnerships" else "EXPANSION",
                 "priority": "NORMAL", "signal_strength": "WEAK", "signal_score": 0,
                 "signal_rationale": "Information sourcée ; impact commercial à qualifier.",
-                "discovered_signals": [fact], "published_at": timezone.now()})
+                "discovered_signals": [fact], "published_at": published_at})
+        if created:
+            from ..services.news_analysis import enrich_news_item
+            enrich_news_item(item)
+        published += int(created)
+    return published

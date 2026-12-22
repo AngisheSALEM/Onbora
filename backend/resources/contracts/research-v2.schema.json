@@ -1515,6 +1515,13 @@
                       },
                       "context_complete": {
                         "type": "boolean"
+                      },
+                      "facebook_page": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048,
+                        "format": "uri",
+                        "pattern": "^https://www\\.facebook\\.com/"
                       }
                     },
                     "required": [
@@ -1923,6 +1930,91 @@
                     "references",
                     "places",
                     "warnings"
+                  ],
+                  "additionalProperties": false
+                },
+                "commercial_review": {
+                  "type": "object",
+                  "properties": {
+                    "signals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512
+                          },
+                          "url": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 2048,
+                            "format": "uri"
+                          },
+                          "excerpt": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 3000
+                          },
+                          "dates": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            },
+                            "minItems": 0,
+                            "maxItems": 4
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "url",
+                          "excerpt",
+                          "dates"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 0,
+                      "maxItems": 5
+                    },
+                    "leads": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512
+                          },
+                          "url": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 2048,
+                            "format": "uri"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 2000
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "url",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 0,
+                      "maxItems": 5
+                    }
+                  },
+                  "required": [
+                    "signals",
+                    "leads"
                   ],
                   "additionalProperties": false
                 },
@@ -3356,6 +3448,13 @@
                         },
                         "context_complete": {
                           "type": "boolean"
+                        },
+                        "facebook_page": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2048,
+                          "format": "uri",
+                          "pattern": "^https://www\\.facebook\\.com/"
                         }
                       },
                       "required": [
@@ -3764,6 +3863,91 @@
                       "references",
                       "places",
                       "warnings"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "commercial_review": {
+                    "type": "object",
+                    "properties": {
+                      "signals": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "title": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 512
+                            },
+                            "url": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048,
+                              "format": "uri"
+                            },
+                            "excerpt": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 3000
+                            },
+                            "dates": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              },
+                              "minItems": 0,
+                              "maxItems": 4
+                            }
+                          },
+                          "required": [
+                            "title",
+                            "url",
+                            "excerpt",
+                            "dates"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 0,
+                        "maxItems": 5
+                      },
+                      "leads": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "title": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 512
+                            },
+                            "url": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048,
+                              "format": "uri"
+                            },
+                            "reason": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2000
+                            }
+                          },
+                          "required": [
+                            "title",
+                            "url",
+                            "reason"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 0,
+                        "maxItems": 5
+                      }
+                    },
+                    "required": [
+                      "signals",
+                      "leads"
                     ],
                     "additionalProperties": false
                   },
@@ -5076,6 +5260,13 @@
               },
               "context_complete": {
                 "type": "boolean"
+              },
+              "facebook_page": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048,
+                "format": "uri",
+                "pattern": "^https://www\\.facebook\\.com/"
               }
             },
             "required": [
@@ -5484,6 +5675,91 @@
             "references",
             "places",
             "warnings"
+          ],
+          "additionalProperties": false
+        },
+        "commercial_review": {
+          "type": "object",
+          "properties": {
+            "signals": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "url": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048,
+                    "format": "uri"
+                  },
+                  "excerpt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 3000
+                  },
+                  "dates": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "minItems": 0,
+                    "maxItems": 4
+                  }
+                },
+                "required": [
+                  "title",
+                  "url",
+                  "excerpt",
+                  "dates"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 0,
+              "maxItems": 5
+            },
+            "leads": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "url": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048,
+                    "format": "uri"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "title",
+                  "url",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 0,
+              "maxItems": 5
+            }
+          },
+          "required": [
+            "signals",
+            "leads"
           ],
           "additionalProperties": false
         },

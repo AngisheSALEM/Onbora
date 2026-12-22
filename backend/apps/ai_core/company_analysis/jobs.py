@@ -11,6 +11,10 @@ from ..models import CompanyResearchJob
 from .http_client import ResearchError, validate_contract
 
 ACTIVE = ("queued", "running")
+PORTFOLIO_NEWS_QUESTION = (
+    "Quelles actualités récentes, annonces et réalisations publiques sont attribuables à cette entreprise ? "
+    "Indiquez la date et la source de chaque événement."
+)
 
 
 class ResearchConflict(APIException):
@@ -18,7 +22,7 @@ class ResearchConflict(APIException):
     default_detail = "Cette demande a déjà été utilisée pour une autre recherche."
 
 
-def request_payload(enterprise, operation="research", baseline=None, fields=None):
+def request_payload(enterprise, operation="research", baseline=None, fields=None, question=None):
     subject = {"name": enterprise.name, "country_code": settings.ONBORA_RESEARCH_COUNTRY_CODE}
     if enterprise.city:
         subject["city"] = enterprise.city
@@ -34,6 +38,8 @@ def request_payload(enterprise, operation="research", baseline=None, fields=None
                              "news", "products_services", "projects_partnerships"]}
     if fields is not None:
         payload["requested_fields"] = fields
+    if question:
+        payload["question"] = question
     if baseline:
         payload["baseline_job_id"] = baseline
     try:
@@ -43,7 +49,7 @@ def request_payload(enterprise, operation="research", baseline=None, fields=None
     return payload
 
 
-def enqueue_research(user, enterprise, key=None, operation="research", baseline_id=None, fields=None):
+def enqueue_research(user, enterprise, key=None, operation="research", baseline_id=None, fields=None, question=None):
     if operation not in ("research", "enrich", "refresh"):
         raise ValidationError("Opération de recherche invalide.")
     key = key or str(uuid.uuid4())
@@ -59,7 +65,7 @@ def enqueue_research(user, enterprise, key=None, operation="research", baseline_
             enterprise=enterprise, state="completed").first()
         if baseline is None:
             raise ValidationError("Recherche de référence introuvable.")
-    payload = request_payload(enterprise, operation, baseline.remote_job_id if baseline else None, fields)
+    payload = request_payload(enterprise, operation, baseline.remote_job_id if baseline else None, fields, question)
     with transaction.atomic():
         get_user_model().objects.select_for_update().get(pk=user.pk)
         previous = CompanyResearchJob.objects.filter(owner=user, idempotency_key=key).first()

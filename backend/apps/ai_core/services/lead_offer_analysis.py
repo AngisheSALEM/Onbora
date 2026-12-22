@@ -47,7 +47,7 @@ def lead_evidence(item):
 @lru_cache(maxsize=1)
 def analysis_version():
     catalog = load_catalog(DEFAULT_CATALOG_PATH)
-    raw = json.dumps(['2', catalog.catalog_version, OFFER_FIT], ensure_ascii=False).encode()
+    raw = json.dumps(['3', catalog.catalog_version, OFFER_FIT], ensure_ascii=False).encode()
     return hashlib.sha256(raw).hexdigest()
 
 
@@ -89,10 +89,11 @@ def analyze_lead_offers(evidence, signature=None):
     opportunities = []
     for service_id in best:
         offer = offerings[service_id]
-        _, reason, question, evidence_text, evidence_url = ranked[service_id]
+        level, reason, question, evidence_text, evidence_url = ranked[service_id]
         opportunities.append({
             'service_id': service_id, 'name': offer.name, 'source_url': offer.source_url,
             'reason': reason, 'question': question, 'evidence': evidence_text, 'evidence_url': evidence_url,
+            'match_basis': 'explicit_term' if level == 2 else 'activity',
         })
     return {'signature': signature or evidence_signature(evidence),
             'status': 'ready' if opportunities else 'needs_qualification', 'offers': opportunities}

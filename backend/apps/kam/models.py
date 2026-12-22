@@ -677,6 +677,46 @@ class B2BNewsFeedItem(models.Model):
         return f"[{tag}] {target} : {self.title}"
 
 
+class SectorOfferEvent(models.Model):
+    class Kind(models.TextChoices):
+        VIEWED = 'VIEWED', 'Consultée'
+        PROPOSED = 'PROPOSED', 'Proposée'
+        DECLINED = 'DECLINED', 'Refusée après proposition'
+        UPSELL = 'UPSELL', 'Montée en gamme acceptée'
+
+    enterprise = models.ForeignKey('sales.Enterprise', on_delete=models.CASCADE)
+    service = models.ForeignKey('catalog.ServiceCatalog', on_delete=models.CASCADE)
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    day = models.DateField(db_index=True)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            fields=['enterprise', 'service', 'kind', 'day'], name='kam_sector_offer_event_daily')]
+
+
+class InboundCampaign(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    owner = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    title = models.CharField(max_length=120)
+    intro = models.CharField(max_length=600)
+    published = models.BooleanField(default=False)
+
+
+class InboundDiagnostic(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    campaign = models.ForeignKey(InboundCampaign, related_name='diagnostics', on_delete=models.CASCADE)
+    feed_item = models.OneToOneField(B2BNewsFeedItem, related_name='inbound_diagnostic',
+                                    null=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+    answers = models.JSONField()
+    company = models.CharField(max_length=100, blank=True)
+    person = models.CharField(max_length=120, blank=True)
+    email = models.EmailField(blank=True)
+    requested_at = models.DateTimeField(null=True)
+    qualified_at = models.DateTimeField(null=True)
+
+
 class KamFeedVisit(models.Model):
     class Scope(models.TextChoices):
         LEADS = 'leads', 'Nouveaux leads'

@@ -11,7 +11,7 @@ import { useKamContext } from './KamContext';
 import KamCountBadge from './KamCountBadge';
 import { fetchAPI } from '@/lib/api';
 
-export type KamView = 'precall' | 'visits' | 'leadscoring' | 'churnradar' | 'accounts' | 'agenda' | 'signals' | 'settings' | 'briefing' | 'report' | 'prepare-visit' | 'vocal-visit' | 'compare' | 'feed' | 'new-leads';
+export type KamView = 'precall' | 'visits' | 'leadscoring' | 'churnradar' | 'accounts' | 'agenda' | 'signals' | 'settings' | 'briefing' | 'report' | 'prepare-visit' | 'vocal-visit' | 'compare' | 'feed' | 'new-leads' | 'sector-analysis';
 
 interface KamSidebarProps {
   activeView?: KamView;
@@ -105,6 +105,13 @@ export default function KamSidebar({
       label: 'Nouveaux leads',
       icon: Icons.UserPlus,
       badge: kamContext?.navigationCounts.leads ?? 0,
+    },
+    {
+      id: 'sector-analysis' as KamView,
+      href: '/kam/sector-analysis',
+      label: 'Analyse sectorielle',
+      icon: Icons.BarChart,
+      badge: null,
     },
     {
       id: 'feed' as KamView,

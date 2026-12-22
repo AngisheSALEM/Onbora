@@ -1114,7 +1114,7 @@ export default function ClientDiscoveryPage() {
               >
                 <span className="text-sm font-light">+</span> Nouvelle conversation
               </button>
-
+              <Link href="/client/catalog" className="rounded-xl px-3 py-2 text-sm font-semibold text-[#405CCE] dark:text-[#aebcff]">Catalogue des offres</Link>
 
             </div>
 

@@ -80,6 +80,8 @@ class ServiceCatalogDetailView(APIView):
     def get(self, request, pk):
         try:
             s = GetServiceDetailUseCase().execute(pk)
+            from kam.services.sector_analytics import record_catalog_view
+            record_catalog_view(request.user, s.id)
             return Response({
                 "id": s.id,
                 "name": s.name,

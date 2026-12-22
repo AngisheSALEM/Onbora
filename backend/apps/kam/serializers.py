@@ -145,6 +145,8 @@ class B2BNewsFeedItemSerializer(serializers.ModelSerializer):
         return lead_contacts(obj.enterprise)
 
     def get_lead_basis(self, obj):
+        if obj.source_name == 'Campagne inbound':
+            return 'Demande entrante'
         if self.get_is_profile_entry(obj):
             from kam.services.imported_accounts import lead_information
             return lead_information(obj.enterprise, obj.enterprise.seed_import.payload)['basis']

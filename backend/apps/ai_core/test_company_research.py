@@ -10,7 +10,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from sales.models import Enterprise
-from kam.models import PreCallBriefing
+from kam.models import B2BNewsFeedItem, PreCallBriefing
 from .models import CompanyResearchJob
 from .company_analysis.adapter import build_company_brief
 from .company_analysis.http_client import ResearchError, ResearchHTTPClient, validate_contract
@@ -25,6 +25,14 @@ def observation():
 class ResearchTransportTests(SimpleTestCase):
     def test_fixture_and_request_follow_v2_schema(self):
         validate_contract("ResearchJob", observation())
+
+    def test_commercial_review_is_validated_as_part_of_the_research_result(self):
+        payload = observation()
+        payload['result']['commercial_review'] = {'signals': [], 'leads': []}
+        validate_contract('ResearchJob', payload)
+        payload['result']['commercial_review'] = 'unstructured provider text'
+        with self.assertRaises(ResearchError):
+            validate_contract('ResearchJob', payload)
 
     @patch("apps.ai_core.company_analysis.http_client.requests.request")
     def test_bearer_idempotency_and_redirects(self, request):
@@ -86,6 +94,35 @@ class ResearchIntegrationTests(TestCase):
         self.assertEqual(self.enqueue().pk, first.pk)
         with self.assertRaises(ResearchConflict):
             enqueue_research(self.user, self.enterprise, key="same-request", operation="refresh")
+
+    def test_portfolio_refresh_targets_account_and_publishes_sourced_news(self):
+        url = "/api/kam/feed/refresh/"
+        payload = {"scope": "PORTFOLIO", "enterprise_id": self.enterprise.pk}
+        self.api.force_authenticate(self.other)
+        self.assertEqual(self.api.post(url, payload, format="json").status_code, 404)
+        self.api.force_authenticate(self.user)
+        for expected in (1, 0):
+            response = self.api.post(url, payload, format="json")
+            self.assertEqual(response.status_code, 202)
+            self.assertEqual(response.data["queued"], expected)
+            self.assertEqual(len(response.data["jobs"]), 1)
+        job = CompanyResearchJob.objects.get()
+        self.assertEqual(job.request_data["requested_fields"], ["news", "projects_partnerships"])
+        completed = observation()
+        completed["operation"] = "refresh"
+        result = completed["result"]
+        result["facts"][0]["field"] = "news"
+        result["profile"]["news"], result["profile"]["activities"] = (
+            result["profile"]["activities"], result["profile"]["news"])
+        self.fake.create.return_value = (completed, 1)
+        process_next_research(self.fake)
+        job.refresh_from_db()
+        self.assertEqual(job.application_status, "applied", job.error_code)
+        self.assertTrue(B2BNewsFeedItem.objects.filter(enterprise=self.enterprise, is_web_discovery=False).exists())
+        self.enterprise.refresh_from_db()
+        self.assertFalse(self.enterprise.scraped_data)
+        refreshed = self.api.post(url, payload, format="json")
+        self.assertEqual(refreshed.data["jobs"], [])
 
     def test_http_flow_preserves_crm_and_builds_sourced_brief(self):
         url = f"/api/kam/pre-call/{self.enterprise.pk}/"
@@ -199,3 +236,42 @@ class ResearchIntegrationTests(TestCase):
         self.assertEqual(CompanyResearchJob.objects.get().request_data["requested_fields"], ["business_contacts"])
         self.assertEqual(self.api.post(url, {"requested_fields": ["unknown"]}, format="json").status_code, 400)
         self.assertEqual(self.api.post(url, {"baseline_id": "invalid"}, format="json").status_code, 400)
+
+
+class NewsContentTests(SimpleTestCase):
+    def test_incomplete_excerpt_is_not_published(self):
+        from .company_analysis.news_content import complete_news_text
+        self.assertIsNone(complete_news_text({"statement": "Kamoa a inauguré ce...", "evidence_ids": ["e"]}, {"e": {"excerpt": "Kamoa a inauguré ce..."}}))
+
+    def test_complete_evidence_can_restore_excerpt(self):
+        from .company_analysis.news_content import complete_news_text
+        self.assertEqual(complete_news_text({"statement": "Kamoa a inauguré ce…", "evidence_ids": ["e"]}, {"e": {"excerpt": "Kamoa a inauguré ce lundi une centrale solaire."}}), "Kamoa a inauguré ce lundi une centrale solaire.")
+
+    def test_complete_news_is_preserved(self):
+        from .company_analysis.news_content import complete_news_text
+        text = "Kamoa inaugure 60 MW de solaire avec stockage."
+        self.assertEqual(complete_news_text({"statement": text}, {}), text)
+
+    def test_navigation_teaser_is_not_news(self):
+        from .company_analysis.news_content import complete_news_text
+        self.assertIsNone(complete_news_text({"statement": "Découvrez notre actualité ici:"}, {}))
+
+
+class NewsQualityTests(SimpleTestCase):
+    def test_navigation_variants_are_rejected(self):
+        from .company_analysis.news_content import news_quality_reason
+        for text in ("Au-delà de l’exploitation minière «Notre actualité", "Au-delà de l'exploitation minière – Notre actualité", "Nos actualités", "Lire la suite"):
+            self.assertEqual(news_quality_reason(text), "navigation_text")
+
+    def test_company_history_is_not_a_new_project(self):
+        from .company_analysis.news_content import news_quality_reason
+        self.assertEqual(news_quality_reason("En partenariat avec Ivanhoe Mines, nous sommes passés de l’exploration à la production sur une période de 27 ans."), "company_history")
+        self.assertIsNone(news_quality_reason("Kamoa inaugure une centrale solaire de 60 MW."))
+
+    def test_long_headlines_end_on_a_word(self):
+        from .company_analysis.news_content import news_headline
+        text = "Une banque annonce un financement des PME. " * 10
+        title = news_headline(text)
+        self.assertLessEqual(len(title), 255)
+        self.assertTrue(title.endswith("…"))
+        self.assertTrue(text.startswith(title[:-1]))

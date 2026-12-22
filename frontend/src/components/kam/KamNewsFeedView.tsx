@@ -19,6 +19,7 @@ import type { B2BNewsItem, KamLeadQualification } from './kamTypes';
 
 import { useKamContext } from './KamContext';
 import KamNewLeadCard, { KamNewLeadCardSkeleton } from './KamNewLeadCard';
+import { refreshPortfolioWatch } from './portfolioWatch';
 import Pagination from './Pagination';
 
 
@@ -74,7 +75,7 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
 
 
   const [savedOnly, setSavedOnly] = useState(false);
-  const [area, setArea] = useState<'local' | 'all'>('local');
+  const [area, setArea] = useState<'local' | 'all'>(scope === 'PORTFOLIO' ? 'all' : 'local');
   const [qualification, setQualification] = useState<KamLeadQualification | 'all'>('all');
   const [location, setLocation] = useState<string | null>(null);
   const [requestedPage, setRequestedPage] = useState({ key: '', page: 1 });
@@ -358,12 +359,13 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
 
     try {
 
-      await fetchAPI('/api/kam/feed/refresh/', { method: 'POST' });
+      const message = scope === 'PORTFOLIO' ? await refreshPortfolioWatch() : null;
+      if (scope !== 'PORTFOLIO') await fetchAPI('/api/kam/feed/refresh/', { method: 'POST' });
 
       await loadFeed();
       await loadNewsData();
 
-      setSuccessToast("Veille de marché et signaux analysés par Core AI.");
+      setSuccessToast(message || "Veille de marché et signaux analysés par Core AI.");
 
       setTimeout(() => setSuccessToast(null), 3500);
 
@@ -956,7 +958,7 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
 
                         <Icons.BicepsFlexed size={12} className="text-amber-600 dark:text-amber-400" />
 
-                        {typeof item.signal_score === 'number' && (
+                        {typeof item.signal_score === 'number' && item.signal_rationale !== 'Information sourcée ; impact commercial à qualifier.' && (
 
                           <span className="opacity-80 font-mono text-[10px]">
 
@@ -980,7 +982,7 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
 
                         <Icons.SignalLow size={12} className="text-slate-500 dark:text-slate-400" />
 
-                        {typeof item.signal_score === 'number' && (
+                        {typeof item.signal_score === 'number' && item.signal_rationale !== 'Information sourcée ; impact commercial à qualifier.' && (
 
                           <span className="opacity-80 font-mono text-[10px]">
 
@@ -1028,13 +1030,13 @@ export default function KamNewsFeedView({ scope = 'PORTFOLIO' }: { scope?: FeedS
 
 
 
-                {/* Concise Summary (2 lines max) */}
+                {/* Full summary when distinct from the headline */}
 
-                <p className="text-xs md:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed line-clamp-2">
+                {item.summary?.trim() !== item.title?.trim() && (<p className="text-xs md:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed whitespace-pre-line break-words">
 
                   {item.summary}
 
-                </p>
+                </p>)}
 
 
 

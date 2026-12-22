@@ -160,6 +160,10 @@ class B2BNewsFeedRefreshView(APIView):
     permission_classes = [IsKAMOrAdmin]
 
     def post(self, request):
+        if request.data.get('scope') == 'PORTFOLIO':
+            from kam.services.portfolio_watch import enqueue_portfolio_watch
+            return Response(enqueue_portfolio_watch(request.user, request.data.get('enterprise_id')),
+                            status=status.HTTP_202_ACCEPTED)
         try:
             from ai_core.company_analysis.sync_service import onbora_analysis_sync_service
             analysis_stats = onbora_analysis_sync_service.sync_all_jobs(limit=100)

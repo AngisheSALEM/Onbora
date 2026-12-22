@@ -8,6 +8,7 @@ import type { B2BNewsItem } from './kamTypes';
 import KamLeadIdentity from './KamLeadIdentity';
 import KamLeadQualificationBadge from './KamLeadQualificationBadge';
 import KamAddToPortfolioButton from './KamAddToPortfolioButton';
+import KamCompanySheetButton from './KamCompanySheetButton';
 
 interface KamNewLeadCardProps {
   item: B2BNewsItem;
@@ -20,6 +21,7 @@ interface KamNewLeadCardProps {
 
 export default function KamNewLeadCard({ item, publishedLabel, converting, onOpen, onSave, onConvert }: KamNewLeadCardProps) {
   const name = item.discovered_company_name || item.enterprise_name || 'Entreprise';
+  const inbound = item.source_name === 'Campagne inbound';
   const headline = (item.display_title || item.title || '').replace(/^\[.*?\]\s*/, '').trim();
 
   return (
@@ -53,13 +55,17 @@ export default function KamNewLeadCard({ item, publishedLabel, converting, onOpe
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <button
+          {inbound ? (
+            <Link href="/kam/inbound-campaign#demandes" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#405CCE] px-4 text-golden-body-sm font-semibold text-white">
+              Voir la demande <Icons.ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          ) : <button
             type="button"
             onClick={onOpen}
             className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-[#4F6CE8] px-4 text-golden-body-sm font-semibold text-white hover:bg-[#3E5AC8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F6CE8]"
           >
             Détail <Icons.ArrowRight size={16} aria-hidden="true" />
-          </button>
+          </button>}
           {item.is_converted_to_portfolio ? (
             <>
               <span className="inline-flex items-center gap-2 text-golden-subhead text-zinc-600 dark:text-zinc-300"><Icons.CheckCircle size={16} aria-hidden="true" />Ajouté au portefeuille</span>
@@ -69,7 +75,8 @@ export default function KamNewLeadCard({ item, publishedLabel, converting, onOpe
             <KamAddToPortfolioButton pending={converting} onClick={onConvert} />
           )}
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <KamCompanySheetButton id={item.id} name={name} />
           {item.source_url && <a href={item.source_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 text-[13px] leading-[21px] text-zinc-500 dark:text-zinc-400 hover:text-[#4F6CE8]">Source<Icons.ExternalLink size={13} /></a>}
           <button type="button" onClick={onSave} aria-pressed={item.is_saved} aria-label={item.is_saved ? `Retirer ${name} des favoris` : `Enregistrer ${name} en favori`} className="flex size-11 items-center justify-center rounded-lg text-zinc-500 hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4F6CE8]">
             <Icons.Bookmark size={18} className={item.is_saved ? 'fill-[#4F6CE8] text-[#4F6CE8]' : ''} />

@@ -1,6 +1,10 @@
 from django.urls import path
 from .account_activity_views import AccountActivityView, AccountActionDetailView
 from .meeting_report_views import MeetingReportView, MeetingReportDocumentView
+from .sector_analytics_views import SectorAnalyticsView
+from .inbound_views import (
+    KamInboundCampaignView, KamInboundQualificationView, PublicInboundCampaignView, PublicInboundVisitView,
+)
 from .views import (
     DossierListView, DossierDetailView, DossierBusinessTwinView, 
     DossierExportView, DossierProvisionView, DossierHandoverPackView,
@@ -46,6 +50,11 @@ from .services.news_feed_views import (
 
 
 urlpatterns = [
+    path('sector-analytics/', SectorAnalyticsView.as_view(), name='kam-sector-analytics'),
+    path('inbound/', KamInboundCampaignView.as_view()),
+    path('inbound/leads/<uuid:diagnostic_id>/', KamInboundQualificationView.as_view()),
+    path('inbound/public/<uuid:slug>/', PublicInboundCampaignView.as_view()),
+    path('inbound/public/<uuid:slug>/visit/', PublicInboundVisitView.as_view()),
     path('accounts/<int:account_id>/activity/', AccountActivityView.as_view(), name='kam-account-activity'),
     path('accounts/<int:account_id>/actions/<int:action_id>/', AccountActionDetailView.as_view(), name='kam-account-action-detail'),
     path('accounts/<int:account_id>/report-draft/', MeetingReportView.as_view(), name='kam-account-report-draft'),
@@ -125,6 +134,7 @@ urlpatterns = [
     path('feed/', B2BNewsFeedListView.as_view(), name='kam-feed-list'),
     path('feed/navigation/', B2BFeedNavigationView.as_view(), name='kam-feed-navigation'),
     path('feed/<uuid:pk>/commercial-action/', B2BNewsCommercialActionView.as_view(), name='kam-feed-commercial-action'),
+    path('feed/<uuid:pk>/company-sheet/', B2BNewsCommercialActionView.as_view(export_pdf=True), name='kam-feed-company-sheet'),
     path('feed/refresh/', B2BNewsFeedRefreshView.as_view(), name='kam-feed-refresh'),
     path('feed/mark-all-read/', B2BNewsFeedMarkAllReadView.as_view(), name='kam-feed-mark-all-read'),
     path('feed/<uuid:pk>/read/', B2BNewsFeedReadToggleView.as_view(), name='kam-feed-read-toggle'),

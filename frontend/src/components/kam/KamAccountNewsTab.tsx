@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Icons } from '@/components/shared/Icons';
 import { SkeletonNewsLoader } from '@/components/shared/SkeletonLoader';
 import { fetchAPI } from '@/lib/api';
+import { refreshPortfolioWatch } from './portfolioWatch';
 import { B2BNewsItem } from './kamTypes';
 
 interface KamAccountNewsTabProps {
@@ -31,6 +32,7 @@ export default function KamAccountNewsTab({
   const [newsItems, setNewsItems] = useState<B2BNewsItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [watchNotice, setWatchNotice] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [signalFilter, setSignalFilter] = useState<SignalStrengthFilter>('ALL');
 
@@ -99,11 +101,13 @@ export default function KamAccountNewsTab({
 
   const handleRefresh = async () => {
     setRefreshing(true);
+    setWatchNotice('');
     try {
-      await fetchAPI('/api/kam/feed/refresh/', { method: 'POST' });
+      setWatchNotice(await refreshPortfolioWatch(Number(cleanId)));
       await loadAccountNews();
     } catch (err) {
       console.error("Erreur rafraîchissement veille:", err);
+      setWatchNotice('La recherche n’a pas pu être lancée pour ce compte.');
     } finally {
       setRefreshing(false);
     }
@@ -233,6 +237,7 @@ export default function KamAccountNewsTab({
       </div>
 
       {/* Main Content: News Feed List Style */}
+      {watchNotice && <p role="status" className="text-sm text-zinc-600 dark:text-zinc-300">{watchNotice}</p>}
       {loading ? (
         <SkeletonNewsLoader count={2} />
       ) : error ? (
@@ -310,7 +315,7 @@ export default function KamAccountNewsTab({
                         title="Signal fort"
                       >
                         <Icons.BicepsFlexed size={12} className="text-amber-600 dark:text-amber-400" />
-                        {!item.is_profile_entry && typeof item.signal_score === 'number' && (
+                        {!item.is_profile_entry && typeof item.signal_score === 'number' && item.signal_rationale !== 'Information sourcée ; impact commercial à qualifier.' && (
                           <span className="opacity-80 font-mono text-[10px]">
                             {item.signal_score}%
                           </span>
@@ -322,7 +327,7 @@ export default function KamAccountNewsTab({
                         title="Signal faible"
                       >
                         <Icons.SignalLow size={12} className="text-slate-500 dark:text-slate-400" />
-                        {!item.is_profile_entry && typeof item.signal_score === 'number' && (
+                        {!item.is_profile_entry && typeof item.signal_score === 'number' && item.signal_rationale !== 'Information sourcée ; impact commercial à qualifier.' && (
                           <span className="opacity-80 font-mono text-[10px]">
                             {item.signal_score}%
                           </span>
@@ -348,9 +353,9 @@ export default function KamAccountNewsTab({
                 </h2>
 
                 {/* Concise Summary */}
-                <p className="text-xs md:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed line-clamp-2">
+                {item.summary?.trim() !== item.title?.trim() && (<p className="text-xs md:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed whitespace-pre-line break-words">
                   {item.summary}
-                </p>
+                </p>)}
 
                 {/* Core AI Opportunity Rationale line */}
                 {item.signal_rationale && (
@@ -446,7 +451,7 @@ export default function KamAccountNewsTab({
                     title="Signal fort"
                   >
                     <Icons.BicepsFlexed size={13} className="text-amber-600 dark:text-amber-400" />
-                    {!selectedNews.is_profile_entry && typeof selectedNews.signal_score === 'number' && (
+                    {!selectedNews.is_profile_entry && typeof selectedNews.signal_score === 'number' && selectedNews.signal_rationale !== 'Information sourcée ; impact commercial à qualifier.' && (
                       <span className="font-mono text-[10px]">
                         {selectedNews.signal_score}%
                       </span>
@@ -458,7 +463,7 @@ export default function KamAccountNewsTab({
                     title="Signal faible"
                   >
                     <Icons.SignalLow size={13} className="text-slate-500 dark:text-slate-400" />
-                    {!selectedNews.is_profile_entry && typeof selectedNews.signal_score === 'number' && (
+                    {!selectedNews.is_profile_entry && typeof selectedNews.signal_score === 'number' && selectedNews.signal_rationale !== 'Information sourcée ; impact commercial à qualifier.' && (
                       <span className="font-mono text-[10px]">
                         {selectedNews.signal_score}%
                       </span>
@@ -503,7 +508,7 @@ export default function KamAccountNewsTab({
                   <Icons.Cpu size={14} className="text-[#4F6CE8]" />
                   <span>Qualification Core AI</span>
                 </div>
-                {!selectedNews.is_profile_entry && typeof selectedNews.signal_score === 'number' && (
+                {!selectedNews.is_profile_entry && typeof selectedNews.signal_score === 'number' && selectedNews.signal_rationale !== 'Information sourcée ; impact commercial à qualifier.' && (
                   <span className="font-mono text-[11px] font-bold text-zinc-600 dark:text-zinc-300">
                     Score opportunité : {selectedNews.signal_score}/100
                   </span>

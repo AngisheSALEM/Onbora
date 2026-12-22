@@ -8,6 +8,7 @@ import { Icons } from '@/components/shared/Icons';
 import { useKamContext } from './KamContext';
 import KamLeadIdentity, { publicWebsite } from './KamLeadIdentity';
 import KamAddToPortfolioButton from './KamAddToPortfolioButton';
+import KamCompanySheetButton from './KamCompanySheetButton';
 import type { KamLeadContact } from './kamTypes';
 import styles from './KamCommercialActionView.module.css';
 
@@ -93,6 +94,7 @@ export default function KamCommercialActionView({ newsId }: { newsId: string }) 
       <article className="mx-auto w-full max-w-[960px] pb-12">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <button type="button" onClick={handleReturn} className="min-h-11 rounded-lg px-3 py-2 text-[14px] leading-[22px] font-medium text-zinc-600 dark:text-zinc-300 hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4F6CE8]">Retour</button>
+          {data && returnHref === '/kam/feed/leads' && <KamCompanySheetButton id={newsId} name={data.company_name} />}
           {data?.can_add_to_portfolio && (
             <KamAddToPortfolioButton pending={adding} onClick={handleAddToPortfolio} />
           )}
