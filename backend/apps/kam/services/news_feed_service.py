@@ -9,6 +9,7 @@ from django.db.models import Case, Count, Q, When
 from sales.models import Enterprise, Plaque
 from kam.models import B2BNewsFeedItem, KamFeedVisit
 from kam.services.lead_qualification import lead_qualification_status, with_lead_qualification
+from kam.services.display_priority import prioritize_queryset
 from ai_core.services.commercial_signal_scorer import commercial_signal_scorer
 from rest_framework.exceptions import PermissionDenied
 
@@ -157,6 +158,8 @@ class B2BNewsFeedService:
 
         if feed_type != 'WEB_DISCOVERY':
             qs = qs.order_by('-published_at', '-created_at', 'pk')
+
+        qs = prioritize_queryset(qs, user, enterprise_field='enterprise_id')
 
         matching_ids = None
         if qualification:

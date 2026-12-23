@@ -17,6 +17,7 @@ from .models import ProspectDossier, KamAppointment, KamVisitReport, Relationshi
 from .appointment_serializers import KamAppointmentUpdateSerializer
 from .services.visit_purpose_service import build_appointment_preparation, suggest_visit_purpose
 from .services.account_update_service import update_enterprise_account_info
+from .services.display_priority import prioritize_queryset
 from twin.models import BusinessTwin
 from .serializers import ProspectDossierSerializer, BusinessTwinSerializer, RelationshipCoverageSerializer
 from .application.use_cases import ManageProvisioningUseCase
@@ -223,6 +224,7 @@ class KamStrategicAccountListView(APIView):
         else:
             enterprises = Enterprise.objects.none()
 
+        enterprises = prioritize_queryset(enterprises, user)
         from kam.models import B2BNewsFeedItem
         enterprises = enterprises.select_related('assigned_kam', 'seed_import').prefetch_related('installed_offers').annotate(
             has_converted_news=Exists(B2BNewsFeedItem.objects.filter(

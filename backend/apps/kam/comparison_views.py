@@ -9,6 +9,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
 
 from kam.services.enterprise_comparison_service import EnterpriseComparisonService
+from kam.services.display_priority import display_priorities, prioritize_rows, prioritize_sectors
 
 
 class KamSectorOverviewView(APIView):
@@ -20,6 +21,7 @@ class KamSectorOverviewView(APIView):
 
     def get(self, request):
         sectors = EnterpriseComparisonService.get_sectors_overview()
+        sectors = prioritize_sectors(sectors, request.user)
         return Response({"sectors": sectors}, status=status.HTTP_200_OK)
 
 
@@ -66,6 +68,8 @@ class KamEnterpriseComparisonView(APIView):
             comparison_data = EnterpriseComparisonService.compare(
                 enterprise_a_id=a_id, enterprise_b_id=b_id
             )
+            comparison_data['sector_peers'] = prioritize_rows(
+                comparison_data['sector_peers'], display_priorities(request.user))
             return Response(comparison_data, status=status.HTTP_200_OK)
         except ValueError as e:
             return Response({"error": str(e)}, status=status.HTTP_404_NOT_FOUND)

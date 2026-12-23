@@ -10,6 +10,7 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 
 from .services.churn_radar_service import ChurnRadarService
+from .services.display_priority import display_priorities, prioritize_rows
 from accounts.permissions import IsKAMOrAdmin
 
 
@@ -33,6 +34,7 @@ class ChurnRadarRiskAccountsView(APIView):
 
     def get(self, request):
         accounts = ChurnRadarService.get_risk_accounts(request.user)
+        accounts = prioritize_rows(accounts, display_priorities(request.user), key='accountId')
         return Response(accounts, status=status.HTTP_200_OK)
 
 
@@ -42,6 +44,7 @@ class ChurnRadarRenewalsAccountsView(APIView):
 
     def get(self, request):
         accounts = ChurnRadarService.get_renewals_accounts(request.user)
+        accounts = prioritize_rows(accounts, display_priorities(request.user), key='accountId')
         return Response(accounts, status=status.HTTP_200_OK)
 
 
@@ -51,6 +54,7 @@ class ChurnRadarUpsellAccountsView(APIView):
 
     def get(self, request):
         accounts = ChurnRadarService.get_upsell_accounts(request.user)
+        accounts = prioritize_rows(accounts, display_priorities(request.user), key='accountId')
         return Response(accounts, status=status.HTTP_200_OK)
 
 
@@ -60,6 +64,7 @@ class ChurnRadarNoActionAccountsView(APIView):
 
     def get(self, request):
         accounts = ChurnRadarService.get_no_action_accounts(request.user)
+        accounts = prioritize_rows(accounts, display_priorities(request.user), key='accountId')
         return Response(accounts, status=status.HTTP_200_OK)
 
 

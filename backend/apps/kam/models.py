@@ -717,6 +717,19 @@ class InboundDiagnostic(models.Model):
     qualified_at = models.DateTimeField(null=True)
 
 
+class KamDisplayPriority(models.Model):
+    """User-specific ordering of existing accounts and leads; grants no access."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                             related_name='kam_display_priorities')
+    enterprise = models.ForeignKey('sales.Enterprise', on_delete=models.CASCADE,
+                                   related_name='kam_display_priorities')
+    position = models.PositiveIntegerField()
+
+    class Meta:
+        ordering = ['position', 'pk']
+        constraints = [models.UniqueConstraint(fields=['user', 'enterprise'], name='unique_kam_display_priority')]
+
+
 class KamFeedVisit(models.Model):
     class Scope(models.TextChoices):
         LEADS = 'leads', 'Nouveaux leads'
