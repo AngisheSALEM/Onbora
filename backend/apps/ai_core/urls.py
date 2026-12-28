@@ -1,4 +1,5 @@
 from django.urls import path
+from .dossier.views import DossierDetailView, DossierDecisionView, DossierComparisonView
 from .company_analysis.views import CompanyResearchCreateView, CompanyResearchDetailView
 from .views import (
     AIHealthView,
@@ -22,6 +23,10 @@ from .views import (
 )
 
 urlpatterns = [
+    path('dossiers/<int:enterprise_id>/', DossierDetailView.as_view(), name='dossier_detail'),
+    path('dossiers/<int:enterprise_id>/comparison/', DossierComparisonView.as_view(), name='dossier_comparison'),
+    path('dossiers/<int:enterprise_id>/versions/<int:version>/', DossierDetailView.as_view(), name='dossier_version'),
+    path('decisions/<uuid:decision_id>/', DossierDecisionView.as_view(), name='dossier_decision'),
     path("research/enterprises/<int:enterprise_id>/", CompanyResearchCreateView.as_view(), name="company_research_create"),
     path("research/jobs/<uuid:job_id>/", CompanyResearchDetailView.as_view(), name="company_research_detail"),
     # Santé et métadonnées

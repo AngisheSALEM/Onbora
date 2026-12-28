@@ -369,3 +369,15 @@ Les bases du test sont isolées ; aucun appel fournisseur payant.
 - Flutter : `kam_ai_null_contract_test.dart`, `kam_workspace_test.dart`, `kam_layout_test.dart` : 18 tests réussis ; valeurs `null` non converties en zéro/probabilité et libellé d'inconnu.
 - Migrations et restauration : sept migrations sur copie, rollback aux migrations d'origine puis seconde application, graphes cohérents, aucune dérive de modèles, comptages applicatifs conservés et sources inchangées. Rapport : `docs/core-ai-v2/recovery-p0.json`.
 - Réserves G0 et limites de validation : `docs/core-ai-v2/CADRAGE_P0.md` ; bilan détaillé : `docs/core-ai-v2/ETAPE_1_RESULTATS.md`.
+
+### Core AI V2 — étape 2, dossier et preuves — 28 décembre 2026
+
+- `apps.ai_core.test_dossier` : 35 tests, dont deux connexions concurrentes réelles, homonymes, offsets Unicode, références inter-comptes, unités et compteurs entiers, confirmations client, contre-preuves présentes dans le snapshot, contradictions et temporalité, révisions immuables, conflits optimistes et rollback transactionnel.
+- Catalogue/version/alias exacts, parc non confirmé par une recommandation ; accès API anonyme/inter-KAM refusé et nouvelle vérification après réaffectation pendant assemblage.
+- Backfill en vérification puis relancé, correction humaine préservée, statut de revue legacy distinct d'une preuve documentaire ; lectures en nombre constant de requêtes avec plusieurs preuves.
+- Retrait et expiration de sources multiples, registre indépendant, historique fermé, non-résurrection d'une sauvegarde ancienne, rejeu idempotent et refus d'un registre obligatoire absent. Les registres de tests sont isolés des fichiers applicatifs.
+- Suite complète : **1 456 tests backend réussis**, 30,638 s ; aucun problème Django. Contrats : 12 contrôles structurels et export runtime sans dérive. Aucune modification de modèle non migrée.
+- Audits complets : architecture 449 fichiers, design 365 fichiers ; `git diff --check` réussi. Couche backend additive, aucune nouvelle revue visuelle ni nouveau build Web/mobile revendiqué dans ce lot.
+- Copie locale : huit tables G2 ajoutées, migrations inversées/réappliquées ; backfill de 1 341 comptes, 7 052 records et 1 341 snapshots ; second passage sans doublon ; lecture/comparaison de tous les dossiers ; tables sources inchangées. Rapport `docs/core-ai-v2/recovery-g2-final.json`.
+- Analysis : identité locale et permissions vérifiées, lecture API authentifiée sur copie restaurée et refus anonyme ; admission/collecte fermées. Aucune validation d'un serveur de production.
+- Corpus privé : 180 cas préparés, 138 développement/42 test ; annotations indépendantes et arbitrage en attente. Aucun score métier déduit des tests techniques.

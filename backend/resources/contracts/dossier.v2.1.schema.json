@@ -1,0 +1,627 @@
+{
+  "$defs": {
+    "Contradiction": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "title": "Field",
+          "type": "string"
+        },
+        "record_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Record Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "field",
+        "record_ids"
+      ],
+      "title": "Contradiction",
+      "type": "object"
+    },
+    "Gap": {
+      "additionalProperties": false,
+      "properties": {
+        "record_id": {
+          "title": "Record Id",
+          "type": "string"
+        },
+        "reason": {
+          "const": "source_unavailable",
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "record_id",
+        "reason"
+      ],
+      "title": "Gap",
+      "type": "object"
+    },
+    "Identity": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "enterprise_id": {
+          "exclusiveMinimum": 0,
+          "title": "Enterprise Id",
+          "type": "integer"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "crm_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Crm Id"
+        },
+        "resolution_status": {
+          "const": "local_identifier",
+          "title": "Resolution Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "enterprise_id",
+        "name",
+        "crm_id",
+        "resolution_status"
+      ],
+      "title": "Identity",
+      "type": "object"
+    },
+    "InstalledService": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "service_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Service Id"
+        },
+        "offer_version_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Offer Version Id"
+        },
+        "provenance": {
+          "enum": [
+            "unknown",
+            "declared",
+            "verified"
+          ],
+          "title": "Provenance",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "provider": {
+          "maxLength": 30,
+          "title": "Provider",
+          "type": "string"
+        },
+        "contract_status": {
+          "maxLength": 30,
+          "title": "Contract Status",
+          "type": "string"
+        },
+        "monthly_cost": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Monthly Cost"
+        },
+        "currency": {
+          "anyOf": [
+            {
+              "const": "USD",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Currency"
+        },
+        "legacy_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Legacy Id"
+        }
+      },
+      "required": [
+        "name",
+        "provenance",
+        "provider",
+        "contract_status"
+      ],
+      "title": "InstalledService",
+      "type": "object"
+    },
+    "InstalledServiceRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "revision": {
+          "exclusiveMinimum": 0,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "source_kind": {
+          "enum": [
+            "human",
+            "legacy",
+            "research"
+          ],
+          "title": "Source Kind",
+          "type": "string"
+        },
+        "legacy_ref": {
+          "title": "Legacy Ref",
+          "type": "string"
+        },
+        "valid_from": {
+          "title": "Valid From",
+          "type": "string"
+        },
+        "valid_until": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Valid Until"
+        },
+        "kind": {
+          "const": "installed_service",
+          "title": "Kind",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/InstalledService"
+        }
+      },
+      "required": [
+        "id",
+        "key",
+        "revision",
+        "source_kind",
+        "legacy_ref",
+        "valid_from",
+        "valid_until",
+        "kind",
+        "data"
+      ],
+      "title": "InstalledServiceRecord",
+      "type": "object"
+    },
+    "Need": {
+      "additionalProperties": false,
+      "properties": {
+        "taxonomy": {
+          "enum": [
+            "connectivity",
+            "cloud",
+            "security",
+            "collaboration",
+            "payment",
+            "other"
+          ],
+          "title": "Taxonomy",
+          "type": "string"
+        },
+        "statement": {
+          "maxLength": 5000,
+          "minLength": 1,
+          "title": "Statement",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "unknown",
+            "hypothesis",
+            "declared",
+            "confirmed",
+            "rejected"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "confirmation_basis": {
+          "anyOf": [
+            {
+              "const": "customer_declaration",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confirmation Basis"
+        }
+      },
+      "required": [
+        "taxonomy",
+        "statement",
+        "status"
+      ],
+      "title": "Need",
+      "type": "object"
+    },
+    "NeedRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "revision": {
+          "exclusiveMinimum": 0,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "source_kind": {
+          "enum": [
+            "human",
+            "legacy",
+            "research"
+          ],
+          "title": "Source Kind",
+          "type": "string"
+        },
+        "legacy_ref": {
+          "title": "Legacy Ref",
+          "type": "string"
+        },
+        "valid_from": {
+          "title": "Valid From",
+          "type": "string"
+        },
+        "valid_until": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Valid Until"
+        },
+        "kind": {
+          "const": "need",
+          "title": "Kind",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/Need"
+        }
+      },
+      "required": [
+        "id",
+        "key",
+        "revision",
+        "source_kind",
+        "legacy_ref",
+        "valid_from",
+        "valid_until",
+        "kind",
+        "data"
+      ],
+      "title": "NeedRecord",
+      "type": "object"
+    },
+    "Observation": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Field",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "enum": [
+                "count",
+                "USD/year",
+                "USD/month",
+                "Mbps",
+                "text"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "status": {
+          "enum": [
+            "unknown",
+            "candidate",
+            "declared",
+            "supported",
+            "contradicted",
+            "legacy_reviewed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "unknown_reason": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unknown Reason"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "legacy_review": {
+          "additionalProperties": true,
+          "title": "Legacy Review",
+          "type": "object"
+        }
+      },
+      "required": [
+        "field",
+        "value",
+        "status"
+      ],
+      "title": "Observation",
+      "type": "object"
+    },
+    "ObservationRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "revision": {
+          "exclusiveMinimum": 0,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "source_kind": {
+          "enum": [
+            "human",
+            "legacy",
+            "research"
+          ],
+          "title": "Source Kind",
+          "type": "string"
+        },
+        "legacy_ref": {
+          "title": "Legacy Ref",
+          "type": "string"
+        },
+        "valid_from": {
+          "title": "Valid From",
+          "type": "string"
+        },
+        "valid_until": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Valid Until"
+        },
+        "kind": {
+          "const": "observation",
+          "title": "Kind",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/Observation"
+        }
+      },
+      "required": [
+        "id",
+        "key",
+        "revision",
+        "source_kind",
+        "legacy_ref",
+        "valid_from",
+        "valid_until",
+        "kind",
+        "data"
+      ],
+      "title": "ObservationRecord",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "dossier.v2.1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "scope_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Scope Id",
+      "type": "string"
+    },
+    "identity": {
+      "$ref": "#/$defs/Identity"
+    },
+    "records": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "installed_service": "#/$defs/InstalledServiceRecord",
+            "need": "#/$defs/NeedRecord",
+            "observation": "#/$defs/ObservationRecord"
+          },
+          "propertyName": "kind"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/ObservationRecord"
+          },
+          {
+            "$ref": "#/$defs/NeedRecord"
+          },
+          {
+            "$ref": "#/$defs/InstalledServiceRecord"
+          }
+        ]
+      },
+      "title": "Records",
+      "type": "array"
+    },
+    "contradictions": {
+      "items": {
+        "$ref": "#/$defs/Contradiction"
+      },
+      "title": "Contradictions",
+      "type": "array"
+    },
+    "gaps": {
+      "items": {
+        "$ref": "#/$defs/Gap"
+      },
+      "title": "Gaps",
+      "type": "array"
+    },
+    "conversion_probability": {
+      "title": "Conversion Probability",
+      "type": "null"
+    }
+  },
+  "required": [
+    "schema_version",
+    "scope_id",
+    "identity",
+    "records",
+    "contradictions",
+    "gaps",
+    "conversion_probability"
+  ],
+  "title": "SnapshotPayload",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:onbora:dossier:v2.1"
+}

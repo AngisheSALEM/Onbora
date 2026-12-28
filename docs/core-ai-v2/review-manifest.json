@@ -1,0 +1,21 @@
+{
+  "prepared_at_utc": "2026-12-28T01:59:45.058546+00:00",
+  "cases": 180,
+  "population": 431,
+  "source": "local_analysis_completed_public_pipelines",
+  "strata": {
+    "ambiguous:no_facts": 1,
+    "not_found:no_facts": 109,
+    "probable:facts": 35,
+    "probable:no_facts": 35
+  },
+  "splits": {
+    "development": 138,
+    "test": 42
+  },
+  "private_directory": "backend/tmp/core-ai-review-g0",
+  "pack_hash": "4147c06f1d01ce4b9375f3d450f6ebf20c202958d3bb3597e27f0ceb6f2b9f9a",
+  "annotations_completed": 0,
+  "independent_review_completed": false,
+  "source_database_unchanged": true
+}

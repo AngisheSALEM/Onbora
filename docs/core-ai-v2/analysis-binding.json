@@ -1,0 +1,11 @@
+{
+  "measured_at_utc": "2026-12-28T01:59:44.605119+00:00",
+  "scope": "local_configuration_and_registry_only",
+  "configured_token_present": true,
+  "credential_matches_registry": true,
+  "identity_active": true,
+  "required_permissions_present": true,
+  "workspace_binding_fingerprint": "fd78a090bdefdb8d164e91107aeff54fca8bc76393fcb8f9a7a4350efb3db80e",
+  "source_unchanged": true,
+  "runtime_process_or_production_verified": false
+}

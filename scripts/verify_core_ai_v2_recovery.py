@@ -21,6 +21,7 @@ parser.add_argument('--analysis-root', type=Path, required=True)
 parser.add_argument('--analysis-db', type=Path, required=True)
 parser.add_argument('--analysis-ledger', type=Path)
 parser.add_argument('--output', type=Path, required=True)
+parser.add_argument('--dossier-backfill', action='store_true', help='Exercise dossier backfill on the restored copy only.')
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 analysis = args.analysis_root.resolve(strict=True)
@@ -80,7 +81,7 @@ socket.socket.connect = _guard
 socket.socket.connect_ex = _guard_ex
 ''', encoding='utf-8')
 
-def run(code, checkout, python, settings_module, extra=None):
+def run(code, checkout, python, settings_module, extra=None, timeout_seconds=60):
     env = {key: value for key, value in os.environ.items() if not key.startswith(('ONBORA_', 'GEMINI_', 'GOOGLE_', 'APIFY', 'DATABASE_', 'DB_'))}
     env.update(DJANGO_SETTINGS_MODULE=settings_module, ONBORA_RESEARCH_MODE='fixture',
                ONBORA_ENVIRONMENT='local', ONBORA_AI_PROVIDER='fake', GEMINI_API_KEY='',
@@ -88,7 +89,7 @@ def run(code, checkout, python, settings_module, extra=None):
                PYTHONIOENCODING='utf-8', G0_WORK=str(work))
     env.update(extra or {})
     completed = subprocess.run([str(python), '-c', code], cwd=work, env=env,
-                               capture_output=True, text=True, encoding='utf-8', timeout=60)
+                               capture_output=True, text=True, encoding='utf-8', timeout=timeout_seconds)
     if completed.returncode:
         (work / 'failure.private.log').write_text(completed.stdout + completed.stderr, encoding='utf-8')
         raise RuntimeError('Isolated drill failed; inspect private log in ' + str(work))
@@ -134,6 +135,50 @@ onbora_result['table_counts_preserved_after_restore_and_migrate'] = all(
 onbora_result['new_tables'] = sorted(set(after_counts) - set(before_counts))
 assert onbora_result['table_counts_preserved_after_restore_and_migrate']
 
+if args.dossier_backfill:
+    onbora_result['dossier_backfill'] = run('''
+import contextlib, io, json, hashlib
+import django
+django.setup()
+from django.contrib.auth import get_user_model
+from django.db import connection
+from apps.ai_core.access import visible_enterprises
+from apps.ai_core.dossier.backfill import backfill_account
+from apps.ai_core.dossier.service import get_dossier, compare_legacy_dossier
+from apps.ai_core.dossier.models import DossierSnapshot, DossierRecord
+from sales.models import Enterprise, SourceObservation, Evidence, EnterpriseInstalledOffer
+def originals():
+    result = {}
+    with connection.cursor() as cursor:
+        for model in (Enterprise, SourceObservation, Evidence, EnterpriseInstalledOffer):
+            table = model._meta.db_table
+            cursor.execute('SELECT * FROM ' + table + ' ORDER BY id')
+            result[table] = hashlib.sha256(json.dumps(cursor.fetchall(), default=str).encode()).hexdigest()
+    return result
+before_originals = originals()
+actor = get_user_model().objects.filter(is_active=True, role='ADMIN').first()
+if not actor:
+    actor = get_user_model().objects.filter(is_active=True, is_superuser=True).first()
+assert actor, 'An existing active administrator is required in the copied database'
+accounts = list(visible_enterprises(actor).order_by('pk'))
+before = (DossierSnapshot.objects.count(), DossierRecord.objects.count())
+with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+    for account in accounts:
+        backfill_account(account, actor, dry_run=True)
+    assert before == (DossierSnapshot.objects.count(), DossierRecord.objects.count())
+    first = [backfill_account(account, actor, dry_run=False) for account in accounts]
+    after_first = (DossierSnapshot.objects.count(), DossierRecord.objects.count())
+    second = [backfill_account(account, actor, dry_run=False) for account in accounts]
+    assert after_first == (DossierSnapshot.objects.count(), DossierRecord.objects.count())
+    for account in accounts:
+        get_dossier(account.pk, principal=actor)
+        compare_legacy_dossier(account.pk, actor)
+assert before_originals == originals()
+print(json.dumps({'accounts': len(accounts), 'dry_run_no_writes': True, 'second_run_no_duplicates': True,
+    'records': after_first[1], 'snapshots': after_first[0], 'legacy_tables_unchanged': True,
+    'all_dossiers_readable_and_comparable': True, 'rejected_legacy_links': sum(r['rejected_links'] for r in first)}))
+''', root / 'backend', Path(sys.executable), 'g0_onbora_settings', timeout_seconds=300)
+
 ledger_source = args.analysis_ledger or analysis / 'private/deletions.jsonl'
 ledger_before = digest(ledger_source) if ledger_source.exists() else None
 ledger_target = work / 'deletions.jsonl'
@@ -153,6 +198,9 @@ from django.db.migrations.executor import MigrationExecutor
 from research.models import ResearchJob
 from research.operations import control_state
 from research.recovery import backup_database, restore_database
+from dotenv import dotenv_values
+from django.test import Client
+import re
 from research.retention import delete_job, replay_deletions
 work = Path(os.environ['G0_WORK'])
 executor = MigrationExecutor(connection)
@@ -177,12 +225,26 @@ assert ResearchJob.objects.count() == after
 control = control_state()
 assert not control.admission_open and not control.collection_open
 assert not Path(str(work / 'analysis-restored.sqlite3') + '.restore-pending').exists()
+core_root = Path(os.environ['G0_CORE_ROOT'])
+local_config = {**dotenv_values(core_root / '.env'), **dotenv_values(core_root / 'backend/.env')}
+credential = local_config.get('ONBORA_RESEARCH_API_TOKEN', '')
+match = re.fullmatch(r'onb_([0-9a-f]{24})[.]([A-Za-z0-9_-]{43})', credential)
+own_job = ResearchJob.objects.filter(creator__key_id=match[1]).first() if match else None
+authenticated_read = False
+if own_job:
+    api = Client(HTTP_HOST='localhost')
+    response = api.get('/api/v2/research-jobs/' + own_job.pk, HTTP_AUTHORIZATION='Bearer ' + credential)
+    assert response.status_code == 200, 'Local restored API did not accept the configured Core identity'
+    assert api.get('/api/v2/research-jobs/' + own_job.pk).status_code == 401
+    authenticated_read = True
 print(json.dumps({'migration_history_consistent': True, 'pending_migrations_before': pending,
     'application_backup_restore': 'passed', 'deletion_after_backup_not_resurrected': True,
     'deletion_replay_idempotent': True, 'restored_admission_and_collection_closed': True,
-    'restore_marker_cleared_after_checks': True, 'duration_seconds': report['duration_seconds']}))
+    'restore_marker_cleared_after_checks': True, 'authenticated_api_read_on_restored_copy': authenticated_read,
+    'duration_seconds': report['duration_seconds']}))
 ''', analysis, Path(sys.executable), 'config.settings',
-    {'ONBORA_DB_PATH': str(work / 'analysis-working.sqlite3'), 'ONBORA_DELETION_LEDGER_PATH': str(ledger_target)})
+    {'ONBORA_DB_PATH': str(work / 'analysis-working.sqlite3'), 'ONBORA_DELETION_LEDGER_PATH': str(ledger_target),
+     'G0_CORE_ROOT': str(root)})
 
 source_unchanged = {name: digest(path) == before[name] for name, path in sources.items()}
 assert all(source_unchanged.values())

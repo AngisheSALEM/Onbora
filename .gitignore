@@ -92,3 +92,5 @@ __pycache__/
 *.pyc
 .venv/
 env/
+# Private source-withdrawal ledger and process lock (never part of a DB backup rollback).
+backend/private/

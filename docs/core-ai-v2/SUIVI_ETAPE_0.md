@@ -85,3 +85,7 @@ L'utilisateur a ensuite demandé explicitement de poursuivre l'étape 0 puis de 
 Preuves supplémentaires : sept migrations nouvelles passent l'application, le retour aux migrations d'origine et une seconde application. Les comptages applicatifs sont préservés, les deux fichiers sources et le registre Analysis restent inchangés. [Rapport sur copies](recovery-p0.json). Le contrat Research V2 et le dépôt Analysis ne sont pas modifiés. Les services locaux testés sur les ports 8000/8001 ne répondent pas : l'intégration avec un serveur Analysis actif reste explicitement bloquée.
 
 Le [bilan de l'étape 1](ETAPE_1_RESULTATS.md) distingue la livraison des correctifs P0 et la validation d'une V2 exploitable. Aucune étape 2 ni bascule de production n'est effectuée dans ce lot.
+
+## 6. Complément après admission de l'étape 1
+
+La demande suivante de l'utilisateur autorise le traitement des réserves puis l'étape 2. Les [décisions G0](G0_DECISIONS_ET_RESERVES.md) remplacent le tableau de travaux restant pour le suivi courant : contrats figés, conservation technique et mapping arrêtés, identité locale Analysis contrôlée, lecture authentifiée de l'API restaurée vérifiée, corpus privé de 180 cas préparé. Double annotation indépendante et exploitation réelle restent ouvertes. L'étape 2 est livrée dans le périmètre local/additif, sans déclarer G0 globalement franchi ; [bilan](ETAPE_2_RESULTATS.md).

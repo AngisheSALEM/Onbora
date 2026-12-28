@@ -1,0 +1,66 @@
+{
+  "measured_at_utc": "2026-12-28T02:08:39.742009+00:00",
+  "scope": "local_isolated_copies_only",
+  "private_work_directory": "backend/tmp/g0-recovery-85bf4216259e4f6e98db70d219b81298",
+  "source_database_bytes_unchanged": {
+    "onbora": true,
+    "analysis": true
+  },
+  "source_deletion_ledger_unchanged": true,
+  "python_runtime": "3.14.6",
+  "network": "non_loopback_connections_blocked",
+  "onbora": {
+    "migration_history_consistent": true,
+    "pending_migrations_before": [
+      "0027_alter_crmaccountrecord_site_count_and_more",
+      "0028_alter_enterpriseinstalledoffer_active_licenses_count_and_more",
+      "0007_airun_commercialevent",
+      "0008_airun_correlation_id_and_more",
+      "0009_dossierhead_dossierdocument_dossierofferversion_and_more",
+      "0028_alter_b2bnewsfeeditem_category_and_more",
+      "0029_alter_churnradarassessment_churn_risk_score_and_more",
+      "0030_neutralize_unversioned_signal_defaults"
+    ],
+    "migrate_check_and_model_drift_check": "passed",
+    "rollback_and_second_forward": "passed",
+    "table_counts_preserved_after_restore_and_migrate": true,
+    "new_tables": [
+      "ai_core_airun",
+      "ai_core_commercialevent",
+      "ai_core_dossierdecision",
+      "ai_core_dossierdocument",
+      "ai_core_dossierhead",
+      "ai_core_dossierofferalias",
+      "ai_core_dossierofferversion",
+      "ai_core_dossierpassage",
+      "ai_core_dossierrecord",
+      "ai_core_dossiersnapshot"
+    ],
+    "dossier_backfill": {
+      "accounts": 1341,
+      "dry_run_no_writes": true,
+      "second_run_no_duplicates": true,
+      "records": 7052,
+      "snapshots": 1341,
+      "legacy_tables_unchanged": true,
+      "all_dossiers_readable_and_comparable": true,
+      "rejected_legacy_links": 0
+    }
+  },
+  "analysis": {
+    "migration_history_consistent": true,
+    "pending_migrations_before": [],
+    "application_backup_restore": "passed",
+    "deletion_after_backup_not_resurrected": true,
+    "deletion_replay_idempotent": true,
+    "restored_admission_and_collection_closed": true,
+    "restore_marker_cleared_after_checks": true,
+    "authenticated_api_read_on_restored_copy": true,
+    "duration_seconds": 14.436
+  },
+  "limitations": [
+    "No production restore, server or worker launched.",
+    "The deletion exercise modifies only isolated copies.",
+    "Application concurrency and cloud recovery are not established by this exercise."
+  ]
+}

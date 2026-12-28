@@ -264,6 +264,9 @@ AI_FALLBACK_MODELS = tuple(value.strip() for value in os.getenv(
     'AI_FALLBACK_MODELS', 'gemini-3.5-flash-lite').split(',') if value.strip())
 ONBORA_AI_PROVIDER = os.getenv('ONBORA_AI_PROVIDER', 'gemini')
 ONBORA_ANALYSIS_URL = os.getenv('ONBORA_ANALYSIS_URL', 'http://127.0.0.1:8001')
+ONBORA_CORE_INSTANCE_ID = os.getenv('ONBORA_CORE_INSTANCE_ID', 'onbora-local' if DEBUG else '')
+ONBORA_DOSSIER_WITHDRAWAL_LEDGER = os.getenv('ONBORA_DOSSIER_WITHDRAWAL_LEDGER', str(BASE_DIR / 'private/dossier-withdrawals.jsonl'))
+ONBORA_DOSSIER_REQUIRE_LEDGER = not DEBUG
 ONBORA_RESEARCH_API_TOKEN = os.getenv('ONBORA_RESEARCH_API_TOKEN', '')
 ONBORA_RESEARCH_COUNTRY_CODE = os.getenv('ONBORA_RESEARCH_COUNTRY_CODE', 'CD')
 

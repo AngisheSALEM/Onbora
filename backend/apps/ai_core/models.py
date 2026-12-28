@@ -275,3 +275,8 @@ class CommercialEvent(models.Model):
     enterprise = models.ForeignKey('sales.Enterprise', on_delete=models.SET_NULL, null=True)
     source_ref = models.CharField(max_length=160)
     occurred_at = models.DateTimeField(default=timezone.now)
+
+
+# Account-level persistence is distinct from legacy conversation snapshots.
+from .dossier.models import (DossierHead, DossierDocument, DossierPassage, DossierRecord,
+    DossierSnapshot, DossierOfferVersion, DossierOfferAlias, DossierDecision)  # noqa: E402, F401

@@ -1,6 +1,6 @@
 # Core AI V2 — contrats et matrice d'accès préparatoires
 
-Statut : draft de revue G0 ; aucune intégration runtime. Référence exécutable de forme : `backend/resources/contracts/core-ai-v2.draft.schema.json`, 15 définitions ; exemple : `examples/core-ai-v2-decision.draft.json`. Les services continuent d'utiliser leurs contrats existants.
+Statut initial conservé ci-dessous ; complément du 28 décembre : les 15 frontières de conception sont figées par `contracts.freeze.json`, le dossier runtime utilise `dossier.v2.1` et Research conserve son contrat. La matrice d'accès est retenue pour G2 et contrôlée avant/après lecture. Voir [les décisions G0](G0_DECISIONS_ET_RESERVES.md) et [l'architecture G2](ETAPE_2_ARCHITECTURE.md) pour les choix effectifs de conservation, de mapping et leurs limites. Le gel de conception ne branche pas les contrats des étapes futures au runtime.
 
 ## 1. Compatibilité et versions
 

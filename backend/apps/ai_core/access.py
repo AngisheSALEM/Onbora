@@ -8,7 +8,7 @@ from sales.services.data_policy import operational_enterprises
 
 def visible_enterprises(user):
     qs = operational_enterprises()
-    if not user or not user.is_authenticated:
+    if not user or not user.is_authenticated or not getattr(user, 'is_active', True):
         return qs.none()
     role = getattr(user, "role", "")
     if user.is_superuser or role == "ADMIN":
@@ -50,6 +50,17 @@ def document_filter_for(user):
     enterprise_ids = set(enterprises.values_list("pk", flat=True))
     report_ids = set(KamVisitReport.objects.filter(enterprise_id__in=enterprise_ids).values_list("pk", flat=True))
     briefing_ids = set(PreCallBriefing.objects.filter(enterprise_id__in=enterprise_ids).values_list("pk", flat=True))
+    from .models import DossierHead
+    withdrawn_accounts = set(DossierHead.objects.filter(enterprise_id__in=enterprise_ids,
+        privacy_generation__gt=0).values_list('enterprise_id', flat=True))
+    from .dossier.withdrawals import withdrawals
+    withdrawn_accounts |= {enterprise_id for enterprise_id, _ in withdrawals()} & enterprise_ids
+    # Old static/dynamic documents may still contain withdrawn text. Fail closed for
+    # that account until retrieval is rebuilt from the canonical dossier (stage 4).
+    if withdrawn_accounts:
+        report_ids = set(KamVisitReport.objects.filter(enterprise_id__in=enterprise_ids - withdrawn_accounts).values_list('pk', flat=True))
+        briefing_ids = set(PreCallBriefing.objects.filter(enterprise_id__in=enterprise_ids - withdrawn_accounts).values_list('pk', flat=True))
+        enterprise_ids -= withdrawn_accounts
 
     def allowed(doc):
         kind = doc.get("doc_type")

@@ -1,0 +1,14 @@
+{
+  "freeze_version": "g0.contracts.1",
+  "design_definitions": 15,
+  "files_sha256": {
+    "backend/resources/contracts/core-ai-v2.draft.schema.json": "8757f5ffcac4d970b85fa684c98621eb725e7bca717cb4d1a22a881781d657fb",
+    "backend/resources/contracts/dossier.v2.1.schema.json": "0ce5ecf14955f9d364c0c4cdcbded7a52f18987c9be546afeed111f81a6e1881",
+    "backend/resources/contracts/research-v2.schema.json": "fb2a74ac88e26da6bf554e7202a073ececf67245205f3109e10c7860d1b7b9a4"
+  },
+  "design_boundary": "Existing draft1 identifier retained; accepted as target design, not a runtime switch.",
+  "runtime_boundary": "dossier.v2.1 plus unchanged Research 2.0; other contracts integrated in later planned stages.",
+  "structural_checks": 12,
+  "independent_business_annotation": false,
+  "hash_normalization": "sorted canonical JSON, UTF-8, compact separators; independent of line endings"
+}

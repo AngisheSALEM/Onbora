@@ -527,3 +527,12 @@ Accord explicite : « Oui j'accepte, ajoute ces résultats à notre historique e
 - **Validation admise** : 22 tests ciblés et 1 394 tests backend réussis ; audits design/architecture réussis. Le contrôle local a trouvé 465 snapshots pour 465 couples compte/jour, sans donnée à supprimer.
 - **Restauration admise** : exercice sur copies locales isolées, graphes de migrations cohérents, comptages Onbora conservés, suppression Analysis rejouée sans résurrection, service restauré maintenu en pause. Fichiers sources inchangés ; aucune validation de production déduite de ce contrôle.
 - **Suite autorisée** : poursuivre l'étape 0 puis réaliser les corrections P0 de l'étape 1 et présenter les résultats à son issue. Les preuves métier et d'exploitation non encore établies restent explicitement suivies ; aucune double annotation indépendante ou mise en production n'est présumée.
+
+### Résultats de l'étape 1 — admission validée par l'utilisateur
+
+Accord explicite : « Oui j'accepte, ajoute ces résultats à notre historique, lève les réserves restantes de l'étape 0 puis passe à l'étape 2. Reviens vers moi quand tu as terminé avec les résultats. »
+
+- **Lot admis** : `2f1eb14`, poussé sur `dev` ; bilan `docs/core-ai-v2/ETAPE_1_RESULTATS.md`. Montants/probabilités non établis conservés à `null`, admission commune, santé et signaux inconnus par défaut, accès renforcés, traces d'exécution et journal humain minimal.
+- **Validation admise** : 1 421 tests backend et 18 tests Flutter réussis ; TypeScript, ESLint ciblé, build Web et audits design/architecture réussis. Sept migrations appliquées, inversées et réappliquées sur copies ; bases sources inchangées.
+- **Limites admises** : livraison locale, aucune mise en production ; réserves G0 sur contrats complets, corpus indépendant et exploitation. Les tests ne prouvent pas la précision commerciale ou la disponibilité d'Analysis.
+- **Suite autorisée** : traiter les réserves vérifiables de l'étape 0 et réaliser l'étape 2, puis présenter ses résultats. Les validations nécessitant une preuve indépendante ou un accès effectif restent explicites si elles ne peuvent être obtenues.
