@@ -156,7 +156,7 @@ export interface MeetingDebrief {
   recommended_packages?: {
     id?: string;
     title: string;
-    price_range: string;
+    pricing?: string;
     description: string;
     match_reason: string;
   }[];

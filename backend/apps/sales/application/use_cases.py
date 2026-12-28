@@ -43,6 +43,7 @@ from shared.application.use_case import BaseUseCase
 from sales.services.qualification_service import BANTQualificationService
 from sales.services.follow_up_service import FollowUpEmailService
 from twin.services.roi_calculator_service import ROICalculatorService
+from shared.domain.ai_qualification import without_unsourced_prices
 
 class ListPlaquesUseCase(BaseUseCase[Any, List[PlaqueDTO]]):
     def execute(self, request: Any = None) -> List[PlaqueDTO]:
@@ -903,7 +904,7 @@ class TransmitVisitReportUseCase(BaseUseCase[Tuple[int, Any], int]):
             "executive_summary": report.executive_summary,
             "bant": ai_out.get("bant", {}),
             "coi": ai_out.get("coi", {}),
-            "packages": ai_out.get("packages", []),
+            "packages": without_unsourced_prices(ai_out.get("packages")),
             "technical_handover_specs": ai_out.get("technical_handover_specs", {}),
             "email_j1": ai_out.get("email_j1", ""),
             "email_j4": ai_out.get("email_j4", ""),
@@ -936,7 +937,7 @@ class TransmitVisitReportUseCase(BaseUseCase[Tuple[int, Any], int]):
         ]
         proposed_state = [
             "Garantie de continuité d'activité 99.9% avec Fibre Dédiée Orange & Secours 4G.",
-            f"Gain net de productivité estimé : +{monthly_coi - 320:,.0f} $/mois dès le premier mois."
+            "Prix à confirmer : le gain net sera chiffré après validation du devis."
         ]
         roadmap = [
             "Étape 1 : Cession technique (Technical Handover Pack) et test d'adduction",

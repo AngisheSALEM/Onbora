@@ -406,14 +406,14 @@ class _VisitReportDetailViewState extends State<VisitReportDetailView> {
           children: const [
             Icon(Icons.inventory_2_outlined, color: Color(0xFF4F6CE8), size: 20),
             SizedBox(width: 8),
-            Text('Packages Tierés (Marge Garantie)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+            Text('Packages recommandés', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
           ],
         ),
         const SizedBox(height: 12),
         ...packages.map((pkg) {
           final isRecommended = pkg['tier'] == 'PERFORMANCE';
-          final price = (pkg['monthly_price_usd'] as num?)?.toDouble() ?? 0.0;
-          final margin = (pkg['gross_margin_percent'] as num?)?.toDouble() ?? 40.0;
+          final price = (pkg['monthly_price_usd'] as num?)?.toDouble();
+          final margin = (pkg['gross_margin_percent'] as num?)?.toDouble();
 
           return Container(
             margin: const EdgeInsets.only(bottom: 10),
@@ -449,7 +449,7 @@ class _VisitReportDetailViewState extends State<VisitReportDetailView> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        '${price.toStringAsFixed(0)} \$/mois',
+                        price != null ? '${price.toStringAsFixed(0)} \$/mois' : 'Prix à confirmer',
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
                       ),
                     ),
@@ -458,18 +458,20 @@ class _VisitReportDetailViewState extends State<VisitReportDetailView> {
                 const SizedBox(height: 6),
                 Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: Colors.green.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(6),
+                    if (margin != null) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.green.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          'Marge MSP : ${margin.toStringAsFixed(0)}%',
+                          style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 11),
+                        ),
                       ),
-                      child: Text(
-                        'Marge MSP : ${margin.toStringAsFixed(0)}%',
-                        style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 11),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
+                      const SizedBox(width: 8),
+                    ],
                     if (isRecommended)
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),

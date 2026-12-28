@@ -10,6 +10,7 @@ from shared.domain.ai_qualification import (
     BANTScore,
     COIEstimation,
     TieredPackage,
+    without_unsourced_prices,
 )
 
 logger = logging.getLogger(__name__)
@@ -262,11 +263,6 @@ class MockAIQualificationAdapter(IAIQualificationProvider):
                 TieredPackage(
                     tier='ESSENTIAL',
                     name='Pack Connectivité Sécurisée Pro',
-                    monthly_price_usd=180.0,
-                    estimated_msp_cost_usd=90.0,
-                    gross_margin_percent=50.0,
-                    monthly_net_gain_usd=max(0.0, round(coi.total_monthly_coi_usd - 180.0, 2)),
-                    roi_percent=round((max(0.0, coi.total_monthly_coi_usd - 180.0) / 180.0) * 100, 1),
                     key_features=['Fibre Pro 50 Mbps', 'Router Wi-Fi Pro', 'GTR 4h'],
                     pitch=f"Garantit la stabilité de vos flux pour {ent_name}.",
                     objection_killer="GTR 4h contractuelle et secours 4G."
@@ -274,11 +270,6 @@ class MockAIQualificationAdapter(IAIQualificationProvider):
                 TieredPackage(
                     tier='PERFORMANCE',
                     name='Pack Performance & Outils Collaboratifs',
-                    monthly_price_usd=320.0,
-                    estimated_msp_cost_usd=160.0,
-                    gross_margin_percent=50.0,
-                    monthly_net_gain_usd=max(0.0, round(coi.total_monthly_coi_usd - 320.0, 2)),
-                    roi_percent=round((max(0.0, coi.total_monthly_coi_usd - 320.0) / 320.0) * 100, 1),
                     key_features=['Fibre Dédiée 100 Mbps', 'Microsoft 365 Business', 'Secours 4G automatique'],
                     pitch=f"Connectivité renforcée et suite collaborative pour les équipes de {ent_name}.",
                     objection_killer="Zéro coupure avec bascule instantanée."
@@ -286,11 +277,6 @@ class MockAIQualificationAdapter(IAIQualificationProvider):
                 TieredPackage(
                     tier='SOVEREIGN',
                     name='Pack Souveraineté & Cyberdéfense',
-                    monthly_price_usd=550.0,
-                    estimated_msp_cost_usd=275.0,
-                    gross_margin_percent=50.0,
-                    monthly_net_gain_usd=max(0.0, round(coi.total_monthly_coi_usd - 550.0, 2)),
-                    roi_percent=round((max(0.0, coi.total_monthly_coi_usd - 550.0) / 550.0) * 100, 1),
                     key_features=['Fibre 200 Mbps', 'Firewall managé 24/7', 'Sauvegarde Cloud souveraine'],
                     pitch=f"Protection intégrale de vos données et conformité pour {ent_name}.",
                     objection_killer="Supervision SOC proactive 24/7."
@@ -411,8 +397,9 @@ INSTRUCTIONS CRITIQUES :
    - BUDGET :
      * "budget_discussed" (bool) : true si abordé, false sinon.
      * "budget_range" (str) : enveloppe mentionnée ou "Non abordé".
-4. Si des besoins télécoms/numériques réels sont confirmés, structure 1 à 3 offres pertinentes ("packages") basées sur le catalogue ci-dessus avec des prix mensuels réalistes en USD, calcul de gain net et ROI face aux pertes COI estimées. Si aucun besoin n'est confirmé, "packages" doit être [].
-5. "actions_todo" doit lister les prochaines actions concrètes et réalistes convenues ou à mener.
+4. Si des besoins télécoms/numériques réels sont confirmés, structure 1 à 3 offres pertinentes ("packages") basées sur le catalogue ci-dessus. Si aucun besoin n'est confirmé, "packages" doit être [].
+5. PRIX : le catalogue ne fournit aucun prix exploitable. Ne donne jamais de prix, coût, marge, gain net ou ROI d'une offre, dans aucun champ ni dans les emails ; écris "prix à confirmer" si le sujet doit être mentionné. Seuls les montants cités dans la transcription peuvent être repris, comme propos du client.
+6. "actions_todo" doit lister les prochaines actions concrètes et réalistes convenues ou à mener.
 
 Génère un JSON strict :
 {{
@@ -440,10 +427,6 @@ Génère un JSON strict :
     {{
       "tier": "ESSENTIAL",
       "name": "Nom de l'offre Orange Business",
-      "monthly_price_usd": 150.0,
-      "gross_margin_percent": 40.0,
-      "monthly_net_gain_usd": 0.0,
-      "roi_percent": 0.0,
       "key_features": ["Caractéristiques clés"],
       "pitch": "Argument de valeur",
       "objection_killer": "Réponse aux réticences"
@@ -499,21 +482,9 @@ Génère un JSON strict :
                 if isinstance(raw_pkgs, list):
                     for p in raw_pkgs:
                         if isinstance(p, dict) and p.get('name'):
-                            price = float(p.get('monthly_price_usd', 0.0) or 0.0)
-                            gain = float(p.get('monthly_net_gain_usd', 0.0) or 0.0)
-                            if gain == 0.0 and coi.total_monthly_coi_usd > price:
-                                gain = round(coi.total_monthly_coi_usd - price, 2)
-                            roi = float(p.get('roi_percent', 0.0) or 0.0)
-                            if roi == 0.0 and price > 0:
-                                roi = round((gain / price) * 100, 1)
                             packages.append(TieredPackage(
                                 tier=str(p.get('tier', 'RECOMMENDED')),
                                 name=str(p.get('name', 'Offre Orange Business')),
-                                monthly_price_usd=price,
-                                estimated_msp_cost_usd=float(p.get('estimated_msp_cost_usd', price * 0.6) or 0.0),
-                                gross_margin_percent=float(p.get('gross_margin_percent', 40.0) or 40.0),
-                                monthly_net_gain_usd=gain,
-                                roi_percent=roi,
                                 key_features=p.get('key_features', []) if isinstance(p.get('key_features'), list) else [],
                                 pitch=str(p.get('pitch', f"Solution calibrée pour {ent_name}.")),
                                 objection_killer=str(p.get('objection_killer', "Garantie de continuité de service Orange Business."))
@@ -524,15 +495,9 @@ Génère un JSON strict :
                 if not packages and detected_needs and rag_matches:
                     for idx, m in enumerate(rag_matches[:2]):
                         p_name = m.get("name") or "Offre Orange Business"
-                        p_price = 180.0 if idx == 0 else 320.0
                         packages.append(TieredPackage(
                             tier="ESSENTIAL" if idx == 0 else "PERFORMANCE",
                             name=p_name,
-                            monthly_price_usd=p_price,
-                            estimated_msp_cost_usd=p_price * 0.6,
-                            gross_margin_percent=40.0,
-                            monthly_net_gain_usd=max(0.0, round(coi.total_monthly_coi_usd - p_price, 2)),
-                            roi_percent=round((max(0.0, coi.total_monthly_coi_usd - p_price) / p_price) * 100, 1) if p_price > 0 else 0.0,
                             key_features=[m.get("description") or ""],
                             pitch=f"Solution catalogue Orange Business recommandée pour {ent_name}.",
                             objection_killer="SLA garanti et assistance technique 24/7."
@@ -595,7 +560,7 @@ class CoreAIHttpAdapter(IAIQualificationProvider):
                 data = resp.json()
                 bant = BANTScore(**data['bant'])
                 coi = COIEstimation(**data['coi'])
-                packages = [TieredPackage(**p) for p in data.get('packages', [])]
+                packages = [TieredPackage(**p) for p in without_unsourced_prices(data.get('packages'))]
                 return AIQualificationResult(
                     enterprise_name=data.get('enterprise_name', enterprise_data.get('name', '')),
                     sector=data.get('sector', enterprise_data.get('sector', '')),

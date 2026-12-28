@@ -3,6 +3,7 @@ from decimal import Decimal
 from rest_framework import serializers
 from django.db import models
 from accounts.models import User
+from shared.domain.ai_qualification import without_unsourced_prices
 from .models import (
     Plaque, Enterprise, VisitPreparation, VisitReport, LiveVisitSession,
     ScraperCredential, SalesNotification, VisitFormSubmission, SegmentationConfig,
@@ -566,7 +567,7 @@ class VisitReportSerializer(serializers.ModelSerializer):
 
     def get_tiered_packages(self, obj):
         if isinstance(obj.original_ai_output, dict):
-            return obj.original_ai_output.get('packages', [])
+            return without_unsourced_prices(obj.original_ai_output.get('packages'))
         return []
 
     def get_email_j1(self, obj):

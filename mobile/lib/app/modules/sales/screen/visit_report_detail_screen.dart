@@ -727,16 +727,15 @@ class _VisitReportDetailScreenState extends State<VisitReportDetailScreen> {
                               ),
                             ),
                           ),
-                          if (price != null) ...[
-                            Text(
-                              '\$$price/mois',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF4F6CE8),
-                              ),
+                          const SizedBox(width: 8),
+                          Text(
+                            price != null ? '\$$price/mois' : 'Prix à confirmer',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF4F6CE8),
                             ),
-                          ],
+                          ),
                         ],
                       ),
                       if (desc.toString().isNotEmpty) ...[

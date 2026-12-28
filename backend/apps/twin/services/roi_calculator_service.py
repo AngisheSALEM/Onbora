@@ -50,8 +50,11 @@ class ROICalculatorService:
         """
         Calcule le ROI et la rentabilité d'une offre pour le client et le MSP.
         """
-        monthly_net_gain = round(monthly_coi_usd - package.monthly_price_usd, 2)
-        roi_percent = round((monthly_net_gain / package.monthly_price_usd) * 100, 1) if package.monthly_price_usd > 0 else 0
+        price = package.monthly_price_usd
+        margin = package.gross_margin_percent
+        # Sans prix confirmé, ni gain net ni ROI ne sont calculables.
+        monthly_net_gain = round(monthly_coi_usd - price, 2) if price is not None else None
+        roi_percent = None if price is None else (round((monthly_net_gain / price) * 100, 1) if price > 0 else 0)
         
         return {
             'tier': package.tier,
@@ -64,5 +67,5 @@ class ROICalculatorService:
             'key_features': package.key_features,
             'pitch': package.pitch,
             'objection_killer': package.objection_killer,
-            'is_margin_compliant': package.gross_margin_percent >= 35.0, # Garde-fou de marge MSP
+            'is_margin_compliant': margin >= 35.0 if margin is not None else None, # Garde-fou de marge MSP
         }

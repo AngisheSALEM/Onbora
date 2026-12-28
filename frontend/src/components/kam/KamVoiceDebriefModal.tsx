@@ -686,7 +686,7 @@ export default function KamVoiceDebriefModal({
                       <div key={pkg.id || idx} className="p-3.5 bg-white dark:bg-zinc-900 rounded-xl border border-black/5 dark:border-white/5 space-y-1.5">
                         <div className="flex items-center justify-between">
                           <span className="font-extrabold text-xs text-zinc-900 dark:text-white">{pkg.title}</span>
-                          <span className="text-xs font-mono font-bold text-[#4F6CE8]">{pkg.price_range}</span>
+                          <span className="text-xs font-mono font-bold text-[#4F6CE8]">{pkg.pricing || "Prix à confirmer"}</span>
                         </div>
                         <p className="text-[11px] text-zinc-500 leading-snug">{pkg.description}</p>
                         <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">

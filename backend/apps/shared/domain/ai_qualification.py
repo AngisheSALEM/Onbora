@@ -69,14 +69,37 @@ class TieredPackage:
     """
     tier: str                      # 'ESSENTIAL', 'PERFORMANCE', 'SOVEREIGN'
     name: str                      # ex: "Pack Fibre Pro Essentiel"
-    monthly_price_usd: float       # Prix facturé au client
-    estimated_msp_cost_usd: float  # Coût direct opérateur / licence pour le MSP
-    gross_margin_percent: float    # Marge brute MSP (ex: 42.5%)
-    monthly_net_gain_usd: float    # COI mensuel - Prix de l'offre
-    roi_percent: float             # (Gain Net / Prix) * 100
+    # None = prix à confirmer. L'IA ne renseigne jamais ces montants : le catalogue n'a pas de prix.
+    monthly_price_usd: Optional[float] = None       # Prix facturé au client
+    estimated_msp_cost_usd: Optional[float] = None  # Coût direct opérateur / licence pour le MSP
+    gross_margin_percent: Optional[float] = None    # Marge brute MSP (ex: 42.5%)
+    monthly_net_gain_usd: Optional[float] = None    # COI mensuel - Prix de l'offre
+    roi_percent: Optional[float] = None             # (Gain Net / Prix) * 100
     key_features: List[str] = field(default_factory=list)
     pitch: str = ""
     objection_killer: str = ""
+
+
+UNSOURCED_PRICE_FIELDS = (
+    'monthly_price_usd',
+    'estimated_msp_cost_usd',
+    'gross_margin_percent',
+    'monthly_net_gain_usd',
+    'roi_percent',
+)
+
+
+def without_unsourced_prices(packages: Any) -> List[Dict[str, Any]]:
+    """
+    Remplace par None le prix, et les montants qui en découlent, des offres produites par l'IA.
+    Sert aussi à la lecture des anciens rapports, enregistrés avec des prix inventés.
+    """
+    if not isinstance(packages, list):
+        return []
+    return [
+        {**pkg, **dict.fromkeys(UNSOURCED_PRICE_FIELDS)}
+        for pkg in packages if isinstance(pkg, dict)
+    ]
 
 
 @dataclass

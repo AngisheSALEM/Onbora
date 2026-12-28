@@ -10,6 +10,7 @@ from rest_framework.parsers import MultiPartParser, FormParser
 from accounts.models import User
 
 logger = logging.getLogger(__name__)
+from shared.domain.ai_qualification import without_unsourced_prices
 from shared.pagination import StandardResultsSetPagination
 from .models import (
     Plaque, Enterprise, VisitPreparation, VisitReport, LiveVisitSession,
@@ -1082,7 +1083,7 @@ class VisitReportCreateView(APIView):
                 "follow_up_email_draft": r.follow_up_email_draft,
                 "bant_score": ai_out.get('bant'),
                 "coi_metrics": ai_out.get('coi'),
-                "tiered_packages": ai_out.get('packages', []),
+                "tiered_packages": without_unsourced_prices(ai_out.get('packages')),
                 "original_ai_output": ai_out,
                 "processing_time_seconds": ai_out.get('processing_time_seconds'),
                 "ai_feedback_rating": r.ai_feedback_rating,
