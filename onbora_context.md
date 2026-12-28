@@ -1,6 +1,6 @@
 # Contexte Général du Projet Onbora
 
-Dernière mise à jour : 27 décembre 2026
+Dernière mise à jour : 28 décembre 2026
 
 ---
 
@@ -502,3 +502,19 @@ Validation explicite de l'utilisateur : « Oui j'accepte, ajoute le plan à notr
 - **Principes** : monolithe Django modulaire in-process, réutilisation des modèles existants, accès contrôlés, preuves attribuables, inconnues conservées, versions/idempotence/transactions et migration réversible. Les paramètres et mesures historiques du workflow ne sont pas présentés comme des mesures actuelles ou des seuils déjà validés.
 - **Priorité active** : étape 0, inventaire et préparation des contrats. Démarrage autorisé ; G0 n'est pas encore franchi. Les changements fonctionnels, migrations de données et bascules des étapes suivantes ne sont pas réalisés par cette validation.
 - **Suivi** : les résultats vérifiables de l'étape 0 sont consignés dans ses livrables ; toute admission ultérieure de résultats majeurs dans cet historique suit la règle 3 de `agent.md`.
+
+### Constats initiaux de l'étape 0 — admission validée par l'utilisateur
+
+Accord explicite : « Oui j'accepte, ajoute ces constats à notre historique, corrige le problème de duplication des snapshots radar et continue l'étape 0. »
+
+- **Livrables admis** : inventaire `docs/core-ai-v2/ETAPE_0_INVENTAIRE.md`, mesures locales `baseline-inventaire.json`, matrice `CONTRATS_ET_ACCES.md`, 15 contrats préparatoires et 24 cas de contrat FR/EN en attente de double revue. Lot initial poussé sur `dev` : `36072ed`.
+- **Périmètre établi** : Onbora `9023e99` et dépôt Analysis `C:/Users/Salem/Documents/projet/onbora analysis api`, révision `8bf89d2`. Le fichier Analysis privé référencé localement contient 16 938 entreprises ; sa base par défaut contient 159 entreprises. Ces fichiers ne sont pas interchangeables et leur lecture ne prouve pas la configuration du serveur actif.
+- **Mesures locales** : 131 jobs Onbora, dont 123 terminés : 11 appliqués, 112 sans faits acceptés ; huit autres jobs échoués avec `queue_expired`. Sur 121 profils de recherche, 26 contiennent des faits acceptés par le filtre existant. Six offres actives sans marqueur d'exclusion nécessitent un contrôle de provenance avant tout agrégat ; leur présence n'établit pas des ventes vérifiées.
+- **Validation initiale** : 98 tests ciblés réussis ; suite complète de 1 391 tests avec un échec d'idempotence du seed, passant de 80 à 160 snapshots radar. Audits design (364 fichiers) et architecture (430 fichiers) réussis ; schéma préparatoire et dix assertions de contrat validés. Aucun score de précision commerciale n'en est déduit.
+- **Suite autorisée** : corriger la duplication des snapshots et poursuivre les preuves techniques de l'étape 0. G0 reste ouvert : validation du périmètre MSP et des contrats, propriétaires, corpus annoté, restauration sur copie et confirmations d'exploitation encore nécessaires. Ces constats décrivent l'état initial, pas l'état après correction.
+
+### Arbitrages de l'étape 0 — choix explicites de l'utilisateur
+
+- **Hébergement métier retenu** : un seul MSP par instance, avec un code commun et un déploiement standardisé par MSP. Ce choix remplace le choix provisoire de plusieurs MSP dans la même instance, après demande d'avis et confirmation : « Oui, un seul MSP par instance ».
+- **Portée** : une instance regroupe tous les utilisateurs et entreprises clientes de son MSP. Les données, fichiers, clés CRM, caches et workers restent propres à l'instance. Le contexte MSP est résolu côté serveur et ne se confond ni avec l'entreprise cliente ni avec le répertoire Dynamics. Aucun routage multi-MSP dans un même runtime n'est engagé.
+- **Responsable de validation désigné** : l'assistant pour les choix techniques, les critères métier et l'exploitation, à la demande « toi ». Les décisions sont étayées par les contrôles réellement exécutés ; cette délégation ne transforme pas une revue unique en double annotation indépendante ni un contrôle local en validation de production.

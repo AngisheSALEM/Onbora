@@ -2,6 +2,8 @@
 
 Statut : plan validé explicitement par l'utilisateur le 27 décembre 2026 ; étape 0 en cours, G0 non franchi. Étapes 1–10 à faire.
 
+Cadrage précisé le 28 décembre 2026 : un seul MSP par instance, code commun et déploiement standardisé par MSP. L'assistant est désigné par l'utilisateur pour les validations techniques, métier et d'exploitation sur les preuves disponibles. Suivi courant : `docs/core-ai-v2/SUIVI_ETAPE_0.md`.
+
 Référence fonctionnelle : `C:/Users/Salem/Downloads/ONBORA_CORE_AI_V2_WORKFLOW (7).md`, version 1.0 datée du 27 décembre 2026. Les références A01–A16, W01–W10 et les sections mentionnées ci-dessous renvoient à ce document.
 
 Ce plan transforme la spécification en lots exécutables. Le document joint constitue une entrée de conception, pas une autorisation de déploiement, de changement d'infrastructure ou d'action sur les systèmes externes. Ses chiffres d'audit sont historiques et devront être remesurés. Les références normatives ne valent pas certification et ne sont pas vérifiées dans ce travail de planification.

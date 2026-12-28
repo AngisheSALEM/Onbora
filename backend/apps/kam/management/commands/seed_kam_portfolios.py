@@ -32,7 +32,8 @@ class Command(BaseCommand):
         if not kams.exists():
             raise CommandError('Aucun KAM actif trouvé. Créez un KAM ou lancez seed_demo_users avant ce seed.')
 
-        now = timezone.now()
+        # Date lookups use the active timezone, including historical DST offsets.
+        now = timezone.localtime()
         today = now.date()
         count = 0
         for kam in kams:

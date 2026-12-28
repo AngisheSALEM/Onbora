@@ -2,6 +2,8 @@
 
 Statut : en cours ; livrables techniques initiaux disponibles ; G0 non franchi. Plan de référence : [plan validé](../../PLAN_IMPLEMENTATION_CORE_AI_V2.md). Le 27 décembre 2026, l'utilisateur a autorisé l'inscription du plan dans le contexte et le démarrage de cette étape.
 
+Les mesures et résultats initiaux ci-dessous sont conservés comme référence historique. Pour les corrections et arbitrages du 28 décembre, voir [le suivi courant](SUIVI_ETAPE_0.md), notamment le correctif radar, les 1 394 tests réussis, l'exercice de restauration local et le choix d'un seul MSP par instance.
+
 ## 1. Périmètre et méthode
 
 Lecture du code, des contrats et des migrations ; mesures SQLite par URI `mode=ro`, `PRAGMA query_only=ON` et transaction de lecture ; tests Django sur base dédiée avec fournisseur de test. Aucun job de recherche externe, changement fonctionnel, migration applicative ou déploiement lancé.
@@ -41,7 +43,7 @@ Le fichier `.env` Onbora indique une sélection SQLite par défaut et une URL An
 
 Les deux fichiers principaux passent `quick_check` et ne présentent aucune violation détectée par `foreign_key_check`. Les migrations des applications déjà présentes dans leur historique n'ont pas de fichier local non appliqué détecté. Ce contrôle ne couvre pas une application entièrement absente de l'historique ; la préparation des migrations devra aussi utiliser le graphe Django sur une copie isolée.
 
-L'audit initial annonçait zéro offre active sans marqueur d'exclusion. La nouvelle lecture en trouve six : conserver cet écart et contrôler leur origine avant tout agrégat. Aucune vente réelle n'est déduite de ces lignes.
+L'audit initial annonçait zéro offre active sans marqueur d'exclusion. La nouvelle lecture en trouve six : conserver cet écart et contrôler leur origine avant tout agrégat. La vérification complémentaire du 28 décembre établit que les six portent `provider=CONCURRENT` ; elles ne sont donc pas des ventes Orange enregistrées. Ce champ fournisseur ne prouve pas davantage la vérification de ces contrats. Aucune vente réelle n'est déduite de ces lignes.
 
 Reproduction, depuis la racine Onbora, avec un nouveau nom de fichier de sortie :
 
@@ -158,10 +160,10 @@ Objectif proposé : 180 requêtes/décisions indépendantes, 12 strates de 15, r
 |---|---|---|
 | ADR-01 : architecture | Conserver monolithe Django et acquisition Analysis ; pas de nouveau microservice | Principe du plan validé ; détails à revoir |
 | ADR-02 : dossier | Projection de compte commune, réutilisation des tables par adaptateurs | Proposition technique |
-| ADR-03 : isolation | `scope_id` applicatif explicite ; correspondance instance/MSP/Workspace et rôles | Bloqué sur choix du périmètre métier |
+| ADR-03 : isolation | Un seul MSP par instance ; `scope_id` = contexte stable de l'installation résolu côté serveur | Choix explicite utilisateur confirmé le 28 décembre ; câblage futur à contrôler |
 | ADR-04 : retrieval | Baseline lexicale mesurée ; BM25/dense/hybride uniquement après benchmark | Plan validé ; fournisseur/index à choisir sur résultats |
 | ADR-05 : exécution | Jobs persistants et orchestrateur statique ; budgets/deadlines par demande | Détails et budget à valider |
-| ADR-06 : migration | Additif, backfill relançable, lecture comparée et rollback | Procédure à éprouver sur copie |
+| ADR-06 : migration | Additif, backfill relançable, lecture comparée et rollback | Exercice local sur copies réussi le 28 décembre ; ne valide pas la production |
 | ADR-07 : données | Conservation, fournisseurs autorisés, accès au brut et consentement | Validation métier/exploitation nécessaire |
 
 Les cibles 95 %, délais p95, poids, TTL et seuils du workflow restent des objectifs initiaux proposés. Aucun résultat de précision, coût, latence ou certification n'est déclaré à partir de cet inventaire.
@@ -171,14 +173,14 @@ Les cibles 95 %, délais p95, poids, TTL et seuils du workflow restent des objec
 | ID | Critère / action | État |
 |---|---|---|
 | G0-01 | Révisions, code et dépôt Analysis retrouvés ; pas de modification Analysis | Réalisé |
-| G0-02 | Modèles, routes, consommateurs, jobs, contrats et migrations inventoriés | Réalisé dans le périmètre décrit ; graphe sur copie à compléter |
-| G0-03 | Mesures locales reproductibles, populations séparées et confidentialité | Réalisé ; origine des six offres à contrôler |
+| G0-02 | Modèles, routes, consommateurs, jobs, contrats et migrations inventoriés | Réalisé ; historique et graphe vérifiés sur copies isolées le 28 décembre |
+| G0-03 | Mesures locales reproductibles, populations séparées et confidentialité | Réalisé ; six offres attribuées à `CONCURRENT`, provenance contractuelle non établie |
 | G0-04 | Contrats communs préparés et validation syntaxique | Réalisé comme draft ; revue des invariants et validation métier requises |
-| G0-05 | Matrice d'accès, conservation et correspondance MSP/Workspace approuvées | À valider ; bloque le gel définitif des contrats |
-| G0-06 | Propriétaires technique, métier/KAM, annotation et exploitation nommés | À désigner ; aucun nom supposé |
+| G0-05 | Matrice d'accès, conservation et correspondance MSP/Workspace approuvées | Mono-MSP par instance confirmé ; conservation et correspondance effective Analysis à finaliser |
+| G0-06 | Propriétaires technique, métier/KAM, annotation et exploitation nommés | Assistant désigné pour technique/métier/exploitation ; double revue indépendante du corpus non réalisée |
 | G0-07 | Jeu 150–300 cas doublement annotés et splits indépendants | Non réalisé ; 24 cas de contrat préparatoires disponibles |
-| G0-08 | Sauvegarde/restauration définies avant migration | Procédure identifiée ; confirmation stockage cible et exercice sur copie restants |
+| G0-08 | Sauvegarde/restauration définies avant migration | Exercice local réussi, suppression rejouée sans résurrection ; stockage cible et reprise de production non établis |
 | G0-09 | Infrastructure/lanceur effectifs, coûts et politique fournisseur confirmés | À confirmer ; aucun inventaire cloud exécuté |
-| G0-B01 | Échec d'idempotence du seed radar, isoler la cause et corriger | Ouvert ; 1 échec sur la suite complète |
+| G0-B01 | Échec d'idempotence du seed radar, isoler la cause et corriger | Corrigé ; trois tests de calendrier ajoutés ; suite complète de 1 394 tests réussie |
 
 **Décision de sortie : G0 non franchi.** Ne pas lancer l'étape 1 en la présentant comme autorisée par un G0 terminé. Le prochain travail consiste à résoudre les validations et preuves manquantes ci-dessus, puis à faire admettre les résultats majeurs dans le contexte selon `agent.md`.

@@ -1,0 +1,20 @@
+{
+  "measured_at_utc": "2026-12-28T00:16:55.468506+00:00",
+  "scope": "local_read_only_aggregates",
+  "snapshot_timezone": "Europe/Paris",
+  "snapshots": 465,
+  "account_days": 465,
+  "duplicate_account_days": 0,
+  "unmarked_installed_offers": [
+    {
+      "provider": "CONCURRENT",
+      "status": "ACTIVE",
+      "count": 6
+    }
+  ],
+  "limitations": [
+    "No row deleted or modified.",
+    "Provider field is a recorded declaration, not proof of a verified contract.",
+    "Snapshot uniqueness under concurrent writes is not guaranteed by this calendar fix."
+  ]
+}

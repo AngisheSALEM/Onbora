@@ -1,7 +1,10 @@
+from datetime import datetime, timedelta, timezone as datetime_timezone
 from io import StringIO
+from unittest.mock import patch
 
 from django.core.management import call_command
 from django.test import TestCase
+from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from accounts.models import User
@@ -64,6 +67,50 @@ class KamPortfolioSeedTests(APITestCase):
         radar = self.client.get(f'/api/kam/accounts/{enterprise.pk}/radar/')
         self.assertEqual(radar.status_code, 200)
         self.assertEqual(radar.data['enterprise_id'], enterprise.pk)
+
+
+class RadarSnapshotCalendarTests(TestCase):
+    def test_seed_preserves_snapshot_ids_and_dates_across_timezone_boundaries(self):
+        cases = (
+            ('Europe/Paris', '2026-12-27T23:30:00+00:00'),
+            ('America/New_York', '2026-12-28T01:30:00+00:00'),
+            ('Europe/Paris', '2026-10-25T23:30:00+00:00'),
+            ('Europe/Paris', '2026-04-01T22:30:00+00:00'),
+        )
+        for index, (zone, instant) in enumerate(cases):
+            with self.subTest(zone=zone, instant=instant), timezone.override(zone):
+                kam = User.objects.create_user(username=f'calendar_kam_{index}', role=User.KAM)
+                now = datetime.fromisoformat(instant)
+                with patch('django.utils.timezone.now', return_value=now):
+                    call_command('seed_kam_portfolios', kam=kam.username, stdout=StringIO())
+                    snapshots = ChurnRadarSnapshot.objects.filter(enterprise__assigned_kam=kam)
+                    before = list(snapshots.order_by('pk').values_list('pk', 'calculated_at'))
+                    self.assertEqual(len(before), 80)
+                    expected_days = {timezone.localdate(now) - timedelta(days=days) for days in (0, 7, 30, 60, 90)}
+                    self.assertEqual({timezone.localdate(at) for _, at in before}, expected_days)
+                    call_command('seed_kam_portfolios', kam=kam.username, stdout=StringIO())
+                    self.assertEqual(list(snapshots.order_by('pk').values_list('pk', 'calculated_at')), before)
+
+    def test_refresh_reuses_the_snapshot_on_the_same_local_day(self):
+        enterprise = Enterprise.objects.create(name='Compte suivi près de minuit')
+        with timezone.override('Europe/Paris'):
+            for minute in (30, 45):
+                now = datetime(2026, 12, 27, 23, minute, tzinfo=datetime_timezone.utc)
+                with patch('django.utils.timezone.now', return_value=now):
+                    ChurnRadarService.refresh_account_assessment(enterprise, use_ai=False)
+            self.assertEqual(enterprise.churn_snapshots.count(), 1)
+
+    def test_refresh_creates_a_snapshot_when_local_day_changes(self):
+        enterprise = Enterprise.objects.create(name='Compte passant au lendemain local')
+        with timezone.override('Europe/Paris'):
+            for hour in (22, 23):
+                now = datetime(2026, 12, 27, hour, 30, tzinfo=datetime_timezone.utc)
+                with patch('django.utils.timezone.now', return_value=now):
+                    ChurnRadarService.refresh_account_assessment(enterprise, use_ai=False)
+            snapshots = list(enterprise.churn_snapshots.all())
+            self.assertEqual(len(snapshots), 2)
+            self.assertEqual({timezone.localdate(item.calculated_at).isoformat() for item in snapshots},
+                             {'2026-12-27', '2026-12-28'})
 
 
 class ChurnReportScoringTests(TestCase):

@@ -8,7 +8,9 @@ Le contrat serveur-à-serveur courant est `backend/resources/contracts/research-
 
 Les contrats conversationnels actuels portent `1.0` ; la proposition de décision porte `decision.v2.draft1`. La révision du schéma, celle du dossier, du catalogue, du prompt, du modèle et de la politique sont des dimensions distinctes.
 
-L'enveloppe préparatoire utilise `scope_id`, `enterprise_id` et des IDs opaques. `scope_id` est un concept cible à résoudre en application, pas un champ déjà disponible sur toutes les tables. Il ne doit pas être librement choisi par un client ou le LLM. Ne pas confondre périmètre MSP, entreprise cliente et répertoire Dynamics. Les modèles catalogue n'appartiennent pas à une entreprise cliente ; les schémas reflètent cette exception.
+L'enveloppe préparatoire utilise `scope_id`, `enterprise_id` et des IDs opaques. L'utilisateur a retenu **un seul MSP par instance**, après réexamen du choix provisoire multi-MSP. `scope_id` désigne donc le contexte stable de cette installation, résolu côté serveur depuis sa configuration ; ce n'est ni un sélecteur de MSP fourni par le client, ni le répertoire Dynamics. Il n'est pas encore disponible sur toutes les tables. Les modèles catalogue n'appartiennent pas à une entreprise cliente ; les schémas reflètent cette exception.
+
+Un même code est déployé séparément pour chaque MSP. Base, fichiers, credentials, index, files de jobs et espaces de cache doivent être séparés par instance ; un stockage ou cache mutualisé exige un espace distinct non modifiable par le client. Aucun worker d'une instance ne consomme les tâches d'une autre. Les sauvegardes et restaurations restent liées à l'instance et à son registre de suppression. Le déploiement multi-MSP dans un même runtime est hors du cadrage retenu.
 
 ## 2. Contrats et invariants au-delà de JSON Schema
 
@@ -59,7 +61,7 @@ Un backfill conserve original, version du mapping et justification. Si la preuve
 | Commercial terrain | Affectation commerciale/portefeuille | Même contrôle sur son périmètre, sans privilège KAM implicite |
 | KAM_MANAGER | Comptes `KAM_OFFICE` | Limiter à l'instance/MSP autorisé ; revue des dossiers de son entité |
 | SUPERVISOR | Comptes `BACK_OFFICE` | Limiter à son entité et son périmètre ; aucun accès global indirect via analytics |
-| ADMIN / superuser | Tous comptes de l'instance ; réindexation administrative | Privilège explicite et audité ; pas de visibilité inter-MSP implicite si multi-MSP retenu |
+| ADMIN / superuser | Tous comptes de l'instance ; réindexation administrative | Privilège explicite et audité au sein de l'instance ; aucun accès automatique à une autre instance MSP |
 | Worker Core | Travaille sur jobs persistants et propriétaires | Revalider périmètre/autorisation lors d'application et restitution ; aucun compte choisi par le modèle |
 | Identité Analysis | `Workspace`, `ClientIdentity`, permissions et propriété du job | Correspondance explicite avec le scope Core ; jetons serveur hors prompts et clients UI |
 
@@ -71,4 +73,4 @@ Les ACL doivent s'appliquer avant collecte/retrieval et après réassemblage. La
 
 À faire valider : propriétaire de données, finalité par type, consentement/autorisation de transcription, accès au brut audio/document, durées, purge des index et caches, sort des références après suppression, partage fournisseur et régions autorisées, agrégation minimale et droits d'opposition. Les traces doivent conserver les références nécessaires avec masquage, sans recopier tout le contexte brut.
 
-Geler les contrats après revue conjointe technique/KAM/exploitation. L'acceptation du plan ne vaut pas approbation automatique des choix nouveaux de `scope_id`, des durées, des fournisseurs, des poids ou de ces mappings. Consigner les versions acceptées et les preuves de validation avant de brancher les schémas au runtime.
+L'assistant est désigné par l'utilisateur pour préparer et valider les choix techniques, métier et d'exploitation sur les preuves disponibles. Le périmètre mono-MSP par instance est validé explicitement ; les durées de conservation, fournisseurs, poids et mappings ne sont pas approuvés par cette seule décision. Une revue unique ne constitue pas deux annotations indépendantes. Consigner les versions acceptées et les preuves de validation avant de brancher les schémas au runtime.

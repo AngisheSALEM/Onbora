@@ -1,5 +1,14 @@
 # Plan de Tests Unitaires — Onbora
 
+### Core AI V2 — calendrier radar et poursuite de G0 (28 décembre 2026)
+
+- `kam.test_seed_portfolios.RadarSnapshotCalendarTests` : idempotence des IDs et dates du seed en Europe/Paris et America/New_York, à cheval sur le jour UTC/local et les deux changements d'heure ; réutilisation d'un snapshot le même jour local ; création au lendemain local.
+- Ces trois tests reproduisent le défaut avant correction (six échecs avec sous-cas), puis passent après alignement du calendrier local du seed et de la recherche journalière du service radar. Le test existant d'idempotence est conservé.
+- Suites radar/seed/lecture : 22 tests réussis. Suite complète hors ligne : 1 394 tests réussis en 31,045 s. L'échec initial reste documenté ci-dessous comme état historique.
+- `scripts/verify_core_ai_v2_recovery.py` : sauvegarde/restauration sur copies isolées uniquement, vérification du graphe de migrations et de l'absence de dérive de modèles Onbora ; restauration applicative Analysis avec suppression postérieure à la sauvegarde rejouée et contrôle du maintien en pause. Rapport : `docs/core-ai-v2/recovery-local.json`.
+- Contrôle local des données radar : 465 snapshots pour 465 couples compte/jour Europe/Paris ; aucun doublon journalier à supprimer. L'unicité transactionnelle en cas d'écritures concurrentes reste hors du correctif calendrier.
+- Le périmètre retenu est un seul MSP par instance ; contrats et matrice d'accès documentent cette résolution côté serveur. Le corpus doublement annoté et la validation de l'exploitation cible restent ouverts.
+
 ### Core AI V2 — état initial de l'étape 0 (27 décembre 2026)
 
 - Plan validé : `PLAN_IMPLEMENTATION_CORE_AI_V2.md` ; résultats détaillés et limites : `docs/core-ai-v2/ETAPE_0_INVENTAIRE.md`.

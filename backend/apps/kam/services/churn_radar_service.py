@@ -321,7 +321,8 @@ class ChurnRadarService:
         assessment.save()
 
         # Enregistrement de l'instantané journalier (une fois par jour max par entreprise)
-        today = timezone.now().date()
+        snapshot_at = timezone.now()
+        today = timezone.localdate(snapshot_at)
         existing_snapshot = ChurnRadarSnapshot.objects.filter(
             enterprise=enterprise,
             calculated_at__date=today
@@ -333,7 +334,7 @@ class ChurnRadarService:
                 health_score=assessment.health_score,
                 churn_risk_score=assessment.churn_risk_score,
                 risk_level=assessment.risk_level,
-                calculated_at=timezone.now()
+                calculated_at=snapshot_at
             )
 
         return assessment
