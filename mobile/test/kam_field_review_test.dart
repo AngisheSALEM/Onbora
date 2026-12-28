@@ -44,4 +44,20 @@ void main() {
     expect(find.textContaining('Aucun besoin ne sera confirmé'),findsOneWidget);
     expect(tester.takeException(),isNull);
   });
+
+  testWidgets('incident root and severity require explicit review', (tester) async {
+    final review=draft()..['changes']=[]..['suggested_events']=[{
+      'event_type':'incident_opened','quote':'Incident INC-1 critique confirmé.','start':0,'end':34,'speaker':'unknown',
+    }];
+    var selected=reviewSelection(review);
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: StatefulBuilder(builder: (context,setState) =>
+      FieldReviewEditor(review: review,selection: selected,onChanged: (value) => setState(() => selected=value),onReload: () {}))))));
+    await tester.tap(find.text('Consigner : Incident ouvert')); await tester.pumpAndSettle();
+    expect(find.text('Identifiant racine cité dans l’extrait'),findsOneWidget);
+    await tester.enterText(find.byType(TextFormField),'INC-1'); await tester.pump();
+    final event=KamRepository.records(selected['reviewed_events']).single;
+    expect(event['root_incident_id'],'INC-1');
+    expect(event['speaker'],'unknown'); expect(event['severity'],isNull);
+    expect(tester.takeException(),isNull);
+  });
 }

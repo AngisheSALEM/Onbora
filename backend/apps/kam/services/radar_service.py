@@ -21,6 +21,11 @@ class SignalRuleEvaluator:
     """
 
     @classmethod
+    def evaluate_canonical(cls, enterprise_id, user):
+        from apps.ai_core.services.canonical_radar import radar_for
+        return radar_for(user, enterprise_id)
+
+    @classmethod
     def evaluate_account_signals(cls, enterprise_id: int) -> Dict[str, Any]:
         enterprise = Enterprise.objects.filter(id=enterprise_id).first()
         if not enterprise:
@@ -100,9 +105,9 @@ class SignalRuleEvaluator:
             most_recent = max(last_dates)
             days_since_contact = (now - most_recent).days
         else:
-            days_since_contact = 999  # Jamais contacté
+            days_since_contact = None
 
-        if days_since_contact > 60:
+        if days_since_contact is not None and days_since_contact > 60:
             signals.append({
                 "rule_code": "RULE_INACTIVITY_DECAY",
                 "severity": "WARNING",

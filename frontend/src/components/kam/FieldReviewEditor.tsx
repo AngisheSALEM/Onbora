@@ -8,7 +8,10 @@ export interface FieldChange {
   statement: string; taxonomy: string; status: string; unit: string; quote: string;
   start: number; end: number; speaker: string; start_ms: number | null; end_ms: number | null; expected_revision: number;
 }
-export interface FieldEvent { event_type: string; quote: string; start: number; end: number; speaker: string; compensates: string | null }
+export interface FieldEvent {
+  event_type: string; quote: string; start: number; end: number; speaker: string; compensates: string | null;
+  root_incident_id?: string | null; severity?: 'normal' | 'critical' | null;
+}
 export interface FieldReview {
   id: string; base_version: number; current_version: number; revision: number; is_current: boolean;
   changes: FieldChange[]; source: string; state: string; suggested_events: FieldEvent[];
@@ -20,7 +23,7 @@ export interface ReviewSelection {
 }
 const fieldLabels: Record<string, string> = { budget_confirmed: 'Budget', decision_maker_verified: 'Décideur',
   timeline_confirmed: 'Échéance', sales_accepted: 'Acceptation commerciale', opportunity_opened: 'Ouverture d’opportunité', contract_signed: 'Signature', commercial_outcome: 'Issue déclarée', contract_signature_date: 'Date de signature' };
-const eventLabels: Record<string, string> = { proposal: 'Proposition', refusal: 'Refus client', no_response: 'Absence de réponse', renewal: 'Renouvellement', termination: 'Résiliation' };
+const eventLabels: Record<string, string> = { proposal: 'Proposition', refusal: 'Refus client', no_response: 'Absence de réponse', renewal: 'Renouvellement', termination: 'Résiliation', incident_opened: 'Incident ouvert', incident_resolved: 'Incident résolu' };
 const statusLabels: Record<string,string> = { declared: 'Déclaré', supported: 'Étayé', confirmed: 'Confirmé',
   unknown: 'Non renseigné', hypothesis: 'Hypothèse', rejected: 'Contredit', legacy_reviewed: 'À revoir' };
 const input = 'w-full min-h-11 rounded-2xl bg-transparent px-3 py-2 text-[14px] leading-[23px] outline-none focus-visible:outline-2 focus-visible:outline-[#4F6CE8]';
@@ -72,7 +75,16 @@ export default function FieldReviewEditor({ review, selection, onReview, onChang
       const selected = selection.reviewed_events.find(item => item.start === event.start && item.event_type === event.event_type);
       return <div key={index} className="space-y-2"><label className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={!!selected} onChange={e => onChange({ ...selection, reviewed_events: e.target.checked ? [...selection.reviewed_events, event] : selection.reviewed_events.filter(item => item !== selected) })} />Consigner : {eventLabels[event.event_type]}</label>
         {selected && <><p className="text-[13px]">{event.quote}</p><select aria-label="Attribution de l’événement" className={input} value={selected.speaker} onChange={e => onChange({ ...selection, reviewed_events: selection.reviewed_events.map(item => item === selected ? { ...item, speaker: e.target.value } : item) })}>
-          <option value="unknown">Locuteur non confirmé</option><option value="customer">Client</option><option value="seller">Vendeur / suivi de relance</option></select></>}
+          <option value="unknown">Locuteur non confirmé</option><option value="customer">Client</option><option value="seller">Vendeur / suivi de relance</option></select>
+          {selected.event_type.startsWith('incident_') && <>
+            <label className="block text-[13px]">Identifiant racine cité dans l’extrait<input required maxLength={128} className={input} value={selected.root_incident_id ?? ''}
+              onChange={e => onChange({ ...selection, reviewed_events: selection.reviewed_events.map(item => item === selected ? { ...item, root_incident_id: e.target.value || null } : item) })} /></label>
+            <label className="block text-[13px]">Criticité déclarée<select className={input} value={selected.severity ?? ''}
+              onChange={e => onChange({ ...selection, reviewed_events: selection.reviewed_events.map(item => item === selected ? { ...item, severity: (e.target.value || null) as FieldEvent['severity'] } : item) })}>
+              <option value="">Non établie</option><option value="normal">Normale</option><option value="critical">Critique, explicitement citée</option>
+            </select></label>
+          </>}
+        </>}
       </div>;
     })}
     <details><summary className="min-h-11 cursor-pointer text-[13px]">Relire la source complète</summary><p className="whitespace-pre-wrap text-[14px] leading-[23px]">{review.source}</p></details>

@@ -22,6 +22,11 @@ class ChurnRadarEngine(BaseAIEngine):
     Detecte les risques d'attrition et formule des plans de retention et d'upsell.
     """
 
+    def analyze_account(self, enterprise_id, user):
+        from ..services.canonical_radar import radar_for
+        self.last_inference_status = {'status': 'not_requested', 'policy_version': 'radar.g8.v1'}
+        return radar_for(user, enterprise_id)
+
     def analyze(self, input_data: ChurnRadarInput) -> ChurnRadarOutput:
         self.last_inference_status = {'status': 'not_requested', 'policy_version': 'risk.p0.v1'}
         return self._build_fallback(input_data)

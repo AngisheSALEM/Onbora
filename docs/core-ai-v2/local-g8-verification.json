@@ -1,0 +1,37 @@
+{
+  "scope": "local_sqlite_only",
+  "migration": "0016_accountwatch_watchnotification_radarprojection",
+  "private_backup_verified": true,
+  "historical_table_counts_preserved": true,
+  "schema_drift": false,
+  "pending_migrations": 0,
+  "new_tables_empty": true,
+  "strict_acquisition_enabled": true,
+  "activation_webhook_token_configured": false,
+  "external_network_calls": 0,
+  "worker_started": false,
+  "production_deployed": false,
+  "authenticated_read_surfaces": [
+    {
+      "surface": "portfolio",
+      "status_code": 200
+    },
+    {
+      "surface": "watch",
+      "status_code": 200
+    },
+    {
+      "surface": "sector",
+      "status_code": 200
+    },
+    {
+      "surface": "radar",
+      "status_code": 200
+    },
+    {
+      "surface": "comparison",
+      "status_code": 200
+    }
+  ],
+  "read_surfaces_created_no_g8_rows": true
+}

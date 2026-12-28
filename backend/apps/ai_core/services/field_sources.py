@@ -1,5 +1,6 @@
 """Literal source adapters shared by field, conversation and post-call flows."""
 import re
+from uuid import UUID
 from pydantic import ValidationError as ContractError
 from rest_framework.exceptions import ValidationError, PermissionDenied
 from ..contracts.field_review import QuotedChange, ReviewedEvent
@@ -38,10 +39,13 @@ def candidates(text, prefix='terrain'):
 def event_candidates(text):
     found=[]
     patterns={'proposal':r'(proposition|devis)', 'refusal':r'(refus|declin)',
-              'no_response':r'(aucune reponse|sans reponse)', 'renewal':r'renouv', 'termination':r'resili'}
+              'no_response':r'(aucune reponse|sans reponse)', 'renewal':r'renouv', 'termination':r'resili',
+              'incident_opened':r'(incident|panne|coupure)', 'incident_resolved':r'(incident|panne|coupure).*(resolu|retabli|resolved)'}
     for match in re.finditer(r'[^\n.!?]+[.!?]?',text):
         quote=match.group().strip(); start=match.start()+len(match.group())-len(match.group().lstrip())
         for kind,pattern in patterns.items():
+            if kind=='incident_opened' and re.search(patterns['incident_resolved'],plain(quote)):
+                continue
             if re.search(pattern,plain(quote)):
                 found.append({'event_type':kind,'quote':quote,'start':start,'end':start+len(quote),
                     'speaker':'unknown','compensates':None})
@@ -79,7 +83,8 @@ def events(values,document,decision,source_system):
     except (ContractError,TypeError): raise ValidationError('Événement ou source invalide.') from None
     words={'refusal':r'(refus|declin|reject)', 'no_response':r'(sans reponse|aucune reponse|no response)',
            'renewal':r'(renouv|renew)', 'termination':r'(resili|terminat|cancel)', 'proposal':r'(propos|devis|quote)',
-           'won':r'(sign|gagn|won)', 'lost':r'(perdu|lost|refus)', 'activation':r'(activ)'}
+           'won':r'(sign|gagn|won)', 'lost':r'(perdu|lost|refus)', 'activation':r'(activ)',
+           'incident_opened':r'(incident|panne|coupure)', 'incident_resolved':r'(resolu|retabli|resolved)'}
     for row in rows:
         exact_quote(row,document.content)
         kind=row['event_type']; text=plain(row['quote'])
@@ -87,6 +92,26 @@ def events(values,document,decision,source_system):
             raise ValidationError('Événement non étayé par ce passage.')
         if kind in ('refusal','renewal','termination','won','lost') and row['speaker']!='customer':
             raise ValidationError('Une déclaration client est requise pour cet événement.')
+        if kind.startswith('incident_'):
+            if (not row['root_incident_id'] or row['root_incident_id'] not in row['quote']
+                    or row['speaker']!='customer' or NEGATION.search(text)
+                    or (row['severity']=='critical' and not re.search(r'(critique|critical)',text))):
+                raise ValidationError('Incident racine, état et criticité doivent être confirmés dans l’extrait client.')
+        elif row['root_incident_id'] or row['severity']:
+            raise ValidationError('Référence d’incident inattendue.')
+        if row['service_id']:
+            from catalog.models import ServiceCatalog
+            if not ServiceCatalog.objects.filter(pk=row['service_id']).exists():
+                raise ValidationError('Offre du catalogue introuvable.')
+        if row['proposal_id']:
+            try:
+                UUID(row['proposal_id'])
+            except ValueError:
+                raise ValidationError('Identifiant de proposition invalide.') from None
+            from ..models import CommercialEvent
+            if not CommercialEvent.objects.filter(pk=row['proposal_id'], enterprise_id=document.enterprise_id,
+                    event_type='proposal', commercialevent__isnull=True).exists():
+                raise ValidationError('Proposition source introuvable dans ce compte.')
         if kind in ('won','lost') and (not decision or decision['stage']!=kind.upper()):
             raise ValidationError('La qualification documentée ne confirme pas cette issue.')
         if kind=='activation' and source_system!='activation':

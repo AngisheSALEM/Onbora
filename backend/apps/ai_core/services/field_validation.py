@@ -81,7 +81,7 @@ def _publish(review,user,rows,event_rows,exchange):
             except ValueError: raise ValidationError('Événement compensé invalide.') from None
             if not compensates: raise ValidationError('Événement compensé introuvable dans ce compte.')
         logged.append(_event(review,user,row['event_type'],'event:'+str(index),
-            {key:row[key] for key in ('start','end','speaker')},compensates))
+            {key:row[key] for key in ('start','end','speaker','root_incident_id','severity','service_id','proposal_id')},compensates))
     for outcome in ('won','lost'):
         if (qualification and qualification['stage']==outcome.upper() and not any(r['event_type']==outcome for r in checked)
                 and any(r['kind']=='observation' and r['field']=='commercial_outcome' and r['value']==outcome

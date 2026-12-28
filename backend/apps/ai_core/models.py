@@ -392,6 +392,48 @@ class FieldExchange(models.Model):
     completed_at = models.DateTimeField(null=True)
 
 
+class RadarProjection(models.Model):
+    enterprise = models.ForeignKey('sales.Enterprise', on_delete=models.CASCADE)
+    fingerprint = models.CharField(max_length=64)
+    dossier_version = models.PositiveIntegerField(default=0)
+    policy_version = models.CharField(max_length=40, default='radar.g8.v1')
+    # Only references and numeric results; source text is read again on every request.
+    data = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['enterprise', 'fingerprint'], name='unique_radar_projection')]
+
+
+class AccountWatch(models.Model):
+    enterprise = models.OneToOneField('sales.Enterprise', on_delete=models.CASCADE)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    job = models.OneToOneField(CompanyResearchJob, null=True, on_delete=models.SET_NULL)
+    last_attempt = models.DateTimeField(null=True)
+    last_success = models.DateTimeField(null=True)
+    next_due = models.DateTimeField(default=timezone.now, db_index=True)
+    delay_reason = models.CharField(max_length=60, blank=True)
+    failures = models.PositiveIntegerField(default=0)
+    state = models.CharField(max_length=20, default='due', db_index=True)
+    budget_attempts = models.PositiveIntegerField(default=3)
+    budget_started_at = models.DateTimeField(default=timezone.now)
+    attempts_in_budget = models.PositiveIntegerField(default=0)
+    accepted_facts = models.PositiveIntegerField(default=0)
+    request_units = models.PositiveIntegerField(default=0)
+    # Monetary cost stays unknown until a provider supplies an attributable bill.
+
+
+class WatchNotification(models.Model):
+    job = models.OneToOneField(CompanyResearchJob, on_delete=models.CASCADE)
+    recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    enterprise = models.ForeignKey('sales.Enterprise', on_delete=models.CASCADE)
+    state = models.CharField(max_length=20, default='pending', db_index=True)
+    available_at = models.DateTimeField(default=timezone.now)
+    delivered_at = models.DateTimeField(null=True)
+    dossier_version = models.PositiveIntegerField()
+    accepted_facts = models.PositiveIntegerField(default=0)
+
+
 # Account-level persistence is distinct from legacy conversation snapshots.
 from .dossier.models import (DossierHead, DossierDocument, DossierPassage, DossierRecord,
     DossierSnapshot, DossierOfferVersion, DossierOfferAlias, DossierDecision)  # noqa: E402, F401

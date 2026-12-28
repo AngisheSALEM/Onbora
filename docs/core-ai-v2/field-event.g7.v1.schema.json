@@ -11,7 +11,9 @@
         "activation",
         "renewal",
         "termination",
-        "correction"
+        "correction",
+        "incident_opened",
+        "incident_resolved"
       ],
       "title": "Event Type",
       "type": "string"
@@ -53,6 +55,62 @@
       ],
       "default": null,
       "title": "Compensates"
+    },
+    "root_incident_id": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Root Incident Id"
+    },
+    "severity": {
+      "anyOf": [
+        {
+          "enum": [
+            "normal",
+            "critical"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Severity"
+    },
+    "service_id": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Service Id"
+    },
+    "proposal_id": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Proposal Id"
     }
   },
   "required": [

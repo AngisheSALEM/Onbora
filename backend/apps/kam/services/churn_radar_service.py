@@ -35,6 +35,11 @@ class ChurnRadarService:
     """
 
     @classmethod
+    def evaluate_canonical(cls, enterprise_id, user, persist=False):
+        from apps.ai_core.services.canonical_radar import radar_for
+        return radar_for(user, enterprise_id, persist=persist)
+
+    @classmethod
     def calculate_deterministic_health_score(cls, enterprise: Enterprise) -> Dict[str, Any]:
         """
         Calcule le score de santé (0-100) et le score de risque de churn (100 - health_score)

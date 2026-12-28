@@ -77,10 +77,9 @@ class Epic5RadarAndMemoryTestCase(APITestCase):
         self.assertTrue(len(mono_champ_signals) > 0)
         self.assertEqual(mono_champ_signals[0]["severity"], "CRITICAL")
 
-        # Inactivity signal should also be present because no interaction occurred
+        # Missing tracking is unknown, not proven inactivity.
         inactivity_signals = [s for s in signals_data["signals"] if s["rule_code"] == "RULE_INACTIVITY_DECAY"]
-        self.assertTrue(len(inactivity_signals) > 0)
-        self.assertEqual(inactivity_signals[0]["severity"], "WARNING")
+        self.assertEqual(inactivity_signals, [])
 
     def test_signal_rule_evaluator_healthy_account(self):
         """An account with distant contract, balanced relationships, and recent visits is HEALTHY."""

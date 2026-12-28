@@ -165,30 +165,36 @@ def publish_dossier(enterprise_id, principal, *, expected_version):
         return snapshot
 
 
-def _read_snapshot(snapshot):
+def _read_snapshot(snapshot, *, record_map=None, evidence_map=None, offer_map=None, withdrawn=None, review_map=None):
     if snapshot.redacted:
         raise DossierUnavailable()
     require(digest(snapshot.data) == snapshot.content_hash, 'snapshot_hash_mismatch')
     require(snapshot.data.get('scope_id') == settings.ONBORA_CORE_INSTANCE_ID, 'snapshot_scope_mismatch')
     SnapshotPayload.model_validate(snapshot.data)
     require(snapshot.data['identity']['enterprise_id'] == snapshot.enterprise_id, 'cross_account_identity')
-    records = {str(r.pk): r for r in DossierRecord.objects.filter(pk__in=[r['id'] for r in snapshot.data['records']])}
+    ids = [r['id'] for r in snapshot.data['records']]
+    records = ({str(r.pk): r for r in DossierRecord.objects.filter(pk__in=ids)} if record_map is None
+               else {rid: record_map[rid] for rid in ids if rid in record_map})
     if len(records) != len(snapshot.data['records']):
         raise DossierUnavailable()
-    evidence_map = _evidence_map(records.values())
+    evidence_map = _evidence_map(records.values()) if evidence_map is None else evidence_map
+    required_evidence = {eid for r in records.values() for eid in r.data.get('evidence_ids', [])}
+    evidence_map = {eid: p for eid, p in evidence_map.items() if eid in required_evidence}
     from .withdrawals import withdrawals
-    withdrawn = withdrawals()
+    withdrawn = withdrawals() if withdrawn is None else withdrawn
     if any((snapshot.enterprise_id, p.document.source_key) in withdrawn for p in evidence_map.values()):
         raise DossierUnavailable()
     review_ids={r.legacy_ref.split(':')[1] for r in records.values()
                 if r.legacy_ref.startswith('review:') and r.data.get('evidence_ids')}
     if review_ids:
         from ..models import FieldReview
-        reviews=list(FieldReview.objects.filter(pk__in=review_ids,enterprise_id=snapshot.enterprise_id).select_related('document'))
+        reviews=(list(FieldReview.objects.filter(pk__in=review_ids,enterprise_id=snapshot.enterprise_id).select_related('document'))
+                 if review_map is None else [review_map[rid] for rid in review_ids
+                     if rid in review_map and review_map[rid].enterprise_id == snapshot.enterprise_id])
         if len(reviews)!=len(review_ids) or any(r.document.erased or r.document.expires_at<=timezone.now()
                 or (snapshot.enterprise_id,r.document.source_key) in withdrawn for r in reviews):
             raise DossierUnavailable()
-    offer_map = _offer_map(records.values())
+    offer_map = _offer_map(records.values()) if offer_map is None else offer_map
     for entry in snapshot.data['records']:
         record = records[entry['id']]
         require(record.enterprise_id == snapshot.enterprise_id and record.data == entry['data'], 'snapshot_record_mismatch')

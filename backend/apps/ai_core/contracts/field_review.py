@@ -36,14 +36,18 @@ class QuotedChange(BaseModel):
 
 
 EVENT_TYPES=('interaction','need_confirmed','proposal','refusal','no_response','won','lost','activation',
-             'renewal','termination','correction')
+             'renewal','termination','correction','incident_opened','incident_resolved')
 
 
 class ReviewedEvent(BaseModel):
     model_config=ConfigDict(extra='forbid',strict=True)
-    event_type: Literal['proposal','refusal','no_response','won','lost','activation','renewal','termination','correction']
+    event_type: Literal['proposal','refusal','no_response','won','lost','activation','renewal','termination','correction','incident_opened','incident_resolved']
     quote: str = Field(min_length=1,max_length=5000)
     start: int = Field(ge=0)
     end: int = Field(gt=0)
     speaker: Literal['customer','seller','unknown','interpretation']
     compensates: str | None = None
+    root_incident_id: str | None = Field(default=None, min_length=1, max_length=128)
+    severity: Literal['normal','critical'] | None = None
+    service_id: int | None = Field(default=None, gt=0)
+    proposal_id: str | None = Field(default=None, max_length=64)

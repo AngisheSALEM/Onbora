@@ -34,6 +34,8 @@ def process_next_research(client=None):
     ResearchIngestionAttempt.objects.filter(job=job, status='started').update(status='abandoned',
         error_code='lease_expired', finished_at=timezone.now())
     attempt = ResearchIngestionAttempt.objects.create(job=job, sequence=job.attempt_count, phase=job.ingestion_phase)
+    from ..models import AccountWatch
+    AccountWatch.objects.filter(job=job, state='running').update(last_attempt=timezone.now())
     try:
         if timezone.now() - job.created_at > timedelta(minutes=5):
             raise ResearchError("research_deadline_exceeded")
@@ -90,6 +92,8 @@ def process_next_research(client=None):
             application_diagnostics={'outcome': 'technical_failure', 'reason_codes': ['research_processing_failed']})
     finally:
         current = CompanyResearchJob.objects.get(pk=job.pk)
+        from ..services.account_watch import settle
+        settle(current)
         ResearchIngestionAttempt.objects.filter(pk=attempt.pk).update(
             status=('lease_lost' if current.attempt_count != job.attempt_count else
                 current.state if current.state in ('completed', 'failed', 'cancelled') else 'scheduled'),

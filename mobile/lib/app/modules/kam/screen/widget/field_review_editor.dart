@@ -17,6 +17,11 @@ class FieldReviewEditor extends StatelessWidget {
     for (final row in KamRepository.records(selection['proposed'])) row['key'] == key ? {...row, ...patch} : row,
   ]});
 
+  void updateEvent(KamRecord selected, KamRecord patch) => onChanged({...selection, 'reviewed_events': [
+    for (final e in KamRepository.records(selection['reviewed_events']))
+      e['start'] == selected['start'] && e['event_type'] == selected['event_type'] ? {...e, ...patch} : e,
+  ]});
+
   Widget choice(String label, String value, Map<String, String> items, ValueChanged<String> change) =>
     InputDecorator(decoration: InputDecoration(labelText: label,border: InputBorder.none),child:
       DropdownButtonHideUnderline(child: DropdownButton<String>(isExpanded: true,
@@ -29,7 +34,7 @@ class FieldReviewEditor extends StatelessWidget {
     final rows = KamRepository.records(selection['proposed']);
     final events = KamRepository.records(selection['reviewed_events']);
     const names = {'proposal': 'Proposition', 'refusal': 'Refus client', 'no_response': 'Absence de réponse',
-      'renewal': 'Renouvellement', 'termination': 'Résiliation'};
+      'renewal': 'Renouvellement', 'termination': 'Résiliation', 'incident_opened': 'Incident ouvert', 'incident_resolved': 'Incident résolu'};
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('Modifications du dossier', style: TextStyle(fontSize: 21, height: 1.618, fontWeight: FontWeight.w600)),
       Text('Version relue : ${review['base_version']}. Attribuez les extraits avant confirmation.'),
@@ -77,6 +82,13 @@ class FieldReviewEditor extends StatelessWidget {
             events.where((e) => !(e['start'] == event['start'] && e['event_type'] == event['event_type'])).toList()})),
         for (final selected in events.where((e) => e['start'] == event['start'] && e['event_type'] == event['event_type'])) ...[
           Text(event['quote']),
+          if (selected['event_type'].toString().startsWith('incident_')) ...[
+            TextFormField(key: ValueKey('${event['start']}-${event['event_type']}-root'),initialValue: selected['root_incident_id'],
+              maxLength: 128, decoration: const InputDecoration(labelText: 'Identifiant racine cité dans l’extrait',border: InputBorder.none),
+              onChanged: (value) => updateEvent(selected,{'root_incident_id':value.isEmpty ? null : value})),
+            choice('Criticité déclarée',selected['severity']?.toString() ?? '', const {'':'Non établie','normal':'Normale','critical':'Critique, explicitement citée'},
+              (value) => updateEvent(selected,{'severity':value.isEmpty ? null : value})),
+          ],
           choice('Attribution de l’événement', selected['speaker'], const {'unknown': 'Locuteur non confirmé', 'customer': 'Client', 'seller': 'Vendeur / suivi'},
             (value) => onChanged({...selection, 'reviewed_events': [for (final e in events) identical(e, selected) ? {...e, 'speaker': value} :
               (e['start'] == selected['start'] && e['event_type'] == selected['event_type']) ? {...e, 'speaker': value} : e]})),

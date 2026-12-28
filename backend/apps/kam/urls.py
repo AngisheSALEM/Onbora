@@ -1,4 +1,6 @@
 from django.urls import path
+from .intelligence_views import (IntelligenceSectorView, IntelligenceComparisonView, IntelligenceRadarView,
+    IntelligencePortfolioView, IntelligenceWatchView, IntelligenceWatchRetryView)
 from .account_activity_views import AccountActivityView, AccountActionDetailView
 from .meeting_report_views import MeetingReportView, MeetingReportDocumentView
 from .sector_analytics_views import SectorAnalyticsView
@@ -50,6 +52,12 @@ from .services.news_feed_views import (
 
 
 urlpatterns = [
+    path('intelligence/sector/', IntelligenceSectorView.as_view()),
+    path('intelligence/comparison/', IntelligenceComparisonView.as_view()),
+    path('intelligence/radar/<int:enterprise_id>/', IntelligenceRadarView.as_view()),
+    path('intelligence/portfolio/', IntelligencePortfolioView.as_view()),
+    path('intelligence/watch/', IntelligenceWatchView.as_view()),
+    path('intelligence/watch/<int:enterprise_id>/retry/', IntelligenceWatchRetryView.as_view()),
     path('sector-analytics/', SectorAnalyticsView.as_view(), name='kam-sector-analytics'),
     path('inbound/', KamInboundCampaignView.as_view()),
     path('inbound/leads/<uuid:diagnostic_id>/', KamInboundQualificationView.as_view()),

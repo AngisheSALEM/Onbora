@@ -118,6 +118,8 @@ def apply_completed_research(claimed, data, acquisition=None):
         job.error_code = ""
         job.ingestion_phase = 'done'
         job.save()
+        from ..services.account_watch import settle
+        settle(job)
 
 
 def _publish_news(enterprise, result, facts, *, include_projects=False):

@@ -580,3 +580,12 @@ Accord explicite : « Oui j'accepte, ajoute ces résultats à notre historique e
 - **Preuves admises** : 1 516 tests backend et 21 tests mobiles réussis, build et typage Web validés ; sur copie, 1 341 comptes/décisions et comparaison des cinq objectifs sur 20 comptes. Migrations 0012–0013 appliquées à la SQLite locale après sauvegarde, transport strict maintenu.
 - **Réserves admises** : validation indépendante et production non établies ; 20 erreurs et deux avertissements historiques du lint Copilot inchangés. Les notes éditées restent des brouillons tant qu'elles ne sont pas publiées dans le dossier.
 - **Suite autorisée** : étape 7, boucle terrain, diff validable, journal canonique et échanges CRM autorisés/idempotents ; retour avec résultats avant l'étape 8.
+
+### Résultats de l'étape 7 — admission validée par l'utilisateur
+
+Accord explicite : « Oui j’accepte, ajoute ces résultats à notre historique et passe à l’étape 8. Reviens vers moi quand tu as terminé avec les résultats. »
+
+- **Lot admis** : `deba770` sur `dev`, diff terrain attribué, validation atomique liée à la version du dossier, événements canoniques, échanges CRM explicitement autorisés et idempotents, réception passive authentifiée des activations et retrait des preuves dérivées.
+- **Preuves admises** : 1 552 tests backend et 24 tests Flutter réussis ; typage, build Web et audits validés. Sur copie, deux tentatives de livraison ont produit une seule note distante ; migrations 0014–0015 inversées et réappliquées. Sources inchangées pendant les exercices ; migrations appliquées ensuite à la SQLite locale après sauvegardes séparées.
+- **Limites admises** : aucun échange externe réel, worker démarré ou déploiement de production ; token d’activation non configuré et réception fermée. Corpus indépendant et exploitation réelle restent à valider. Restauration Analysis réussie en 64,053 s avec budget explicite de 180 s.
+- **Suite autorisée** : étape 8, convergence veille/radar/comparatif/analytics et présentation des résultats ; aucune bascule en production de l’étape 9 autorisée par cette demande.
