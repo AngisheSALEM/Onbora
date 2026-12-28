@@ -543,71 +543,30 @@ class SubmitCoreAIFeedbackUseCase(BaseUseCase[Tuple[int, int, str, Any], CoreAIF
 # --- Legacy Use Cases Conservés et Adaptés ---
 
 class SearchEnterprisesUseCase(BaseUseCase[str, List[Enterprise]]):
+    """
+    Recherche en lecture seule : ne crée et ne modifie jamais de fiche.
+    Une liste vide signifie qu'aucune entreprise de la base ne correspond.
+    """
     def execute(self, query: str) -> List[Enterprise]:
         query = query.strip()
         if not query:
             return list(Enterprise.objects.all())
 
-        # 1. Search in CRM Kaabu
+        # Kaabu sert uniquement à retrouver des fiches locales déjà rattachées au CRM.
         from sales.integrations.kaabu import KaabuClient
-        kaabu_results = []
+        kaabu_ids = []
         try:
-            client = KaabuClient()
-            kaabu_results = client.search_organizations(name=query)
+            kaabu_results = KaabuClient().search_organizations(name=query)
+            kaabu_ids = [item["id"] for item in kaabu_results if item.get("id")]
         except Exception:
-            pass
+            logger.warning("Recherche Kaabu indisponible, résultats locaux uniquement.", exc_info=True)
 
-        # 2. Synchronize Kaabu results into the local database
-        for item in kaabu_results:
-            kaabu_id = item.get("id")
-            if kaabu_id:
-                Enterprise.objects.update_or_create(
-                    kaabu_organization_id=kaabu_id,
-                    defaults={
-                        "name": item.get("name"),
-                        "website": item.get("website", ""),
-                        "sector": item.get("sector", ""),
-                        "approximate_size": item.get("size", ""),
-                        "location": item.get("location", ""),
-                        "siren": item.get("siren", ""),
-                        "siret": item.get("siret", ""),
-                        "sync_status": "SYNCED"
-                    }
-                )
-
-        matched_ids = [item.get("id") for item in kaabu_results if item.get("id")]
-        queryset = Enterprise.objects.filter(
-            Q(name__icontains=query) | Q(sector__icontains=query) | Q(plaque__icontains=query) | Q(kaabu_organization_id__in=matched_ids)
-        )
-
-        if not queryset.exists():
-            name_lower = query.lower()
-            sector = "Services aux entreprises"
-            size = "20-99 employés"
-            location = "Paris"
-            if any(k in name_lower for k in ["médical", "clinique", "cabinet", "hôpital", "médecin", "docteur", "santé"]):
-                sector = "Médical / Santé"
-                location = "Lyon"
-            elif any(k in name_lower for k in ["tech", "soft", "digital", "numérique"]):
-                sector = "Technologie / Numérique"
-                size = "100-499 employés"
-            elif any(k in name_lower for k in ["store", "super", "boutique", "vente", "commerce"]):
-                sector = "Commerce / Retail"
-                size = "2-19 employés"
-
-            Enterprise.objects.create(
-                name=query,
-                website=f"https://{name_lower.replace(' ', '')}.cd",
-                sector=sector,
-                approximate_size=size,
-                location=location
-            )
-            queryset = Enterprise.objects.filter(
-                Q(name__icontains=query) | Q(sector__icontains=query)
-            )
-
-        return list(queryset)
-
+        return list(Enterprise.objects.filter(
+            Q(name__icontains=query)
+            | Q(sector__icontains=query)
+            | Q(plaque__icontains=query)
+            | Q(kaabu_organization_id__in=kaabu_ids)
+        ))
 
 
 class GetEnterprisesForMapUseCase(BaseUseCase[Tuple[Optional[str], bool, Optional[str]], List[EnterpriseMapDTO]]):

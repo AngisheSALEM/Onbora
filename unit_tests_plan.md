@@ -160,8 +160,8 @@ Ces tests sont écrits dans `backend/kam/tests.py`.
 Ces tests sont écrits dans `backend/sales/tests.py`.
 
 ### 5.1 Tests des API Prospecteur
-*   **Test : Recherche & Mocking d'entreprise (`GET /api/sales/enterprises/search/`)**
-    *   *Attendu* : Recherche les entreprises par nom. Si aucune entreprise n'existe avec ce nom, elle est automatiquement créée et pré-remplie avec des données simulées selon le secteur d'activité détecté.
+*   **Test : Recherche d'entreprise en lecture seule (`GET /api/sales/enterprises/search/`)**
+    *   *Attendu* : Recherche les entreprises par nom, secteur ou plaque. Si aucune ne correspond, retourne une liste vide. Une recherche ne crée et ne modifie jamais de fiche, y compris à partir des résultats Kaabu.
 *   **Test : Brief pré-visite (`POST /api/sales/visit-preparations/`)**
     *   *Attendu* : Génère un brief avec les hypothèses de pitch, les objectifs de réunion et les questions d'accroche clés.
 *   **Test : Rapport post-visite & analyse de mots-clés (`POST /api/sales/visit-reports/`)**

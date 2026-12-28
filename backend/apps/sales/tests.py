@@ -21,20 +21,36 @@ class SalesAPITestCase(APITestCase):
         self.prep_url = reverse('visit-preparation-create')
         self.report_url = reverse('visit-report-create')
 
-    def test_search_and_mock_enterprise(self):
+    @patch('sales.integrations.kaabu.KaabuClient.search_organizations', return_value=[])
+    def test_search_without_match_returns_empty_and_creates_nothing(self, _kaabu):
+        for query in ("Google", "Cabinet Medical Sante", "TechSoft", "Super Boutique"):
+            response = self.client.get(self.search_url, {'q': query})
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            self.assertEqual(response.data, [])
         self.assertEqual(Enterprise.objects.count(), 0)
-        
-        response = self.client.get(f"{self.search_url}?q=Google")
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['name'], "Google")
-        self.assertEqual(response.data[0]['sector'], "Services aux entreprises")
+
+    @patch('sales.integrations.kaabu.KaabuClient.search_organizations')
+    def test_search_does_not_import_or_overwrite_from_kaabu(self, mock_search):
+        linked = Enterprise.objects.create(
+            name="Raison sociale locale", sector="Mines", kaabu_organization_id="KB-1"
+        )
+        mock_search.return_value = [
+            {"id": "KB-1", "name": "Nom Kaabu", "sector": "Autre"},
+            {"id": "KB-2", "name": "Absente de la base"},
+        ]
+
+        response = self.client.get(self.search_url, {'q': 'Nom Kaabu'})
+
+        self.assertEqual([item['id'] for item in response.data], [linked.id])
+        linked.refresh_from_db()
+        self.assertEqual((linked.name, linked.sector), ("Raison sociale locale", "Mines"))
         self.assertEqual(Enterprise.objects.count(), 1)
-        
-        response = self.client.get(f"{self.search_url}?q=Cabinet Medical Sante")
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIn("Médical", response.data[0]['sector'])
-        self.assertEqual(Enterprise.objects.count(), 2)
+
+    @patch('sales.integrations.kaabu.KaabuClient.search_organizations', side_effect=RuntimeError("hors ligne"))
+    def test_search_finds_local_enterprise_when_kaabu_fails(self, _kaabu):
+        enterprise = Enterprise.objects.create(name="Rawbank", sector="Banque")
+        response = self.client.get(self.search_url, {'q': 'rawb'})
+        self.assertEqual([item['id'] for item in response.data], [enterprise.id])
 
     def test_plaque_list_and_detail(self):
         # 1. Create and list plaques

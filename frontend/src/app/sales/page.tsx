@@ -48,6 +48,8 @@ export default function SalesDashboard() {
   const [searchQuery, setSearchQuery] = useState('');
   const [enterprises, setEnterprises] = useState<Enterprise[]>([]);
   const [searching, setSearching] = useState(false);
+  const [completedQuery, setCompletedQuery] = useState('');
+  const [searchFailed, setSearchFailed] = useState(false);
   
   const [selectedEnterprise, setSelectedEnterprise] = useState<Enterprise | null>(null);
   const [visitPrep, setVisitPrep] = useState<VisitPreparation | null>(null);
@@ -72,25 +74,40 @@ export default function SalesDashboard() {
   const [transmitting, setTransmitting] = useState(false);
   const [createdDossierId, setCreatedDossierId] = useState<number | null>(null);
 
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    setEnterprises([]);
+    setCompletedQuery('');
+    setSearchFailed(false);
+    setSearching(Boolean(value.trim()));
+  };
+
   // Auto-suggest on query change
   useEffect(() => {
-    if (!searchQuery.trim()) {
-      setEnterprises([]);
-      return;
-    }
+    const query = searchQuery.trim();
+    if (!query) return;
+
+    let isCurrent = true;
     const delayDebounceFn = setTimeout(async () => {
-      setSearching(true);
       try {
-        const data = await fetchAPI(`/api/sales/enterprises/search/?q=${encodeURIComponent(searchQuery)}`);
+        const data = await fetchAPI(`/api/sales/enterprises/search/?q=${encodeURIComponent(query)}`);
+        if (!isCurrent) return;
         setEnterprises(data || []);
+        setCompletedQuery(query);
       } catch (err) {
+        if (!isCurrent) return;
         console.error("Erreur de recherche d'entreprises:", err);
+        setSearchFailed(true);
       } finally {
-        setSearching(false);
+        if (isCurrent) setSearching(false);
       }
     }, 400);
 
-    return () => clearTimeout(delayDebounceFn);
+    // Une réponse tardive ne doit pas remplacer celle de la saisie en cours.
+    return () => {
+      isCurrent = false;
+      clearTimeout(delayDebounceFn);
+    };
   }, [searchQuery]);
 
   // Audio timer simulator
@@ -285,7 +302,7 @@ export default function SalesDashboard() {
 
   const handleReset = () => {
     setStep('search');
-    setSearchQuery('');
+    handleSearchChange('');
     setSelectedEnterprise(null);
     setVisitPrep(null);
     setVisitReport(null);
@@ -371,15 +388,15 @@ export default function SalesDashboard() {
                   Ciblage
                 </span>
                 <h2 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Sélectionner l'entreprise cible</h2>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">Recherchez une entreprise. Notre outil consultera la base pour pré-remplir la fiche.</p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">Recherchez une entreprise. Les résultats proviennent uniquement des fiches déjà enregistrées.</p>
               </div>
 
               <div className="relative">
                 <input
                   type="text"
-                  placeholder="Tapez le nom d'une entreprise (ex: Cabinet Médical Santé, TechSoft...)"
+                  placeholder="Tapez le nom d'une entreprise ou un secteur"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => handleSearchChange(e.target.value)}
                   className="w-full pl-4 pr-10 py-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/40 text-sm focus:outline-none focus:border-blue-600 transition-all text-zinc-900 dark:text-zinc-50"
                 />
                 {searching && (
@@ -407,6 +424,30 @@ export default function SalesDashboard() {
                     ))}
                   </div>
                 )}
+                <div role="status">
+                  {completedQuery && enterprises.length === 0 && (
+                    <div className="mt-4 py-6 flex flex-col items-center gap-2 text-center">
+                      <Icons.Search size={26} className="text-zinc-400" />
+                      <p className="text-[14px] font-semibold text-zinc-900 dark:text-zinc-50 break-words max-w-full">
+                        Aucune entreprise trouvée pour « {completedQuery} »
+                      </p>
+                      <p className="text-[13px] text-zinc-500 dark:text-zinc-400">
+                        Vérifiez l&apos;orthographe. Si elle n&apos;est pas encore enregistrée, un administrateur peut l&apos;ajouter.
+                      </p>
+                    </div>
+                  )}
+                  {searchFailed && (
+                    <div className="mt-4 py-6 flex flex-col items-center gap-2 text-center">
+                      <Icons.AlertTriangle size={26} className="text-zinc-400" />
+                      <p className="text-[14px] font-semibold text-zinc-900 dark:text-zinc-50">
+                        La recherche n&apos;a pas abouti
+                      </p>
+                      <p className="text-[13px] text-zinc-500 dark:text-zinc-400">
+                        Vérifiez votre connexion, puis relancez la recherche.
+                      </p>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           )}
