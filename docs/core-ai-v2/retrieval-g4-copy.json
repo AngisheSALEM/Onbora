@@ -1,0 +1,1 @@
+{"scope": "fresh_copy_of_g2_restored_dataset", "accounts": 1341, "index_revisions": 1341, "chunks": 64, "nonempty_indexes_read": 26, "second_build_idempotent": true, "migration_backward_forward": true, "duration_seconds": 17.718217399999958, "network_calls": 0}

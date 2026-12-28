@@ -13,3 +13,4 @@ os.environ["ONBORA_AI_PROVIDER"] = "fake"
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 ONBORA_DOSSIER_WITHDRAWAL_LEDGER = os.path.join(tempfile.gettempdir(), 'onbora-test-' + uuid.uuid4().hex + '.jsonl')
 ONBORA_DOSSIER_REQUIRE_LEDGER = False
+ONBORA_RESEARCH_ACQUISITION_ENABLED = False

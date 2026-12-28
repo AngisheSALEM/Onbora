@@ -389,3 +389,11 @@ Les bases du test sont isolées ; aucun appel fournisseur payant.
 - Migration 0010, rollback et seconde application sur copies réussis, sans dérive de modèle ni changement des fichiers sources : `docs/core-ai-v2/recovery-g3.json`.
 - Audit stratifié en lecture seule de 180 jobs : 95 faits extraits, 87 par ancien filtre, 46 avec la chaîne documentaire exigée, 84 documents conservés. Aucun appel de collecte ni mesure de précision indépendante : `docs/core-ai-v2/ingestion-g3-audit.json`.
 - Audits design/architecture, contrats gelés et `git diff --check` réussis. Le transport additif reste désactivé par défaut jusqu'à installation du fournisseur ; compatibilité historique explicitement suivie.
+
+### Core AI V2 — étape 4, recherche — 28 décembre 2026
+
+- 1 474 tests backend réussis en 31,116 s, dont 11 nouveaux tests BM25/index canonique. Plus de six passages, budget sans découpe de citation, expiration, retrait, réaffectation, index incohérent et contre-preuve hors termes de requête couverts.
+- Index parallèle sur copie : 1 341 comptes/révisions, 64 passages, 26 index non vides lus, second passage sans doublon et migration 0011 inversée/réappliquée. Aucun réseau. Rapport `retrieval-g4-copy.json`.
+- Microbenchmark technique de 12 requêtes FR/EN : Recall@3/MRR@3/nDCG@3 de 1 pour BM25 et hash lexical sur ces seuls cas ; aucune validation indépendante du corpus métier ni gain de pertinence revendiqué. Dense/RRF/reranking non activés, environnement sans sentence_transformers.
+- Extension installée dans le dépôt Analysis local (`d6be37e`), flag strict activé dans la configuration locale après backup/migrations. Route acquisition.v1 authentifiée vérifiée et refus anonyme ; aucun redémarrage de serveur/worker ou déploiement distant attesté.
+- Contrats, audits design (366 fichiers) et architecture (460 fichiers), diff et modèles sans dérive vérifiés. Rendus Web/mobile existants sans bascule automatique.

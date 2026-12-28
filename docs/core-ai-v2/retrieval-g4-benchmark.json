@@ -1,0 +1,37 @@
+{
+  "case_type": "authored_technical_fixture",
+  "queries": 12,
+  "independent_annotation": false,
+  "models": {
+    "bm25": {
+      "fr": {
+        "recall_at_3": 1.0,
+        "mrr_at_3": 1.0,
+        "ndcg_at_3": 1.0,
+        "latency_ms": 0.06181666640259209
+      },
+      "en": {
+        "recall_at_3": 1.0,
+        "mrr_at_3": 1.0,
+        "ndcg_at_3": 1.0,
+        "latency_ms": 0.04533333306729522
+      }
+    },
+    "lexical_hash_768d": {
+      "fr": {
+        "recall_at_3": 1.0,
+        "mrr_at_3": 1.0,
+        "ndcg_at_3": 1.0,
+        "latency_ms": 1.952150000003409
+      },
+      "en": {
+        "recall_at_3": 1.0,
+        "mrr_at_3": 1.0,
+        "ndcg_at_3": 1.0,
+        "latency_ms": 1.9249999998767937
+      }
+    }
+  },
+  "dense_benchmark_available": false,
+  "sentence_transformers_installed": false
+}

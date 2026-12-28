@@ -1,0 +1,7 @@
+{
+  "scope": "local_sqlite_and_configuration",
+  "backup_directory": "backend/tmp/strict-activation-d77052303c634de8aca7039177723904",
+  "migrations_applied": true,
+  "strict_transport_configured": true,
+  "production_verified": false
+}

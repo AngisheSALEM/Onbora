@@ -545,3 +545,11 @@ Accord explicite : « Oui j'accepte, ajoute ces résultats à notre historique e
 - **Preuves admises** : 1 456 tests backend réussis dont 35 nouveaux tests dossier ; audits et contrats validés. Sur copie : 1 341 dossiers, 7 052 enregistrements, rejeu sans doublon et sources inchangées. Lecture Analysis authentifiée vérifiée sur copie restaurée.
 - **Réserves maintenues** : corpus de 180 cas préparé sans double annotation indépendante ; environnement de production non vérifié. Aucune bascule utilisateur ni validation de précision commerciale.
 - **Suite autorisée** : étape 3, ingestion traçable, diagnostics et reprise bornée, puis présentation des résultats. Aucun passage automatique à l'étape 4.
+
+### Résultats de l'étape 3 — admission validée par l'utilisateur
+
+Accord explicite : « Oui j'accepte, ajoute ces résultats à notre historique, installe l'extension Analysis et active le transport strict, puis passe à l'étape 4. Reviens vers moi quand tu as terminé avec les résultats. »
+
+- **Lot admis** : `fe2ba5a` sur `dev`, transport additif acquisition.v1, ingestion documentaire contrôlée, diagnostics et tentatives persistantes, rejeu borné sans nouvelle collecte.
+- **Preuves admises** : 1 463 tests Core et 242 tests Analysis réussis ; migrations et restauration sur copies, sources inchangées. Audit de 180 jobs : 46 faits avec chaîne documentaire contre 87 par ancien filtre, sans mesure indépendante de précision.
+- **Suite autorisée** : installer l'extension Analysis, activer le transport strict et réaliser l'étape 4. Réserves sur annotation indépendante et exploitation de production maintenues jusqu'à preuve ; aucun passage à l'étape 5 autorisé par cette demande.

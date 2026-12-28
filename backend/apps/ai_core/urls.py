@@ -1,4 +1,5 @@
 from django.urls import path
+from .vector_search.canonical_views import CanonicalSearchView
 from .dossier.views import DossierDetailView, DossierDecisionView, DossierComparisonView
 from .company_analysis.views import CompanyResearchCreateView, CompanyResearchDetailView
 from .views import (
@@ -23,6 +24,7 @@ from .views import (
 )
 
 urlpatterns = [
+    path('dossiers/<int:enterprise_id>/search/', CanonicalSearchView.as_view(), name='dossier_search'),
     path('dossiers/<int:enterprise_id>/', DossierDetailView.as_view(), name='dossier_detail'),
     path('dossiers/<int:enterprise_id>/comparison/', DossierComparisonView.as_view(), name='dossier_comparison'),
     path('dossiers/<int:enterprise_id>/versions/<int:version>/', DossierDetailView.as_view(), name='dossier_version'),

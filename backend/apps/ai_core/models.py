@@ -285,6 +285,18 @@ class ResearchIngestionAttempt(models.Model):
         constraints = [models.UniqueConstraint(fields=['job', 'sequence'], name='unique_research_ingestion_attempt')]
 
 
+class RetrievalIndexRevision(models.Model):
+    enterprise = models.ForeignKey('sales.Enterprise', on_delete=models.CASCADE)
+    dossier_version = models.PositiveIntegerField()
+    fingerprint = models.CharField(max_length=64)
+    algorithm = models.CharField(max_length=40, default='bm25.unicode.v1')
+    chunks = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['enterprise', 'dossier_version'], name='unique_retrieval_dossier_version')]
+
+
 class CommercialEvent(models.Model):
     """Idempotent minimal business journal, extended by the later CRM lot."""
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

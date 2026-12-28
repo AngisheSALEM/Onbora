@@ -70,7 +70,7 @@ def _synchronized(method):
 
 class VectorSearchService:
     """
-    Service de recherche semantique et comparaison sectorielle in-process.
+    Service de similarité lexicale hashée et comparaison sectorielle in-process.
     Charge le dataset JSONL et les mises à jour partagées PostgreSQL,
     utilise un espace lexical déterministe 768D unique,
     stocke les vecteurs en RAM et expose des methodes de recherche et d'upsell.

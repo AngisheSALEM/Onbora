@@ -6,6 +6,7 @@ from .service import mutation, publish_dossier
 
 def retire_document(document_id, principal, *, expected_version):
     from ..models import AIVectorDocument
+    from ..models import RetrievalIndexRevision
     from sales.models import Enterprise
     doc = DossierDocument.objects.get(pk=document_id)
     with mutation(doc.enterprise_id, principal, expected_version) as head:
@@ -36,6 +37,7 @@ def retire_document(document_id, principal, *, expected_version):
                         'provenance': 'unknown', 'evidence_ids': []}
             DossierRecord.objects.filter(pk=record.pk).update(data=data)
         DossierSnapshot.objects.filter(enterprise_id=doc.enterprise_id).update(data={}, redacted=True)
+        RetrievalIndexRevision.objects.filter(enterprise_id=doc.enterprise_id).delete()
         DossierDecision.objects.filter(enterprise_id=doc.enterprise_id).update(data={})
         # Invalidate legacy derived copies; original CRM/visit records remain authoritative.
         Enterprise.objects.filter(pk=doc.enterprise_id).update(scraped_data={}, ai_hypotheses=[],

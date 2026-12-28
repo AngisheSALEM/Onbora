@@ -1,0 +1,9 @@
+{
+  "installed_endpoint_authenticated": true,
+  "anonymous_refused": true,
+  "schema_version": "acquisition.v1",
+  "external_collection_calls": 0,
+  "strict_transport_configured": true,
+  "scope": "local_in_process_application",
+  "server_process_restart_verified": false
+}
