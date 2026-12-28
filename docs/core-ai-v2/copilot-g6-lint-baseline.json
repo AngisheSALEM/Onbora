@@ -1,0 +1,13 @@
+{
+  "scope": "src/components/shared/CopilotChatView.tsx",
+  "baseline_revision": "e46b902",
+  "before": {
+    "errors": 20,
+    "warnings": 2
+  },
+  "after": {
+    "errors": 20,
+    "warnings": 2
+  },
+  "findings_unchanged": true
+}

@@ -1,6 +1,6 @@
 # Plan d'implémentation Core AI V2 — Onbora
 
-Statut au 28 décembre 2026 : étapes 1–5 livrées localement. Étape 5 : service canonique de qualification, éligibilité et validation humaine, sans bascule des rendus V1. Étape 4 : BM25 retenu, hybride désactivé. Réserves G0 sur revue indépendante et exploitation réelle maintenues. Étapes 6–10 non engagées. Voir [le bilan de l'étape 5](docs/core-ai-v2/ETAPE_5_RESULTATS.md).
+Statut au 28 décembre 2026 : étapes 1–6 livrées localement. Étape 6 : orchestration, contrôle conservateur des assertions, registre AIRun et restitutions de compte communes Web/Flutter/PDF ; migrations 0012–0013 appliquées à la SQLite locale après sauvegarde. BM25 retenu, hybride désactivé. Réserves G0 sur revue indépendante et exploitation réelle maintenues ; aucune bascule de production attestée. Étapes 7–10 non engagées. Voir [le bilan de l'étape 6](docs/core-ai-v2/ETAPE_6_RESULTATS.md).
 
 Cadrage précisé le 28 décembre 2026 : un seul MSP par instance, code commun et déploiement standardisé par MSP. L'assistant est désigné par l'utilisateur pour les validations techniques, métier et d'exploitation sur les preuves disponibles. Suivi courant : `docs/core-ai-v2/SUIVI_ETAPE_0.md`.
 

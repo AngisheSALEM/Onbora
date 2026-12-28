@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Icons } from '@/components/shared/Icons';
 import { fetchAPI } from '@/lib/api';
+import CanonicalAccountPanel from '@/components/kam/CanonicalAccountPanel';
 
 interface CopilotAction {
   code: string;
@@ -495,7 +496,10 @@ export default function CopilotChatView({ userRole }: CopilotChatViewProps) {
                 </div>
 
                 {/* CARTE STRUCTURÉE : FICHE BRIEF CLIENT (RESEARCH_BRIEF) */}
-                {m.action_type === 'RESEARCH_BRIEF' && m.action_result && (
+                {m.action_type === 'RESEARCH_BRIEF' && m.action_result?.account_id && (
+                  <CanonicalAccountPanel accountId={String(m.action_result.account_id)} />
+                )}
+                {m.action_type === 'RESEARCH_BRIEF' && m.action_result && !m.action_result.account_id && (
                   <div className="mt-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200">
                     <div className="flex items-center justify-between pb-2 mb-2 border-b border-zinc-200 dark:border-zinc-700">
                       <span className="font-bold text-xs text-zinc-900 dark:text-white flex items-center gap-1.5">

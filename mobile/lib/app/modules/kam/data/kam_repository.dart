@@ -18,6 +18,8 @@ class KamRepository {
   }
 
   Future<dynamic> _waitForResearch(String resource, dynamic data) async {
+    // A usable version remains visible while explicit refresh runs asynchronously.
+    if (record(data)['canonical'] is Map) return data;
     if (!RegExp(r'^pre-call/\d+$').hasMatch(resource)) return data;
     var job = record(record(data)['research_job']);
     if (!['queued', 'running'].contains(job['state'])) return data;

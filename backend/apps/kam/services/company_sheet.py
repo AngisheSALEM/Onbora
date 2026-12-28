@@ -53,8 +53,8 @@ def indicator_chart(rows, maximum, width):
 
 def company_sheet(data, item, user):
     if item.enterprise_id:
-        from apps.ai_core.access import require_visible_enterprise
-        require_visible_enterprise(user, item.enterprise_id)
+        from apps.ai_core.services.account_render_pdf import account_pdf
+        return account_pdf(item.enterprise_id,user)
     name = data['company_name'] or 'Entreprise'
     profile = data['profile']
     enterprise = item.enterprise

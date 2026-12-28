@@ -10,6 +10,19 @@ logger = logging.getLogger(__name__)
 correlation_id = ContextVar('ai_correlation_id', default='')
 
 
+def describe_run(token, **metadata):
+    from ..models import AIRun
+    allowed={'prompt_version','schema_version','policy_version','catalog_version','dossier_version',
+             'input_reference_ids','output_reference_ids','input_tokens','output_tokens','fallback_mode'}
+    if not set(metadata).issubset(allowed):
+        raise ValueError('unapproved_audit_metadata')
+    try:
+        with transaction.atomic():
+            AIRun.objects.filter(pk=token[0]).update(**metadata)
+    except DatabaseError:
+        logger.warning('AI audit unavailable; run=%s',token[0])
+
+
 def begin_run(purpose, model):
     from ..models import AIRun
     run_id = uuid.uuid4()

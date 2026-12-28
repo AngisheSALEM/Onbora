@@ -60,7 +60,8 @@ class SnapshotTests(VectorFixtureMixin, TestCase):
         self.assertEqual(original, self.path.read_bytes())
         data = read_briefing(self.enterprise, self.owner)
         self.assertIn('Exportation', data['ai_summary']['overview']['text'])
-        self.assertTrue(data['commercial_preparation']['solution_options'])
+        self.assertEqual(data['commercial_preparation']['solution_options'],[])
+        self.assertFalse(data['canonical']['decision']['can_prepare_proposal'])
         self.assertEqual(data['predicted_needs'], [])
 
     def test_manual_fields_and_human_briefs_are_preserved(self):

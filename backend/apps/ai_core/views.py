@@ -74,6 +74,10 @@ class AIPreCallView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request) -> Response:
+        if isinstance(request.data,dict) and request.data.get('enterprise_id') is not None:
+            from .services.account_render import render_account
+            from .services.render_adapters import brief_fields
+            return Response(brief_fields(render_account(request.data['enterprise_id'],request.user)))
         try:
             inp = PreCallInput(**request.data)
             engine = get_unified_core_ai().pre_call_engine

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { StrategicVisit } from './kamTypes';
 import { Icons } from '@/components/shared/Icons';
 import { fetchAPI } from '@/lib/api';
+import CanonicalAccountPanel from './CanonicalAccountPanel';
 
 interface KamBriefingViewProps {
   visits: StrategicVisit[];
@@ -226,6 +227,7 @@ function KamBriefingContent({
       </div>
 
       {/* Hero Header Card of the Account */}
+      <CanonicalAccountPanel accountId={String(selectedVisit.account_id || selectedVisit.id.replace('account-', ''))} />
       <div className="bg-[#F6F5F2] dark:bg-[#2D2A2D] rounded-[32px] p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-sm border border-black/5 dark:border-white/5">
         <div className="flex items-start gap-4">
           <div className="w-14 h-14 rounded-2xl bg-[#191816] dark:bg-[#363336] text-white flex items-center justify-center font-extrabold text-2xl shadow-md shrink-0">

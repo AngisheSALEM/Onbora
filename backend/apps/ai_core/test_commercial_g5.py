@@ -86,8 +86,14 @@ class CommercialDecisionTests(TestCase):
             'confirmation_basis':'customer_declaration' if status=='confirmed' else None,'evidence_ids':[str(self.span.pk)]})
 
     def fact(self,key,value):
+        labels={'budget_confirmed':'Budget confirmé', 'decision_maker_verified':'Décideur identifié',
+                'timeline_confirmed':'Calendrier confirmé','sales_accepted':'Commercial accepte le dossier'}
+        text=labels.get(key,str(value))
+        doc=register_document(self.account.pk,self.user,expected_version=0,source_key='fact:'+key,
+            content=text,origin='client',access_status='declared')
+        span=register_passage(doc.pk,self.user,expected_version=0,start=0,end=len(text),quote=text)
         return append_record(self.account.pk,self.user,expected_version=0,key=key,kind='observation',
-            data={'field':key,'value':value,'unit':'text','status':'supported','evidence_ids':[str(self.span.pk)]})
+            data={'field':key,'value':value,'unit':'text','status':'supported','evidence_ids':[str(span.pk)]})
 
     def publish(self):
         publish_dossier(self.account.pk,self.user,expected_version=0)

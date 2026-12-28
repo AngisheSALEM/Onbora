@@ -217,7 +217,7 @@ class CommercialIntelligenceService:
         Met à jour le dossier de pré-visite et ré-exécute Core AI pour maintenir
         la synthèse exécutive et les solutions recommandées synchronisées avec les faits édités.
         """
-        briefing = PreCallBriefing.objects.filter(enterprise=enterprise).first()
+        briefing = PreCallBriefing.objects.filter(enterprise=enterprise,kam=kam_user).first()
         if not briefing:
             # Création à la volée si inexistant
             briefing = PreCallBriefing.objects.create(
@@ -266,7 +266,7 @@ class CommercialIntelligenceService:
         updated_ai_summary = {
             **existing_ai,
             **ai_summary_input,
-            "status": "ai_resynthesized",
+            "status": "ai_resynthesized" if resynthesize else "kam_edited",
             "overview": {
                 "text": final_overview,
                 "sources": existing_ai.get("overview", {}).get("sources", [])

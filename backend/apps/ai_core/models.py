@@ -269,6 +269,17 @@ class AIRun(models.Model):
     latency_ms = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True)
+    prompt_version = models.CharField(max_length=64, blank=True)
+    schema_version = models.CharField(max_length=64, blank=True)
+    catalog_version = models.CharField(max_length=64, blank=True)
+    dossier_version = models.PositiveIntegerField(null=True, blank=True)
+    input_reference_ids = models.JSONField(default=list, blank=True)
+    output_reference_ids = models.JSONField(default=list, blank=True)
+    input_tokens = models.PositiveIntegerField(null=True, blank=True)
+    output_tokens = models.PositiveIntegerField(null=True, blank=True)
+    cost = models.DecimalField(max_digits=14, decimal_places=6, null=True, blank=True)
+    cost_currency = models.CharField(max_length=3, blank=True)
+    fallback_mode = models.CharField(max_length=40, blank=True)
 
 
 class ResearchIngestionAttempt(models.Model):

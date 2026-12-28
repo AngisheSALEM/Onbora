@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from .models import UserAIAssistant, AIAssistantConversation, AIAssistantMessage
 from .copilot_service import get_or_create_assistant, process_copilot_turn
+from .copilot_render import current_message
 
 
 class CopilotProfileView(APIView):
@@ -65,7 +66,7 @@ class CopilotConversationListView(APIView):
                 "title": c.title,
                 "is_pinned": c.is_pinned,
                 "messages_count": c.messages.count(),
-                "last_message": last_msg.content[:80] if last_msg else "",
+                "last_message": current_message(last_msg)['content'][:80] if last_msg else "",
                 "created_at": c.created_at.isoformat(),
                 "updated_at": c.updated_at.isoformat(),
             })
@@ -102,16 +103,7 @@ class CopilotMessageListView(APIView):
         messages = conv.messages.all().order_by('created_at')
         data = []
         for m in messages:
-            data.append({
-                "id": str(m.id),
-                "role": m.role,
-                "content": m.content,
-                "action_type": m.action_type,
-                "action_payload": m.action_payload,
-                "action_result": m.action_result,
-                "action_status": m.action_status,
-                "created_at": m.created_at.isoformat(),
-            })
+            data.append(current_message(m))
 
         return Response({
             "conversation_id": str(conv.id),
@@ -157,16 +149,7 @@ class CopilotChatView(APIView):
 
         return Response({
             "conversation_id": str(conv.id),
-            "message": {
-                "id": str(assistant_msg.id),
-                "role": assistant_msg.role,
-                "content": assistant_msg.content,
-                "action_type": assistant_msg.action_type,
-                "action_payload": assistant_msg.action_payload,
-                "action_result": assistant_msg.action_result,
-                "action_status": assistant_msg.action_status,
-                "created_at": assistant_msg.created_at.isoformat(),
-            },
+            "message": current_message(assistant_msg),
             "assistant": {
                 "id": str(assistant.id),
                 "name": assistant.name,

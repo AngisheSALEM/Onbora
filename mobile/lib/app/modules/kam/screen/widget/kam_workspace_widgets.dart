@@ -425,6 +425,13 @@ class KamDocument extends StatelessWidget {
       );
     }
     if (data is Map) {
+      final record = KamRepository.record(data);
+      if (record['schema_version'] == 'render.g6.v1') {
+        return KamCanonicalDossier(data: record);
+      }
+      if (record['canonical'] is Map) {
+        return KamCanonicalDossier(data: KamRepository.record(record['canonical']));
+      }
       final fields = KamRepository.record(data).entries
           .where(
             (e) =>
@@ -494,4 +501,68 @@ class KamDocument extends StatelessWidget {
       style: const TextStyle(fontSize: 16, height: 1.618),
     );
   }
+}
+
+class KamCanonicalDossier extends StatelessWidget {
+  final Map<String, dynamic> data;
+  const KamCanonicalDossier({super.key, required this.data});
+
+  String label(dynamic value) => const {
+    'confirmed': 'Confirmé', 'hypothesis': 'Hypothèse à valider',
+    'rejected': 'Rejeté', 'supported': 'Étayé', 'declared': 'Déclaré',
+    'active': 'À valider', 'blocked': 'À revoir',
+    'waiting': 'Informations à compléter',
+  }[value] ?? kamText(value);
+
+  @override
+  Widget build(BuildContext context) {
+    final decision = KamRepository.record(data['decision']);
+    final claims = data['claims'] is List ? data['claims'] as List : const [];
+    final evidence = data['evidence'] is List ? data['evidence'] as List : const [];
+    final limitations = data['limitations'] is List ? data['limitations'] as List : const [];
+    final offers = data['recommendations'] is List ? data['recommendations'] as List : const [];
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('Dossier de référence', style: TextStyle(fontSize: 21, height: 1.618, fontWeight: FontWeight.w600)),
+      Text('Version ${data['dossier_version']} · Sources au ${kamText(data['as_of'])}'),
+      const SizedBox(height: 16),
+      Text('${kamText(decision['effective_stage'])} · ${label(decision['qualification_status'])}'),
+      Text(decision['can_prepare_proposal'] == true
+        ? 'Proposition autorisée pour les offres validées.'
+        : 'Validation humaine requise avant une proposition.'),
+      if (data['status'] == 'degraded')
+        const Text('Restitution déterministe. Certains éléments nécessitent une vérification.'),
+      if (claims.isEmpty) const Text('Informations insuffisantes ; complétez le dossier.'),
+      for (final raw in claims) ...[
+        const SizedBox(height: 16),
+        SelectableText(kamText(KamRepository.record(raw)['text']), style: const TextStyle(fontSize: 16, height: 1.618)),
+        Text(label(KamRepository.record(raw)['status'])),
+      ],
+      if (limitations.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        Text('${limitations.length} point(s) à vérifier ou à compléter.'),
+        for (final raw in limitations)
+          if (KamRepository.record(raw)['label'] != null)
+            Text(kamText(KamRepository.record(raw)['label'])),
+      ],
+      for (final raw in offers) ...[
+        const SizedBox(height: 16),
+        Text(kamText(KamRepository.record(raw)['name']), style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text(KamRepository.record(raw)['can_prepare_proposal'] == true
+          ? 'Préparation de proposition autorisée.' : 'Validation humaine requise.'),
+        Text(_money(KamRepository.record(KamRepository.record(raw)['financials']))),
+      ],
+      const SizedBox(height: 16),
+      const Text('Sources et références', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+      SelectableText('Décision : ${data['decision_id']}', style: const TextStyle(fontSize: 11)),
+      for (final raw in evidence) ...[
+        const SizedBox(height: 16),
+        SelectableText(kamText(KamRepository.record(raw)['quote'])),
+        Text(kamText(KamRepository.record(raw)['captured_at'])),
+      ],
+    ]);
+  }
+
+  String _money(Map<String, dynamic> money) => money['mrr'] == null || money['currency'] == null
+    ? 'Revenu mensuel récurrent : Non renseigné'
+    : 'Revenu mensuel récurrent : ${money['mrr']} ${money['currency']} / mois';
 }

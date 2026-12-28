@@ -14,6 +14,7 @@ def briefing_account(user, account_id):
 
 
 def read_briefing(enterprise, user):
+    from sales.services.data_policy import admitted_offers
     from kam.models import PreCallBriefing
     from kam.commercial_intelligence_service import CommercialIntelligenceService
     from .account_context import build_account_context
@@ -31,7 +32,7 @@ def read_briefing(enterprise, user):
             "golden_rules": briefing.golden_rules,
             "created_at": briefing.created_at.isoformat(), "updated_at": briefing.updated_at.isoformat()}
     else:
-        data = CommercialIntelligenceService.generate_pre_call_briefing(enterprise, user, persist=False)
+        data = CommercialIntelligenceService.generate_pre_call_briefing(enterprise, user, persist=False, use_ai=False)
     data["installed_offers"] = [
         {"id": offer.id, "installed_offer_name": offer.installed_offer_name,
          "name": offer.installed_offer_name, "category": offer.category,
@@ -39,16 +40,21 @@ def read_briefing(enterprise, user):
          "contract_status": offer.contract_status, "contract_status_label": offer.get_contract_status_display(),
          "installation_date": offer.installation_date.isoformat() if offer.installation_date else None,
          "contract_end_date": offer.contract_end_date.isoformat() if offer.contract_end_date else None,
-         "monthly_cost_mrr": float(offer.monthly_cost_mrr or 0), "bandwidth_mbps": offer.bandwidth_mbps,
+         "monthly_cost_mrr": float(offer.monthly_cost_mrr) if offer.monthly_cost_mrr is not None else None, "bandwidth_mbps": offer.bandwidth_mbps,
          "active_licenses_count": offer.active_licenses_count,
          "unresolved_tickets_count": offer.unresolved_tickets_count,
          "technical_equipment": offer.technical_equipment, "created_at": offer.created_at.isoformat()}
-        for offer in enterprise.installed_offers.all().order_by("-created_at")]
+        for offer in admitted_offers(enterprise)]
     data["research_job"] = latest_research(user, enterprise)
-    # Re-evaluate old cached predictions under the current evidence rules.
-    from ..unified_engine import get_unified_core_ai
-    data['real_needs'], data['predicted_needs'] = get_unified_core_ai()._extract_real_and_predicted_needs(enterprise)
     data["ai_engine"] = "Onbora Core AI"
+    from ..services.account_render import render_account
+    from ..services.render_adapters import brief_fields
+    bundle=render_account(enterprise.pk,user)
+    if briefing and (briefing.analysis_data or {}).get('ai_summary',{}).get('status')=='kam_edited':
+        data['human_notes']={'company_overview':briefing.company_overview,'status':'pending_dossier_review',
+            'ai_summary':briefing.analysis_data['ai_summary'],
+            'recommended_solutions':briefing.analysis_data.get('recommended_solutions',[])}
+    data.update(brief_fields(bundle))
     return data
 
 
@@ -58,7 +64,7 @@ def refresh_briefing(enterprise, user, key=None):
     edited = PreCallBriefing.objects.filter(enterprise=enterprise, kam=user,
         analysis_data__ai_summary__status='kam_edited').exists()
     if not edited:
-        CommercialIntelligenceService.generate_pre_call_briefing(enterprise, user, use_ai=True)
+        CommercialIntelligenceService.generate_pre_call_briefing(enterprise, user, use_ai=False)
     data = read_briefing(enterprise, user)
     job = enqueue_research(user, enterprise, key=key, operation="refresh")
     data["research_job"] = serialize_research(job)

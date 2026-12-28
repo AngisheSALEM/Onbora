@@ -1,0 +1,167 @@
+{
+  "$defs": {
+    "RenderClaim": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "observation",
+            "need",
+            "installed_service"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "as_of": {
+          "title": "As Of",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "kind",
+        "status",
+        "evidence_ids",
+        "as_of"
+      ],
+      "title": "RenderClaim",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "render.g6.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "enterprise_id": {
+      "exclusiveMinimum": 0,
+      "title": "Enterprise Id",
+      "type": "integer"
+    },
+    "account_name": {
+      "title": "Account Name",
+      "type": "string"
+    },
+    "dossier_version": {
+      "exclusiveMinimum": 0,
+      "title": "Dossier Version",
+      "type": "integer"
+    },
+    "decision_id": {
+      "title": "Decision Id",
+      "type": "string"
+    },
+    "catalog_version": {
+      "title": "Catalog Version",
+      "type": "string"
+    },
+    "policy_version": {
+      "title": "Policy Version",
+      "type": "string"
+    },
+    "as_of": {
+      "title": "As Of",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "degraded"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "claims": {
+      "items": {
+        "$ref": "#/$defs/RenderClaim"
+      },
+      "title": "Claims",
+      "type": "array"
+    },
+    "evidence": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "decision": {
+      "additionalProperties": true,
+      "title": "Decision",
+      "type": "object"
+    },
+    "recommendations": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Recommendations",
+      "type": "array"
+    },
+    "limitations": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "overview": {
+      "title": "Overview",
+      "type": "string"
+    },
+    "research_status": {
+      "additionalProperties": true,
+      "title": "Research Status",
+      "type": "object"
+    },
+    "trace_id": {
+      "title": "Trace Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "enterprise_id",
+    "account_name",
+    "dossier_version",
+    "decision_id",
+    "catalog_version",
+    "policy_version",
+    "as_of",
+    "status",
+    "claims",
+    "evidence",
+    "decision",
+    "recommendations",
+    "limitations",
+    "overview",
+    "research_status",
+    "trace_id"
+  ],
+  "title": "AccountRender",
+  "type": "object"
+}

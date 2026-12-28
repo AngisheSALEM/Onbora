@@ -90,6 +90,8 @@ def backfill_account(enterprise, principal, *, dry_run=True):
                     if installed.monthly_cost_mrr is not None else None,
                 'currency': 'USD' if installed.monthly_cost_mrr is not None else None, 'legacy_id': installed.pk})
         from .legacy_research import adapt_research
+        from .declared_context import append_declared_context
+        append_declared_context(enterprise,add)
         adapt_research(enterprise, principal, version, add, existing)
         snapshot = publish_dossier(enterprise.pk, principal, expected_version=version)
         counts['version'] = snapshot.version

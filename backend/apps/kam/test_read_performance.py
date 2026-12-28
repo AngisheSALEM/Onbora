@@ -91,7 +91,12 @@ class KAMReadPerformanceTests(TestCase):
                 result = read_briefing(account, self.user)
         self.assertEqual(result['enterprise_name'], account.name)
         self.assertFalse(PreCallBriefing.objects.exists())
-        self.assertFalse(any(query['sql'].lstrip().upper().startswith(('INSERT', 'UPDATE', 'DELETE')) for query in captured))
+        writes=[query['sql'].upper() for query in captured
+                if query['sql'].lstrip().upper().startswith(('INSERT', 'UPDATE', 'DELETE'))]
+        # G6 persists derived data and AIRun metadata; no CRM or generated V1 brief write.
+        self.assertTrue(writes)
+        self.assertTrue(all('"AI_CORE_' in query for query in writes))
+        self.assertFalse(any('"KAM_' in query or '"SALES_' in query for query in writes))
 
     def test_summary_upsell_count_matches_detail_for_sector_comparison(self):
         account = self.add_accounts(1)[0]

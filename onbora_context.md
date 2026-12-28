@@ -562,3 +562,12 @@ Accord explicite : « Oui j'accepte, ajoute ces résultats à notre historique e
 - **Preuves admises** : 1 474 tests réussis ; 1 341 index reconstruits sur copie sans doublon ; migrations et audits validés. Le benchmark technique FR/EN ne remplace pas le corpus métier indépendant.
 - **Limites admises** : hybride désactivé faute de gain mesuré ; aucun déploiement ou redémarrage de production attesté. Les réserves G0 sur annotation et exploitation réelle subsistent.
 - **Suite autorisée** : étape 5, qualification, éligibilité catalogue et décision déterministe ; présentation des résultats avant toute étape 6.
+
+### Résultats de l'étape 5 — admission validée par l'utilisateur
+
+Accord explicite : « Oui j'accepte, ajoute ces résultats à notre historique et passe à l'étape 6. Reviens vers moi quand tu as terminé avec les résultats. »
+
+- **Lot admis** : `e46b902` sur `dev`, qualification/éligibilité déterministes, couverture et inconnues explicites, proposition conditionnée aux preuves et à une validation humaine liée aux versions.
+- **Preuves admises** : 1 495 tests backend réussis, puis 21 tests ciblés après ajustements ; sur copie, 1 341 décisions sans doublon, toutes LEAD et aucune offre éligible inventée. Migration 0012 vérifiée sur copies et non appliquée à la base active dans ce lot.
+- **Limites admises** : rendus V1 non basculés, précision indépendante et exploitation réelle non validées. Les règles catalogue manquantes restent inconnues.
+- **Suite autorisée** : étape 6, orchestration, validation, traçabilité et convergence des restitutions ; retour avec résultats avant toute étape 7.

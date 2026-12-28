@@ -56,8 +56,8 @@ class AccountContextTests(VectorFixtureMixin, TestCase):
         data = read_briefing(self.enterprise, self.owner)
         preparation = data['commercial_preparation']
         self.assertEqual(len(preparation['questions']), 3)
-        self.assertTrue(preparation['solution_options'])
-        self.assertTrue(preparation['solution_options'][0]['requires_confirmation'])
+        self.assertEqual(preparation['solution_options'], [])
+        self.assertFalse(data['canonical']['decision']['can_prepare_proposal'])
         self.assertEqual(data['recommended_solutions'], [])
         self.assertEqual(data['predicted_needs'], [])
         self.record.payload['activity'] = ''
@@ -76,7 +76,9 @@ class AccountContextTests(VectorFixtureMixin, TestCase):
         saved.analysis_data['ai_summary']['status'] = 'kam_edited'
         saved.company_overview = {'summary': 'Correction humaine'}
         saved.save()
-        self.assertEqual(read_briefing(self.enterprise, self.owner)['company_overview']['summary'], 'Correction humaine')
+        result=read_briefing(self.enterprise,self.owner)
+        self.assertEqual(result['human_notes']['company_overview']['summary'], 'Correction humaine')
+        self.assertEqual(result['company_overview']['summary'],result['canonical']['overview'])
 
     def test_gemini_only_selects_known_facts(self):
         context = build_account_context(self.enterprise)

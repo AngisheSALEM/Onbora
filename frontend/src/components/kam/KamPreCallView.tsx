@@ -11,13 +11,14 @@ import KamAccountComparisonSection from './KamAccountComparisonSection';
 import KamAccountNewsTab from './KamAccountNewsTab';
 import KamCrmHistory from './KamCrmHistory';
 import KamAccountHistoryTab from './KamAccountHistoryTab';
+import { CanonicalBundleView, type CanonicalAccount } from './CanonicalAccountPanel';
 
 // ============================================================================
 // DATA TYPES
 // ============================================================================
 
 export interface SourceRef {
-  evidence_id: number;
+  evidence_id: number | string;
   title?: string;
   url: string;
   publisher?: string;
@@ -38,7 +39,7 @@ export interface RecommendedSolutionItem {
 }
 
 export interface EvidenceItem {
-  evidence_id: number;
+  evidence_id: number | string;
   url: string;
   title: string;
   publisher: string;
@@ -63,6 +64,8 @@ export interface DiscoveredSource {
 }
 
 export interface OnboraAnalysisBrief {
+  canonical?: CanonicalAccount;
+  human_notes?: { ai_summary?: OnboraAnalysisBrief['ai_summary']; recommended_solutions?: RecommendedSolutionItem[] };
   research_job?: CompanyResearchStatus | null;
   id?: number;
   enterprise_id: number | string;
@@ -452,11 +455,12 @@ export default function KamPreCallView({
   };
 
   const populateEditBuffers = (data: OnboraAnalysisBrief) => {
-    setEditOverview(data.ai_summary?.overview?.text || '');
-    setEditKeyFacts((data.ai_summary?.key_facts || []).map((f) => f.text));
-    setEditContradictions((data.ai_summary?.contradictions || []).map((c) => c.text));
-    setEditGaps(data.ai_summary?.gaps || []);
-    setEditSolutions(data.recommended_solutions || []);
+    const draft = data.human_notes?.ai_summary || data.ai_summary;
+    setEditOverview(draft?.overview?.text || '');
+    setEditKeyFacts((draft?.key_facts || []).map((f) => f.text));
+    setEditContradictions((draft?.contradictions || []).map((c) => c.text));
+    setEditGaps(draft?.gaps || []);
+    setEditSolutions(data.human_notes?.recommended_solutions || data.recommended_solutions || []);
   };
 
   const fetchInstalledOffers = async (accountId: string) => {
@@ -951,6 +955,8 @@ ${(ai?.gaps || []).map((g) => `- ${g}`).join('\n')}
         </div>
       ) : briefingData ? (
         <div className={`${visibleTab === 'news' || visibleTab === 'compare' ? 'max-w-5xl' : 'max-w-4xl'} mx-auto w-full pb-12 transition-all`}>
+          {briefingData.human_notes && <p role="status" className="mb-4 text-[14px] leading-[23px] text-zinc-500">Vos notes sont enregistrées et restent à valider dans le dossier.</p>}
+          {briefingData.canonical && (visibleTab === 'brief' || visibleTab === 'details') && <div className="mb-6"><CanonicalBundleView bundle={briefingData.canonical} /></div>}
 
           {/* ========================================================================= */}
           {/* TAB 1: SINGLE CARD (LIKE A WORD DOCUMENT) - RÉSUMÉ ET SOLUTIONS            */}
@@ -970,7 +976,7 @@ ${(ai?.gaps || []).map((g) => `- ${g}`).join('\n')}
                       placeholder="Saisissez la synthèse..."
                     />
                     <p className="text-[11px] text-zinc-400">
-                      Astuce : À l&apos;enregistrement, la synthèse et les solutions sont réalignées avec vos faits édités.
+                      Les notes sont conservées pour validation. Les faits et les offres du dossier restent soumis à leurs preuves.
                     </p>
                   </div>
                 ) : overviewMatchesFacts ? (

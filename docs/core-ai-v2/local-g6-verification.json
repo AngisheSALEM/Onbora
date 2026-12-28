@@ -1,0 +1,15 @@
+{
+  "scope": "local_workspace_sqlite_only",
+  "backup_created": true,
+  "migrations_applied": [
+    "0012_qualificationdecision_decisionapproval_and_more",
+    "0013_airun_catalog_version_airun_cost_airun_cost_currency_and_more"
+  ],
+  "pending_migrations_after": 0,
+  "strict_acquisition_enabled": true,
+  "django_client_render_status": 200,
+  "schema_version": "render.g6.v1",
+  "network_calls": 0,
+  "production_deployment": false,
+  "server_restart": false
+}

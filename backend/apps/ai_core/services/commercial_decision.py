@@ -154,6 +154,8 @@ def read_decision(decision_id, principal):
     if not decision: raise NotFound('Décision introuvable.')
     account_id=decision.snapshot.enterprise_id
     dossier=get_dossier(account_id,decision.snapshot.version,principal)
+    from ..common.assertion_guard import inspect_dossier
+    semantic_gate=inspect_dossier(dossier)
     if decision.content_hash!=digest(decision.data): raise ValidationError('Décision incohérente ; recalcul requis.')
     CommercialDecisionPayload.model_validate(decision.data)
     if (decision.data['enterprise_id']!=account_id or decision.data['dossier_version']!=decision.snapshot.version or
@@ -167,12 +169,21 @@ def read_decision(decision_id, principal):
     approval=DecisionApproval.objects.select_related('actor').filter(decision=decision).first()
     approved=bool(approval and approval.actor and approval.actor.is_active and visible_enterprises(approval.actor).filter(pk=account_id).exists())
     require_visible_enterprise(principal,account_id)
-    ready=bool(current and approved and decision.data['proposal_prerequisites_met'])
+    ready=bool(current and approved and decision.data['proposal_prerequisites_met'] and semantic_gate['passed'])
     fit_views=[{**fit,'can_prepare_proposal':bool(ready and fit['eligibility']=='eligible')} for fit in decision.data['offers']]
-    return {'id':str(decision.pk),**decision.data,'offers':fit_views,'is_current':current,'approved':approved,
+    safe_data=dict(decision.data)
+    if not semantic_gate['passed']:
+        safe_data.update(stage='LEAD',qualification_status='blocked',proposal_prerequisites_met=False,next_action='human_review')
+        for key in ('bant','meddpicc'):
+            safe_data[key]={**safe_data[key],'observed':None,'suspended':True}
+        safe_data['indices']={key:{**value,'observed':None,'suspended':True}
+                              for key,value in safe_data['indices'].items()}
+        fit_views=[{**fit,'eligibility':'unknown','financials':{'mrr':None,'gross_margin':None,'reason':'semantic_review_required'}} for fit in fit_views]
+    return {'id':str(decision.pk),**safe_data,'offers':fit_views,'is_current':current,'approved':approved,
+            'semantic_gate':semantic_gate,
             'authorized_offer_version_ids':[fit['offer_version_id'] for fit in fit_views if fit['can_prepare_proposal']],
-            'can_prepare_proposal':ready,'effective_stage':'PROPOSAL' if ready else decision.data['stage'],
-            'authorized_next_action':'prepare_proposal' if ready else decision.data['next_action'],
+            'can_prepare_proposal':ready,'effective_stage':'PROPOSAL' if ready else safe_data['stage'],
+            'authorized_next_action':'prepare_proposal' if ready else safe_data['next_action'],
             'external_action_authorized':False}
 
 
@@ -180,7 +191,7 @@ def approve_proposal(decision_id, principal):
     if getattr(principal,'role','') not in ('KAM','KAM_MANAGER','ADMIN') and not principal.is_superuser:
         raise PermissionDenied('Validation commerciale requise.')
     current=read_decision(decision_id,principal)
-    if not current['is_current'] or not current['proposal_prerequisites_met']:
+    if not current['is_current'] or not current['proposal_prerequisites_met'] or not current['semantic_gate']['passed']:
         raise ValidationError('La décision doit être requalifiée avant validation.')
     decision=QualificationDecision.objects.get(pk=decision_id)
     with mutation(decision.snapshot.enterprise_id,principal,decision.snapshot.version):

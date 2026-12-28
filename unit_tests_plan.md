@@ -1,5 +1,18 @@
 # Plan de Tests Unitaires — Onbora
 
+### Core AI V2 — étape 6, orchestration et rendus communs (28 décembre 2026)
+
+- `apps.ai_core.test_account_render_g6` : 21 tests ajoutés. Zéro appel déterministe, sélection par IDs uniquement, première réponse et réparation sous délai commun, JSON invalide, références étrangères, panne, réponse partielle, cache révoqué/retiré/changement catalogue, citation hors sujet, négation/instruction, quantité exacte/unité/sens, blocage de proposition, égalité des cinq objectifs, PDF/devise/null, métadonnées/token/modèle effectif/corrélation, historique copilote réduit aux références et notes éditées non promues en faits par PATCH.
+- Suite complète hors ligne : **1 516 tests réussis en 39,113 s**, sur base de test dédiée et connexions externes bloquées. Les anciens tests de contexte/Research sont alignés sur la mise en quarantaine des captures candidates ; les notes humaines restent conservées, sans publication automatique comme faits G2. La lecture d’un briefing peut créer des données dérivées et AIRun ; elle ne modifie ni CRM ni briefing généré V1. Les tests d’absence de N+1 sur les listes sont conservés.
+- Flutter : **21 tests réussis**, dont trois nouveaux tests du dossier canonique (statuts/sources/versions/limites, état vide et devise conservée). Analyse ciblée sans anomalie sur les widgets, le repository et les tests concernés.
+- Web : `npx tsc --noEmit`, `npm run build` et lint de `CanonicalAccountPanel`, `KamBriefingView`, `KamPreCallView` réussis. Le lint de `CopilotChatView` reste à **20 erreurs et 2 avertissements**, strictement identiques en règle/message à `e46b902` ; ce fichier n’est pas déclaré au vert. Preuve : `docs/core-ai-v2/copilot-g6-lint-baseline.json`.
+- Contrats : 12 contrôles structurels G0 et contrats Research/G2 vérifiés ; exports G5 et nouvel export exécutable `render.g6.v1` sans dérive.
+- `scripts/verify_account_render_g6_copy.py` : **1 341 comptes et décisions**, références de sources valides, comparaison des cinq objectifs sur **20 comptes**, aucune recommandation éligible dans ce portefeuille, zéro appel réseau/fournisseur ; durée totale 80,27 s. Cette boucle n’est pas une mesure de précision commerciale ni un test de charge.
+- `scripts/verify_core_ai_v2_recovery.py` : migrations 0012–0013 sur copies, retour arrière puis seconde application, modèles sans dérive, sources et registre de suppression Analysis inchangés. Après réussite, sauvegarde privée et migration de la SQLite locale, transport strict conservé et route authentifiée G6 vérifiée par client Django avec statut 200. Aucun déploiement/redémarrage de production.
+- PDF : extraction des assertions et rendu Poppler inspecté visuellement, sans débordement sur le document de contrôle interne. Aucun parcours navigateur connecté de production n’est attesté.
+- Bilan et limites : `docs/core-ai-v2/ETAPE_6_RESULTATS.md`. Les règles conservatrices de support ne remplacent pas la revue experte du corpus indépendant ; les réserves G0 restent ouvertes.
+- Hooks complets : **474 fichiers backend et 368 fichiers UI examinés**, contrôles d’architecture/design réussis. Vérification `makemigrations --check --dry-run` sans dérive.
+
 ### Core AI V2 — calendrier radar et poursuite de G0 (28 décembre 2026)
 
 - `kam.test_seed_portfolios.RadarSnapshotCalendarTests` : idempotence des IDs et dates du seed en Europe/Paris et America/New_York, à cheval sur le jour UTC/local et les deux changements d'heure ; réutilisation d'un snapshot le même jour local ; création au lendemain local.

@@ -94,6 +94,14 @@ def analyze_signals(lead, account):
 
 
 def qualify_lead(signals, lead, account, user):
+    if account and user:
+        from .account_render import render_account
+        bundle=render_account(account.pk,user,purpose='copilot')
+        return {'canonical':bundle,'name':bundle['account_name'],'sector':account.sector,'location':account.city,
+            'facts':[{'text':claim['text'],'url':''} for claim in bundle['claims']],
+            'offers':[{**offer,'already_installed':False} for offer in bundle['recommendations']],
+            'confirmed_needs':[claim['text'] for claim in bundle['claims'] if claim['kind']=='need' and claim['status']=='confirmed'],
+            'visit_requested':False,'activity':'','installed':[]}
     inputs = lead_evidence(lead) if lead else [(fact['text'], fact['url']) for fact in signals['facts']]
     offers = analyze_lead_offers(inputs)['offers']
     installed, confirmed = [], []
@@ -131,6 +139,9 @@ Réponds en JSON avec une seule clé answer contenant la réponse finale."""
 
 
 def express_reply(dossier, question, *, use_model=True):
+    if dossier.get('canonical'):
+        bundle=dossier['canonical']
+        return bundle['overview']+'\nStade : '+bundle['decision']['effective_stage']
     focus = normalized_context(question)
     offers = dossier['offers']
     matching = [offer for offer in offers if normalized_context(offer['name']) in focus]

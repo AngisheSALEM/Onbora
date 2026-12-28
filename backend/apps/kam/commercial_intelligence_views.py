@@ -32,15 +32,17 @@ class PreCallBriefingDetailView(APIView):
         return Response(data, status=status.HTTP_202_ACCEPTED)
 
     def patch(self, request, account_id):
-        from apps.ai_core.company_analysis.briefing import briefing_account
+        from apps.ai_core.company_analysis.briefing import briefing_account,read_briefing
+        from rest_framework.exceptions import ValidationError
+        if not isinstance(request.data,dict): raise ValidationError('Un objet JSON est requis.')
         enterprise = briefing_account(request.user, account_id)
 
-        data = CommercialIntelligenceService.update_and_resynthesize_briefing(
+        CommercialIntelligenceService.update_and_resynthesize_briefing(
             enterprise=enterprise,
-            request_data=request.data,
+            request_data={**request.data,'resynthesize':False},
             kam_user=request.user
         )
-        return Response(data, status=status.HTTP_200_OK)
+        return Response(read_briefing(enterprise,request.user), status=status.HTTP_200_OK)
 
     def put(self, request, account_id):
         return self.patch(request, account_id)
@@ -91,19 +93,14 @@ class TechnicalSpecsPdfView(APIView):
     permission_classes = [IsKAMOrAdmin]
 
     def get(self, request, account_id):
-        from onbora.exports import generate_fiche_technique_pdf_response
+        from apps.ai_core.services.account_render_pdf import account_pdf
         clean_id = str(account_id).replace('account-', '')
         try:
             enterprise = visible_enterprises(request.user).get(id=clean_id)
         except (Enterprise.DoesNotExist, ValueError):
             return Response({"detail": "Compte client introuvable."}, status=status.HTTP_404_NOT_FOUND)
 
-        specs = CommercialIntelligenceService.get_or_generate_technical_sheet(
-            enterprise=enterprise,
-            kam_user=request.user,
-            force_refresh=False
-        )
-        return generate_fiche_technique_pdf_response(enterprise, specs)
+        return account_pdf(enterprise.pk,request.user)
 
 
 class PreCallBriefingListView(APIView):

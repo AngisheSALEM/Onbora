@@ -185,6 +185,11 @@ def process_copilot_turn(
                 'name': dossier['name'], 'sector': dossier['sector'], 'city': dossier['location'],
                 'recommended_solution': next((offer['name'] for offer in dossier['offers'] if not offer['already_installed']), ''),
             }
+            if dossier.get('canonical'):
+                bundle=dossier['canonical']
+                action_result={'account_id':account.pk,'dossier_version':bundle['dossier_version'],
+                               'decision_id':bundle['decision_id']}
+                response_content='Consultez le dossier de référence ci-dessous pour les faits, les sources et les prochaines validations.'
 
         # A. ANALYSE DU PLANNING & PROPOSITION DE PRIORITÉS
         elif any(w in lowered for w in ['planning', 'agenda', 'priorité', 'priorites', "aujourd'hui", 'programme', 'rdv', 'rendez-vous']):

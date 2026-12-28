@@ -144,7 +144,9 @@ class ResearchIntegrationTests(TestCase):
         brief = self.api.get(url)
         self.assertEqual(brief.status_code, 200, brief.data)
         texts = {item['text'] for item in brief.data['ai_summary']['key_facts']}
-        self.assertTrue({fact['statement'] for fact in completed['result']['facts']}.issubset(texts))
+        # Excerpt-only V1 observations stay candidates; a legacy cache cannot bypass G3 admission.
+        self.assertFalse({fact['statement'] for fact in completed['result']['facts']}.intersection(texts))
+        self.assertEqual(brief.data['ai_summary']['overview']['text'],brief.data['canonical']['overview'])
         self.assertTrue(brief.data["evidence"][0]["relevant_excerpt"])
         self.assertEqual(brief.data["research_job"]["state"], "completed")
         self.assertFalse(process_next_research(self.fake))
