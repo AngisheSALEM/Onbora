@@ -1,0 +1,365 @@
+{
+  "report_version": "core-ai-v2.baseline.1",
+  "measured_at_utc": "2026-12-27T23:54:56.541863+00:00",
+  "limitations": [
+    "Local files only; does not establish active server configuration or production parity.",
+    "Supported facts are counted by the current adapter, not by expert truth annotation.",
+    "No network, providers, cloud inventory or raw business content exported."
+  ],
+  "revisions": {
+    "onbora": {
+      "commit": "9023e99b48751ffc5bc2b9bcb0f22a6447e2e0e6",
+      "branch": "dev",
+      "dirty": true
+    },
+    "analysis": {
+      "commit": "8bf89d25f92b7b4a642075f24f798b03e9521d51",
+      "branch": "main",
+      "dirty": false
+    }
+  },
+  "research_contract": {
+    "structurally_equal": true,
+    "onbora_sha256": "fb2a74ac88e26da6bf554e7202a073ececf67245205f3109e10c7860d1b7b9a4",
+    "analysis_sha256": "fb2a74ac88e26da6bf554e7202a073ececf67245205f3109e10c7860d1b7b9a4"
+  },
+  "databases": [
+    {
+      "label": "Onbora",
+      "file_name": "db.sqlite3",
+      "scope": "explicit_local_sqlite_file",
+      "read_only": true,
+      "integrity_ok": true,
+      "foreign_key_violations": 0,
+      "counts": {
+        "sales_enterprise": 1341,
+        "sales_sourceobservation": 0,
+        "sales_evidence": 0,
+        "ai_core_companyprofilesnapshot": 2,
+        "ai_core_recommendationrecord": 1,
+        "ai_core_aiexecution": 2,
+        "ai_core_companyresearchjob": 131,
+        "kam_accountmemoryevent": 0,
+        "kam_sectorofferevent": 0,
+        "kam_analysissignalobservation": 116,
+        "accounts_dynamicsimportedrecord": 0
+      },
+      "applied_migrations": {
+        "accounts": [
+          "0001_initial",
+          "0002_alter_user_managers",
+          "0003_alter_user_role",
+          "0004_user_is_available_user_location_alter_user_role",
+          "0005_alter_user_id",
+          "0006_alter_user_id",
+          "0007_alter_user_role",
+          "0008_user_fcm_token_userdevice",
+          "0009_alter_user_role",
+          "0010_user_kam_specialization",
+          "0011_user_avatar",
+          "0012_aiassistantconversation_aiassistantmessage_and_more",
+          "0013_user_profile_picture_url_alter_user_avatar",
+          "0014_dynamicsconnection",
+          "0015_dynamicsimportrun_and_more"
+        ],
+        "admin": [
+          "0001_initial",
+          "0002_logentry_remove_auto_add",
+          "0003_logentry_add_action_flag_choices"
+        ],
+        "ai_core": [
+          "0001_initial",
+          "0002_recommendation_snapshot_uniqueness",
+          "0003_aisessionmemory",
+          "0004_aivectordocument_aisessionmemory_owner_and_more",
+          "0005_aimarketsignalreceipt",
+          "0006_companyresearchjob"
+        ],
+        "auth": [
+          "0001_initial",
+          "0002_alter_permission_name_max_length",
+          "0003_alter_user_email_max_length",
+          "0004_alter_user_username_opts",
+          "0005_alter_user_last_login_null",
+          "0006_require_contenttypes_0002",
+          "0007_alter_validators_add_error_messages",
+          "0008_alter_user_username_max_length",
+          "0009_alter_user_last_name_max_length",
+          "0010_alter_group_name_max_length",
+          "0011_update_proxy_permissions",
+          "0012_alter_user_first_name_max_length"
+        ],
+        "authtoken": [
+          "0001_initial",
+          "0002_auto_20160226_1747",
+          "0003_tokenproxy",
+          "0004_alter_tokenproxy_options"
+        ],
+        "catalog": [
+          "0001_initial",
+          "0002_alter_servicecatalog_id",
+          "0003_alter_servicecatalog_id",
+          "0004_offerquestionnaire_offerquestion"
+        ],
+        "contenttypes": [
+          "0001_initial",
+          "0002_remove_content_type_name"
+        ],
+        "discovery": [
+          "0001_initial",
+          "0002_alter_clientconversation_id_and_more",
+          "0003_alter_clientconversation_id_and_more",
+          "0004_qualificationrecord_handoffdossier"
+        ],
+        "kam": [
+          "0001_initial",
+          "0002_prospectdossier_billing_address_and_more",
+          "0003_alter_prospectdossier_status",
+          "0004_alter_prospectdossier_id",
+          "0005_ensure_raw_conversation_data",
+          "0006_fix_legacy_null_constraints",
+          "0007_alter_prospectdossier_id",
+          "0008_kamappointment_kamvisitreport",
+          "0009_kamvisitreport_crm_payload_and_more",
+          "0010_relationshipcoverage",
+          "0011_syncoperation",
+          "0012_accountmemoryevent",
+          "0013_kamappointment_visit_purpose",
+          "0014_backfill_kamappointment_visit_purpose",
+          "0015_precallbriefing_analysis_data",
+          "0016_churnradarassessment_churnradarsnapshot",
+          "0017_b2bnewsfeeditem",
+          "0018_b2bnewsfeeditem_signal_rationale_and_more",
+          "0019_analysissignal_analysissignalreview_and_more",
+          "0020_account_commercial_action",
+          "0021_lead_photo_search",
+          "0022_lead_image_budget",
+          "0023_lead_offer_analysis",
+          "0024_kam_feed_visit",
+          "0025_inbound_campaign",
+          "0026_sector_offer_event",
+          "0027_kam_display_priority"
+        ],
+        "reporting": [
+          "0001_initial",
+          "0002_alter_demoevent_event_type",
+          "0003_alter_demoevent_event_type",
+          "0004_alter_demoevent_event_type",
+          "0005_alter_demoevent_id",
+          "0006_alter_demoevent_id"
+        ],
+        "reports": [
+          "0001_initial"
+        ],
+        "sales": [
+          "0001_initial",
+          "0002_scrapercredential",
+          "0003_enterprise_arrowsphere_tenant_id_and_more",
+          "0004_alter_enterprise_id_alter_scrapercredential_id_and_more",
+          "0005_enterprise_conversion_score_and_more",
+          "0006_enterprise_ai_hypotheses_enterprise_ai_key_questions_and_more",
+          "0007_fieldintelligencereport_nearbylead_referrallead_and_more",
+          "0008_plaque_boundary_geojson_plaque_kml_data_and_more",
+          "0009_clean_mock_plaques",
+          "0010_visitformsubmission",
+          "0011_enterprise_address_enterprise_annual_revenue_and_more",
+          "0012_enterprise_assigned_at_enterprise_assigned_by_and_more",
+          "0013_admindirective",
+          "0014_enterprise_assigned_salesperson_and_more",
+          "0015_alter_enterprise_options_enterprise_ai_churn_data_and_more",
+          "0016_remove_enterprise_current_operator_and_more",
+          "0017_scoreprofile_scorerule_accountscoreresult",
+          "0018_accountprojection_sourceobservation_evidence_and_more",
+          "0019_idempotencyrecord",
+          "0020_crmaccountrecord_enterprise_crm_record_and_more",
+          "0021_enterpriseinstalledoffer_sector_pillar_id",
+          "0022_alter_crmaccountrecord_employee_count_and_more",
+          "0023_alter_enterprise_segment",
+          "0024_alter_enterpriseinstalledoffer_contract_status_and_more",
+          "0025_enterpriseinstalledoffer_demo_key_and_more",
+          "0026_seedimportrecord"
+        ],
+        "sessions": [
+          "0001_initial"
+        ],
+        "twin": [
+          "0001_initial",
+          "0002_alter_businesstwin_id",
+          "0003_alter_businesstwin_id"
+        ]
+      },
+      "unapplied_files_in_existing_local_apps": {},
+      "job_states": {
+        "completed": 123,
+        "failed": 8
+      },
+      "application_statuses": {
+        "": 8,
+        "applied": 11,
+        "no_supported_facts": 112
+      },
+      "job_error_codes": {
+        "": 123,
+        "queue_expired": 8
+      },
+      "completed_job_results": {
+        "outcomes": {
+          "no_information": 111,
+          "answered": 1,
+          "partial": 10,
+          "ambiguous": 1
+        },
+        "identity_statuses": {
+          "not_found": 101,
+          "probable": 21,
+          "ambiguous": 1
+        },
+        "with_supported_facts_using_current_core_adapter": 11,
+        "supported_fact_occurrences_not_unique": 27,
+        "unreadable_results": 0,
+        "by_pipeline": {
+          "core_remote_jobs": {
+            "completed": 123,
+            "with_supported_facts": 11
+          }
+        }
+      },
+      "installed_offers": {
+        "by_demo_marker": {
+          "0": 6,
+          "1": 2412
+        },
+        "by_contract_status": {
+          "ACTIVE": 2418
+        }
+      },
+      "enterprise_research_profiles": {
+        "v2_results": 121,
+        "with_supported_facts": 26,
+        "unreadable_payloads": 0
+      }
+    },
+    {
+      "label": "Analysis",
+      "file_name": "collaborator-live.sqlite3",
+      "scope": "explicit_local_sqlite_file",
+      "read_only": true,
+      "integrity_ok": true,
+      "foreign_key_violations": 0,
+      "counts": {
+        "research_company": 16938,
+        "research_researchjob": 461,
+        "research_sourcedocument": 553,
+        "research_providercall": 2084
+      },
+      "applied_migrations": {
+        "research": [
+          "0001_initial",
+          "0002_sourcedocument_evidencecapture_document_and_more",
+          "0003_researchjob_checkpoint_researchjob_claim_count_and_more",
+          "0004_deletionreceipt_evidencecapture_collected_at_and_more",
+          "0005_service_controls",
+          "0006_research_v2",
+          "0007_company_registry",
+          "0008_manual_showcase"
+        ]
+      },
+      "unapplied_files_in_existing_local_apps": {},
+      "job_states": {
+        "completed": 441,
+        "failed": 20
+      },
+      "pipeline_versions": {
+        "corpus-v1": 4,
+        "fixture-v1": 7,
+        "public-ai-v1": 442,
+        "public-v1": 8
+      },
+      "completed_job_results": {
+        "outcomes": {
+          "no_information": 395,
+          "answered": 10,
+          "ambiguous": 2,
+          "partial": 34
+        },
+        "identity_statuses": {
+          "not_found": 360,
+          "confirmed": 9,
+          "ambiguous": 2,
+          "probable": 70
+        },
+        "with_supported_facts_using_current_core_adapter": 43,
+        "supported_fact_occurrences_not_unique": 109,
+        "unreadable_results": 0,
+        "by_pipeline": {
+          "public-v1": {
+            "completed": 3,
+            "with_supported_facts": 0
+          },
+          "public-ai-v1": {
+            "completed": 428,
+            "with_supported_facts": 34
+          },
+          "corpus-v1": {
+            "completed": 4,
+            "with_supported_facts": 3
+          },
+          "fixture-v1": {
+            "completed": 6,
+            "with_supported_facts": 6
+          }
+        }
+      }
+    }
+  ],
+  "analysis_default_file_comparison": {
+    "label": "Analysis",
+    "file_name": "db.sqlite3",
+    "scope": "explicit_local_sqlite_file",
+    "read_only": true,
+    "integrity_ok": true,
+    "foreign_key_violations": 0,
+    "counts": {
+      "research_company": 159,
+      "research_researchjob": 2,
+      "research_sourcedocument": 1,
+      "research_providercall": 8
+    },
+    "applied_migrations": {
+      "research": [
+        "0001_initial",
+        "0002_sourcedocument_evidencecapture_document_and_more",
+        "0003_researchjob_checkpoint_researchjob_claim_count_and_more",
+        "0004_deletionreceipt_evidencecapture_collected_at_and_more",
+        "0005_service_controls",
+        "0006_research_v2",
+        "0007_company_registry",
+        "0008_manual_showcase"
+      ]
+    },
+    "unapplied_files_in_existing_local_apps": {},
+    "job_states": {
+      "completed": 2
+    },
+    "pipeline_versions": {
+      "public-ai-v1": 2
+    },
+    "completed_job_results": {
+      "outcomes": {
+        "no_information": 2
+      },
+      "identity_statuses": {
+        "not_found": 2
+      },
+      "with_supported_facts_using_current_core_adapter": 0,
+      "supported_fact_occurrences_not_unique": 0,
+      "unreadable_results": 0,
+      "by_pipeline": {
+        "public-ai-v1": {
+          "completed": 2,
+          "with_supported_facts": 0
+        }
+      }
+    }
+  }
+}

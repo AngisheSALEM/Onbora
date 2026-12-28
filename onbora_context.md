@@ -1,6 +1,6 @@
 # Contexte Général du Projet Onbora
 
-Dernière mise à jour : 6 novembre 2026
+Dernière mise à jour : 27 décembre 2026
 
 ---
 
@@ -490,3 +490,15 @@ réalisé hors du dépôt applicatif.
   Le film conserve la bande-son de la v10.2, nettoyée depuis les rushes avec reprise du premier « Onbora »
   et de la fin du mot « entreprises ». Sources dans `Projet Remotion/src/v103`, `tools/v103` et
   `audio-source/v102`. Les versions précédentes sont conservées.
+
+---
+
+## 18. Core AI V2 — plan validé et démarrage de l'étape 0 (27 décembre 2026)
+
+Validation explicite de l'utilisateur : « Oui j'accepte, ajoute le plan à notre historique de contexte et commence l'étape 0. »
+
+- **Plan de référence validé** : [PLAN_IMPLEMENTATION_CORE_AI_V2.md](PLAN_IMPLEMENTATION_CORE_AI_V2.md), établi à partir de `ONBORA_CORE_AI_V2_WORKFLOW (7).md` (version 1.0). Ses onze étapes, dépendances, critères de sortie G0–G10 et correspondances A01–A16 gouvernent l'exécution de la refonte.
+- **Ordre retenu** : état initial et contrats → corrections P0 → dossier/preuves → ingestion → retrieval évalué → décision déterministe → orchestration/rendus → validation terrain/événements → veille/radar/analytics → pilote et bascule. La prédiction reste conditionnée à un historique mature et à une validation distincte.
+- **Principes** : monolithe Django modulaire in-process, réutilisation des modèles existants, accès contrôlés, preuves attribuables, inconnues conservées, versions/idempotence/transactions et migration réversible. Les paramètres et mesures historiques du workflow ne sont pas présentés comme des mesures actuelles ou des seuils déjà validés.
+- **Priorité active** : étape 0, inventaire et préparation des contrats. Démarrage autorisé ; G0 n'est pas encore franchi. Les changements fonctionnels, migrations de données et bascules des étapes suivantes ne sont pas réalisés par cette validation.
+- **Suivi** : les résultats vérifiables de l'étape 0 sont consignés dans ses livrables ; toute admission ultérieure de résultats majeurs dans cet historique suit la règle 3 de `agent.md`.

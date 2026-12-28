@@ -1,5 +1,15 @@
 # Plan de Tests Unitaires — Onbora
 
+### Core AI V2 — état initial de l'étape 0 (27 décembre 2026)
+
+- Plan validé : `PLAN_IMPLEMENTATION_CORE_AI_V2.md` ; résultats détaillés et limites : `docs/core-ai-v2/ETAPE_0_INVENTAIRE.md`.
+- Suite complète sur `onbora.test_settings`, fournisseur `fake`, connexions externes bloquées : 1 391 tests exécutés, un échec dans `apps.kam.test_seed_portfolios.KamPortfolioSeedTests.test_seed_is_idempotent_and_preserves_existing_accounts` (snapshots radar 80 → 160 au second seed). État initial à résoudre, pas un résultat au vert.
+- Reprise des suites ciblées de l'audit Core : 98 tests réussis. Tests Django sur base dédiée ; aucune mesure de précision métier ni de performance fournisseur déduite de ces tests.
+- Contrats préparatoires : schéma Draft 2020-12 valide, 15 définitions et 10 assertions positives/négatives réussies (`docs/core-ai-v2/contract-validation.json`). Aucun branchement runtime.
+- Outil d'inventaire : contrôle sur base isolée du maintien des octets source, de l'accès en lecture seule, des agrégats et de l'absence de contenu client brut dans le rapport.
+- Contrat Research V2 Core/Analysis : égalité structurelle des exports vérifiée. Audits complets : 430 fichiers Python et 364 fichiers UI examinés, sans anomalie signalée par les hooks existants.
+- Évaluation commerciale : 24 cas de contrat FR/EN préparés, tous en attente de double revue. Le corpus indépendant de 150–300 décisions annotées, les tests de charge et les validations de restauration restent à réaliser. G0 non franchi.
+
 ### Core AI, contexte de compte et hypothèses étayées — 12 novembre 2026
 
 - `apps.ai_core.test_account_context` : import du registre, CRM, parc et historique lus par

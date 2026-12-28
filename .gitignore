@@ -47,6 +47,9 @@ Thumbs.db
 !backend/resources/**/*.md
 !b2b_news_feed_formats.md
 !COMPARATIF_SECTORIEL_ENTREPRISES.md
+!PLAN_IMPLEMENTATION_CORE_AI_V2.md
+!docs/core-ai-v2/*.md
+!unit_tests_plan.md
 
 
 # Documentation local files

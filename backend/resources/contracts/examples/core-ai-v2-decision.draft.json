@@ -1,0 +1,40 @@
+{
+  "id": "obs1",
+  "scope_id": "scope1",
+  "enterprise_id": "ent1",
+  "schema_version": "decision.v2.draft1",
+  "dossier_id": "dossier1",
+  "dossier_version": 1,
+  "catalog_version": "catalog1",
+  "goal": "research",
+  "need_id": null,
+  "offer_version_id": null,
+  "eligibility": "unknown",
+  "evidence_ids": [],
+  "counter_evidence_ids": [],
+  "score": {
+    "policy_version": "priority.v1",
+    "kind": "lead_priority",
+    "status": "not_evaluated",
+    "coverage": null,
+    "observed": null,
+    "lower": null,
+    "upper": null,
+    "missing_dimensions": [
+      "need"
+    ],
+    "blocking_reason": null
+  },
+  "conversion_probability": null,
+  "next_action": "research_again",
+  "requires_human_validation": true,
+  "approval_status": "not_requested",
+  "approved_by": null,
+  "policy_version": "priority.v1",
+  "ai_run_ids": [],
+  "as_of": "2026-12-27T12:00:00Z",
+  "expires_at": null,
+  "missing_information": [
+    "need"
+  ]
+}

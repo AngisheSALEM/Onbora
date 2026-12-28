@@ -1,0 +1,56 @@
+{
+  "schema": "core-ai-v2.draft.schema.json",
+  "runtime_connected": false,
+  "checks": [
+    {
+      "definition": "Observation",
+      "expected_valid": true,
+      "passed": true
+    },
+    {
+      "definition": "Observation",
+      "expected_valid": false,
+      "passed": true
+    },
+    {
+      "definition": "Observation",
+      "expected_valid": false,
+      "passed": true
+    },
+    {
+      "definition": "Need",
+      "expected_valid": true,
+      "passed": true
+    },
+    {
+      "definition": "Need",
+      "expected_valid": false,
+      "passed": true
+    },
+    {
+      "definition": "DecisionRecord",
+      "expected_valid": true,
+      "passed": true
+    },
+    {
+      "definition": "DecisionRecord",
+      "expected_valid": false,
+      "passed": true
+    },
+    {
+      "definition": "DecisionRecord",
+      "expected_valid": false,
+      "passed": true
+    },
+    {
+      "definition": "DecisionRecord",
+      "expected_valid": false,
+      "passed": true
+    },
+    {
+      "definition": "DecisionRecord",
+      "expected_valid": false,
+      "passed": true
+    }
+  ]
+}
