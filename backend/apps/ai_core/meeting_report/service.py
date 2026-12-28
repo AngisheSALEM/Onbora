@@ -37,12 +37,18 @@ def _quotes(items, source, limit=8):
 
 
 class MeetingReportEngine(BaseAIEngine):
+    @staticmethod
+    def prepare_account_review(enterprise_id,user,*,transcript,external_id=None):
+        from ..services.field_review import prepare_review
+        return prepare_review(enterprise_id,user,text=transcript,source_system='meeting_report',external_id=external_id)
+
     def generate(self, *, source_type, notes, document_text, next_action='', owner='', due_date=None):
         raw = '\n\n'.join(s.strip() for s in (notes, document_text) if s.strip())
         normalized = _normalize(raw)
         result = self.call_gemini_json(json.dumps({
             'source_type': source_type, 'notes': notes, 'document_text': document_text,
-        }, ensure_ascii=False), system_instruction=SYSTEM_PROMPT) if raw else None
+        }, ensure_ascii=False), system_instruction=SYSTEM_PROMPT,allow_fallback=False,
+            prompt_version='literal-quotes.g7.v1',schema_version='quote-lists.g7.v1') if raw else None
         result = result if isinstance(result, dict) else {}
         spans = [s.strip() for s in re.split(r'(?<=[.!?])\s+|\n+', raw) if len(s.strip()) >= 8]
         points = _quotes(result.get('summary_points'), normalized, 4) or spans[:4]

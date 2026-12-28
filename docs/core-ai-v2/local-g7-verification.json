@@ -1,0 +1,15 @@
+{
+  "scope": "local_workspace_sqlite_only",
+  "backup_created": true,
+  "migrations_applied": [
+    "0014_fieldexchange_fieldreview_and_more",
+    "0015_alter_commercialevent_occurred_at"
+  ],
+  "pending_migrations_after": 0,
+  "unknown_review_route_status": 404,
+  "strict_acquisition_enabled": true,
+  "activation_webhook_token_configured": false,
+  "external_network_calls": 0,
+  "worker_started": false,
+  "production_deployment": false
+}

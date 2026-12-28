@@ -1324,32 +1324,11 @@ class KaabuDeduplicateView(APIView):
 
 class ArrowSphereWebhookView(APIView):
     permission_classes = []
+    authentication_classes = []
 
     def post(self, request):
-        from sales.integrations.arrowsphere import ArrowSphereClient
-        client = ArrowSphereClient()
-        parsed = client.parse_activation_webhook(request.data)
-
-        if not parsed["valid"]:
-            return Response({
-                "error": "Payload invalide ou statut non-ACTIF",
-                "raw": request.data
-            }, status=status.HTTP_400_BAD_REQUEST)
-
-        tenant_id = parsed["tenant_id"]
-        activated_services = parsed["activated_services"]
-
-        enterprise = Enterprise.objects.filter(arrowsphere_tenant_id=tenant_id).first()
-        if enterprise:
-            enterprise.sync_status = "SYNCED"
-            enterprise.save()
-
-        return Response({
-            "status": "SUCCESS",
-            "message": f"Données d'activation reçues pour le tenant {tenant_id}",
-            "tenant_id": tenant_id,
-            "unlocked_services": activated_services
-        }, status=status.HTTP_200_OK)
+        from apps.ai_core.services.activation_receipt import receive_activation
+        return Response(receive_activation(request.data,request.headers.get('Authorization','')))
 
 
 # ============================================================================

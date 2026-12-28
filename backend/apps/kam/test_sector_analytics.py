@@ -53,5 +53,5 @@ class SectorAnalyticsTests(APITestCase):
                                          'active': 1, 'terminated': 0, 'upsells': 0}])
         for kind in ('ACTIVATE', 'TERMINATE', 'TERMINATE'):
             self.assertEqual(self.client.post(endpoint, {'account': second.pk, 'offer': fibre.pk,
-                                                        'kind': kind}, format='json').status_code, 204)
-        self.assertEqual(self.client.get(endpoint, {'offer': fibre.pk}).data['chart'][0]['terminated'], 1)
+                                                        'kind': kind}, format='json').status_code, 400)
+        self.assertEqual(self.client.get(endpoint, {'offer': fibre.pk}).data['chart'][0]['terminated'], 0)

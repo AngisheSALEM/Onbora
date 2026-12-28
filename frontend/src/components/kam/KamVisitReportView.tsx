@@ -3,13 +3,15 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { fetchAPI } from '@/lib/api';
 import { Icons } from '@/components/shared/Icons';
-import type { KamVisitRecord, BantAnalysisData } from './KamVisitsHistoryView';
+import FieldReviewAction from './FieldReviewAction';
+import type { KamVisitRecord } from './KamVisitsHistoryView';
 
 export type VisitReportData = Pick<KamVisitRecord,
   'id' | 'enterprise_name' | 'created_at' | 'executive_summary' | 'confirmed_needs' |
   'objections_raised' | 'actions_todo' | 'follow_up_email_draft' | 'bant_scores'
 > & Partial<Pick<KamVisitRecord, 'visit_purpose_label' | 'conversion_status' | 'contact_name' | 'contact_role' | 'bant_analysis'>> & {
   raw_transcript?: string;
+  field_review_id?: string | null;
   source_label?: string;
   salesperson_name?: string;
   plaque_code?: string;
@@ -41,7 +43,6 @@ export default function KamVisitReportView({
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'report' | 'email'>('report');
   const [copiedEmail, setCopiedEmail] = useState(false);
-  const [syncingCrm, setSyncingCrm] = useState(false);
   const [syncCrmMessage, setSyncCrmMessage] = useState<string | null>(null);
   const [isVerbatimExpanded, setIsVerbatimExpanded] = useState(false);
 
@@ -72,6 +73,8 @@ export default function KamVisitReportView({
 
   useEffect(() => {
     const controller = new AbortController();
+    queueMicrotask(() => {
+    if (controller.signal.aborted) return;
     if (initialReport) {
       setReport(initialReport);
       setLoading(false);
@@ -84,25 +87,10 @@ export default function KamVisitReportView({
       setLoading(false);
       setError("Rapport de visite introuvable.");
     }
+    });
     return () => controller.abort();
   }, [reportId, initialReport, loadReport]);
 
-  const handleSyncDynamics = async () => {
-    if (!report) return;
-    setSyncingCrm(true);
-    setSyncCrmMessage(null);
-    try {
-      const res = await fetchAPI(`/api/kam/visits/${report.id}/sync-crm/`, { method: 'POST' });
-      setSyncCrmMessage(res?.detail || "Synchronisé avec Microsoft Dynamics 365");
-      setTimeout(() => setSyncCrmMessage(null), 4000);
-      loadReport(report.id);
-    } catch {
-      setSyncCrmMessage("Erreur lors de la synchronisation CRM.");
-      setTimeout(() => setSyncCrmMessage(null), 4000);
-    } finally {
-      setSyncingCrm(false);
-    }
-  };
 
   const copyEmailToClipboard = async (text: string) => {
     if (!text) return;
@@ -165,9 +153,6 @@ export default function KamVisitReportView({
   };
 
   const bant = report?.bant_analysis || report?.bant_scores;
-  const discoveredNeeds = (bant?.discovered_needs && bant.discovered_needs.length > 0)
-    ? bant.discovered_needs
-    : (report?.confirmed_needs || []);
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-y-auto bg-[#ECEAE5] dark:bg-[#242124] p-6 md:p-8 select-text transition-colors duration-300">
@@ -212,14 +197,6 @@ export default function KamVisitReportView({
         {/* Action Buttons on Right */}
         {report && (
           <div className="flex items-center gap-2.5 flex-wrap">
-            {/* {allowCrmSync && <button
-              onClick={handleSyncDynamics}
-              disabled={syncingCrm}
-              className="px-3.5 py-2 bg-white dark:bg-[#282528] hover:bg-zinc-100 dark:hover:bg-[#363336] text-zinc-800 dark:text-zinc-200 text-xs font-semibold rounded-xl border border-black/5 dark:border-white/5 shadow-xs cursor-pointer transition-all flex items-center gap-1.5 disabled:opacity-50"
-            >
-              <Icons.RefreshCw size={13} className={syncingCrm ? "animate-spin" : ""} />
-              <span>{syncingCrm ? "Synchronisation..." : "Pousser vers Dynamics 365"}</span>
-            </button>} */}
             <button
               onClick={() => copyEmailToClipboard(report.follow_up_email_draft)}
               disabled={!report.follow_up_email_draft}
@@ -241,6 +218,7 @@ export default function KamVisitReportView({
       )}
 
       {/* 2. DISCREET TABS (Minimalist underline style, identical to PreCallView) */}
+      {report?.field_review_id && !loading && !error && <FieldReviewAction reviewId={report.field_review_id} />}
       {report && !loading && !error && (
         <div className="flex items-center gap-4 sm:gap-8 mb-6">
           <button

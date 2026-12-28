@@ -38,15 +38,18 @@ def record_contract(enterprise, service, kind):
         raise ValidationError({'detail': 'La résiliation nécessite un contrat actif identifiable. Vérifiez le parc du compte.'})
 
 
+@transaction.atomic
 def record_catalog_view(user, service_id):
     if getattr(user, 'role', None) != 'CLIENT_B2B' or not user.company_name or not user.email:
         return
     matches = list(Enterprise.objects.filter(name__iexact=user.company_name,
                                              contact_email__iexact=user.email).values_list('pk', flat=True)[:2])
     if len(matches) == 1:
-        SectorOfferEvent.objects.get_or_create(
+        event,_=SectorOfferEvent.objects.get_or_create(
             enterprise_id=matches[0], service_id=service_id, kind=SectorOfferEvent.Kind.VIEWED,
-            day=timezone.localdate())
+            day=timezone.localdate(),defaults={'recorded_by':user})
+        from apps.ai_core.services.sector_event_projection import project_sector_event
+        project_sector_event(event)
 
 
 def sector_overview(user, sector, city, days, offer, account_search=''):

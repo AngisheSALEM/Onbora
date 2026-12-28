@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:intl/intl.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import '../../../common/constants/app_constants.dart';
@@ -6,6 +7,7 @@ import '../../../common/screen/widget/skeleton_loader.dart';
 import '../data/kam_meeting_draft.dart';
 import '../data/kam_repository.dart';
 import 'kam_workspace_screen.dart';
+import 'widget/field_review_editor.dart';
 
 class KamMeetingReportScreen extends StatefulWidget {
   final KamRecord? appointment;
@@ -31,7 +33,10 @@ class _KamMeetingReportScreenState extends State<KamMeetingReportScreen> {
   String documentName = '';
   String token = '';
   KamRecord insights = {};
+  KamRecord? fieldReview;
+  KamRecord? fieldSelection;
   String? dueDate;
+  String? occurredAt;
   String? error;
   bool busy = false;
   bool reviewing = false;
@@ -57,6 +62,7 @@ class _KamMeetingReportScreenState extends State<KamMeetingReportScreen> {
     'next_action': action.text,
     'owner': owner.text,
     'due_date': dueDate,
+    'occurred_at': occurredAt,
   };
 
   @override
@@ -95,6 +101,7 @@ class _KamMeetingReportScreenState extends State<KamMeetingReportScreen> {
           ? data['source_type']
           : 'NOTES';
       dueDate = data['due_date']?.toString();
+      occurredAt = data['occurred_at']?.toString();
     } catch (_) {
       error =
           'Le brouillon local ne peut pas être restauré. Vérifiez vos notes.';
@@ -202,6 +209,10 @@ class _KamMeetingReportScreenState extends State<KamMeetingReportScreen> {
       email.text = result['follow_up_email_draft']?.toString() ?? '';
       token = response['draft_token'].toString();
       insights = KamRepository.record(response['insights']);
+      if (response['field_review'] is Map) {
+        fieldReview=KamRepository.record(response['field_review']);
+        fieldSelection=reviewSelection(fieldReview!);
+      }
       setState(() => reviewing = true);
     } catch (_) {
       if (mounted) {
@@ -221,6 +232,29 @@ class _KamMeetingReportScreenState extends State<KamMeetingReportScreen> {
       .where((s) => s.isNotEmpty)
       .toList();
 
+  Future<void> _reloadReview() async {
+    if (fieldReview == null || fieldSelection == null || busy) return;
+    setState(() { busy=true; error=null; });
+    try {
+      final updated=await repo.rebaseReview(fieldReview!['id'],fieldSelection!);
+      if (mounted) { setState(() {
+        fieldReview=updated;
+        fieldSelection={...fieldSelection!,'revision':updated['revision'],'expected_version':updated['base_version'],'proposed':updated['changes']};
+      }); }
+    } catch (_) {
+      if (mounted) setState(() => error='La revue ne peut pas être actualisée. Vos corrections sont conservées.');
+    } finally { if (mounted) { setState(() => busy=false); } }
+  }
+
+  Future<void> _pickOccurrence() async {
+    final day=await showDatePicker(context: context,initialDate: DateTime.now(),firstDate: DateTime(2020),lastDate: DateTime.now());
+    if (day==null || !mounted) return;
+    final time=await showTimePicker(context: context,initialTime: TimeOfDay.now());
+    if (time==null || !mounted) return;
+    setState(() => occurredAt=DateTime(day.year,day.month,day.day,time.hour,time.minute).toUtc().toIso8601String());
+    _changed();
+  }
+
   Future<void> _save() async {
     if (busy || summary.text.trim().isEmpty) return;
     FocusScope.of(context).unfocus();
@@ -237,6 +271,7 @@ class _KamMeetingReportScreenState extends State<KamMeetingReportScreen> {
           'objections_raised': _lines(objections),
           'actions_todo': _lines(actions),
           'follow_up_email_draft': email.text,
+          if (fieldSelection != null) 'dossier_review': fieldSelection,
         }),
       );
       if (!mounted) return;
@@ -264,7 +299,7 @@ class _KamMeetingReportScreenState extends State<KamMeetingReportScreen> {
       if (mounted) {
         setState(
           () => error =
-              'Le compte rendu n’a pas pu être enregistré. Réessayez ou revenez aux notes pour préparer un nouveau brouillon.',
+              'Le compte rendu n’a pas pu être enregistré. Vos corrections sont conservées ; actualisez le diff si le dossier a changé, puis réessayez.',
         );
       }
     } finally {
@@ -356,6 +391,9 @@ class _KamMeetingReportScreenState extends State<KamMeetingReportScreen> {
                   ),
                 ),
               if (reviewing) ...[
+                if (fieldReview != null && fieldSelection != null)
+                  FieldReviewEditor(review: fieldReview!,selection: fieldSelection!,
+                    onChanged: (value) => setState(() => fieldSelection=value),onReload: _reloadReview),
                 const Text(
                   'Relire avant d’enregistrer',
                   style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600),
@@ -363,7 +401,7 @@ class _KamMeetingReportScreenState extends State<KamMeetingReportScreen> {
                 const SizedBox(height: 24),
                 _card([_field('Synthèse', summary, lines: 5)]),
                 _card([
-                  _field('Besoins confirmés · un par ligne', needs, lines: 2),
+                  _field('Besoins rapportés · un par ligne', needs, lines: 2),
                 ]),
                 _field(
                   'Objections et blocages · un par ligne',
@@ -417,6 +455,8 @@ class _KamMeetingReportScreenState extends State<KamMeetingReportScreen> {
                   child: const Text('Revenir aux notes'),
                 ),
               ] else ...[
+                TextButton(onPressed: _pickOccurrence,child: Text(occurredAt==null ? 'Date de l’échange · si connue' :
+                  DateFormat('dd/MM/yyyy HH:mm').format(DateTime.parse(occurredAt!).toLocal()))),
                 const Text(
                   'Reprenez vos notes, un échange ou un document pour préparer le suivi.',
                   style: TextStyle(fontSize: 13, height: 1.618),

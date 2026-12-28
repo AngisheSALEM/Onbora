@@ -32,7 +32,13 @@ def inspect_dossier(dossier):
             if not texts or NEGATION.search(plain(data['statement'])) or not any(data['statement'] in text for text in texts):
                 reason = 'need_confirmation_not_entailed'
         field = data.get('field')
-        if record['kind']=='observation' and data.get('status')=='supported' and field not in CRITICAL:
+        outcome=field=='commercial_outcome' and data.get('status')=='supported'
+        if outcome:
+            patterns={'won':r'(contrat|vente|opportunit).{0,50}(sign|gagn|won)',
+                      'lost':r'(client|contrat|vente|proposition|opportunit).{0,50}(refus|perdu|lost)'}
+            pattern=patterns.get(data.get('value'))
+            if not pattern or NEGATION.search(source) or not re.search(pattern,source): reason='commercial_outcome_not_entailed'
+        if record['kind']=='observation' and data.get('status')=='supported' and field not in CRITICAL and not outcome:
             value=data.get('value')
             if value is None or not source or plain(value) not in source or NEGATION.search(source):
                 reason='value_not_in_source'

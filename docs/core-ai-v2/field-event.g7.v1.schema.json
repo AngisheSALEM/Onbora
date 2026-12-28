@@ -1,0 +1,67 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "event_type": {
+      "enum": [
+        "proposal",
+        "refusal",
+        "no_response",
+        "won",
+        "lost",
+        "activation",
+        "renewal",
+        "termination",
+        "correction"
+      ],
+      "title": "Event Type",
+      "type": "string"
+    },
+    "quote": {
+      "maxLength": 5000,
+      "minLength": 1,
+      "title": "Quote",
+      "type": "string"
+    },
+    "start": {
+      "minimum": 0,
+      "title": "Start",
+      "type": "integer"
+    },
+    "end": {
+      "exclusiveMinimum": 0,
+      "title": "End",
+      "type": "integer"
+    },
+    "speaker": {
+      "enum": [
+        "customer",
+        "seller",
+        "unknown",
+        "interpretation"
+      ],
+      "title": "Speaker",
+      "type": "string"
+    },
+    "compensates": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Compensates"
+    }
+  },
+  "required": [
+    "event_type",
+    "quote",
+    "start",
+    "end",
+    "speaker"
+  ],
+  "title": "ReviewedEvent",
+  "type": "object"
+}

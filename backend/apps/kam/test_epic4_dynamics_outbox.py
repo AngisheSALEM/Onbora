@@ -89,22 +89,31 @@ class Epic4DynamicsOutboxTestCase(APITestCase):
 
     @patch('accounts.dynamics_service.DynamicsConnectionService.client')
     def test_post_call_sync_crm_view_enqueues_and_processes(self, connection_client):
+        from apps.ai_core.services.field_review import prepare_review
+        from apps.ai_core.services.field_validation import validate_review
+        from apps.ai_core.models import FieldExchange
+        self.enterprise.crm_id='438c7d27-44ce-4b8d-805d-6c93465955d0'
+        self.enterprise.save(update_fields=['crm_id'])
+        draft=prepare_review(self.enterprise.pk,self.kam_user,text='Rencontre avec le client.')
+        validate_review(draft['id'],self.kam_user,revision=1,expected_version=draft['base_version'],proposed=[])
+        self.report.crm_payload['field_review_id']=draft['id']; self.report.save(update_fields=['crm_payload'])
         connection_client.return_value = DataverseClient(simulation_mode=True)
         url = reverse('kam-visit-sync-crm', kwargs={'report_id': self.report.id})
         response = self.client.post(url)
 
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data["outbox_status"], "SUCCEEDED")
+        self.assertEqual(response.status_code, status.HTTP_202_ACCEPTED)
+        self.assertEqual(response.data["outbox_status"], "pending")
         self.assertTrue(response.data["outbox_operation_id"])
 
         # Check database records
         self.report.refresh_from_db()
-        self.assertEqual(self.report.crm_sync_status, 'SYNCED_DYNAMICS')
-        self.assertIsNotNone(self.report.synced_at)
+        self.assertEqual(self.report.crm_sync_status, 'PENDING')
+        self.assertIsNone(self.report.synced_at)
+        connection_client.assert_not_called()
 
-        sync_op = SyncOperation.objects.get(id=response.data["outbox_operation_id"])
-        self.assertEqual(sync_op.status, 'SUCCEEDED')
-        self.assertEqual(sync_op.entity_type, 'APPOINTMENT')
+        sync_op = FieldExchange.objects.get(id=response.data["outbox_operation_id"])
+        self.assertEqual(sync_op.state, 'pending')
+        self.assertEqual(self.client.post(url).data['outbox_operation_id'],str(sync_op.pk))
 
     def test_worker_retry_on_transient_error(self):
         class FailingClient(DataverseClient):

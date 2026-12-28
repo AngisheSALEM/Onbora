@@ -571,3 +571,12 @@ Accord explicite : « Oui j'accepte, ajoute ces résultats à notre historique e
 - **Preuves admises** : 1 495 tests backend réussis, puis 21 tests ciblés après ajustements ; sur copie, 1 341 décisions sans doublon, toutes LEAD et aucune offre éligible inventée. Migration 0012 vérifiée sur copies et non appliquée à la base active dans ce lot.
 - **Limites admises** : rendus V1 non basculés, précision indépendante et exploitation réelle non validées. Les règles catalogue manquantes restent inconnues.
 - **Suite autorisée** : étape 6, orchestration, validation, traçabilité et convergence des restitutions ; retour avec résultats avant toute étape 7.
+
+### Résultats de l'étape 6 — admission validée par l'utilisateur
+
+Accord explicite : « Oui j'accepte, ajoute ces résultats à notre historique et passe à l'étape 7. Reviens vers moi quand tu as terminé avec les résultats. »
+
+- **Lot admis** : `30febb2` sur `dev`, orchestration bornée, restitution commune du dossier et de la décision, contrôle conservateur des assertions, registre AIRun, Web/Flutter/PDF et historique copilote par références.
+- **Preuves admises** : 1 516 tests backend et 21 tests mobiles réussis, build et typage Web validés ; sur copie, 1 341 comptes/décisions et comparaison des cinq objectifs sur 20 comptes. Migrations 0012–0013 appliquées à la SQLite locale après sauvegarde, transport strict maintenu.
+- **Réserves admises** : validation indépendante et production non établies ; 20 erreurs et deux avertissements historiques du lint Copilot inchangés. Les notes éditées restent des brouillons tant qu'elles ne sont pas publiées dans le dossier.
+- **Suite autorisée** : étape 7, boucle terrain, diff validable, journal canonique et échanges CRM autorisés/idempotents ; retour avec résultats avant l'étape 8.

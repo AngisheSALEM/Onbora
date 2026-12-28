@@ -148,7 +148,8 @@ class PostCallExecutionDetailView(APIView):
         if user.role == User.KAM and report.kam_id != user.id:
             return Response({"detail": "Accès refusé."}, status=status.HTTP_403_FORBIDDEN)
 
-        data = CommercialIntelligenceService.generate_post_call_execution(report)
+        from apps.ai_core.services.post_call_review import post_call_review
+        data = post_call_review(report,request.user)
         return Response(data, status=status.HTTP_200_OK)
 
 
@@ -160,9 +161,6 @@ class PostCallSyncCrmView(APIView):
     permission_classes = [IsKAMOrAdmin]
 
     def post(self, request, report_id):
-        from .models import SyncOperation
-        from .integrations.dynamics.worker import DynamicsOutboxWorker
-
         try:
             report = KamVisitReport.objects.select_related('enterprise', 'kam').get(id=report_id)
         except KamVisitReport.DoesNotExist:
@@ -172,46 +170,8 @@ class PostCallSyncCrmView(APIView):
         if user.role == User.KAM and report.kam_id != user.id:
             return Response({"detail": "Accès refusé."}, status=status.HTTP_403_FORBIDDEN)
 
-        # Insertion transactionnelle dans l'Outbox PostgreSQL
-        from accounts.dynamics_service import DynamicsConnectionService
-        from .integrations.dynamics.client import DataverseClientException
-        try:
-            crm_client = DynamicsConnectionService.client()
-        except DataverseClientException as exc:
-            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-
-        sync_op = SyncOperation.objects.create(
-            target_system='DYNAMICS_365',
-            entity_type='APPOINTMENT',
-            entity_id=str(report.id),
-            operation='CREATE',
-            payload={
-                'subject': f"Compte-Rendu : {report.enterprise.name} ({report.kam.username})",
-                'description': report.executive_summary,
-                'confirmed_needs': report.confirmed_needs,
-                'actions_todo': report.actions_todo,
-                'regarding_account_id': report.enterprise.crm_id or str(report.enterprise.id),
-            },
-            status='PENDING'
-        )
-
-        # Déclenchement du worker (mode immédiat pour confirmation en direct)
-        worker = DynamicsOutboxWorker(client=crm_client)
-        worker.process_pending_operations(batch_size=5)
-
-        sync_op.refresh_from_db()
-        report.refresh_from_db()
-
-        return Response({
-            "detail": f"Compte-rendu envoyé à la file d'attente Dynamics 365 pour {report.enterprise.name}.",
-            "crm_system": "Microsoft Dynamics 365 Sales (Dataverse OData v9.2)",
-            "outbox_operation_id": str(sync_op.id),
-            "outbox_status": sync_op.status,
-            "report_sync_status": report.crm_sync_status,
-            "remote_activity_id": sync_op.remote_id or None,
-            "synced_at": (report.synced_at or timezone.now()).strftime("%d/%m/%Y %H:%M:%S"),
-            "crm_account_id": report.enterprise.crm_id or f"CRM-ACC-{report.enterprise.id:04d}"
-        }, status=status.HTTP_200_OK)
+        from apps.ai_core.services.field_validation import authorize_report_exchange
+        return Response(authorize_report_exchange(report,user),status=status.HTTP_202_ACCEPTED)
 
 
 class LeadScoringListView(APIView):

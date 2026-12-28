@@ -1,4 +1,6 @@
 from django.urls import reverse
+from django.test import override_settings
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 from accounts.models import User
@@ -351,10 +353,13 @@ class KaabuClientTestCase(APITestCase):
         self.assertIn("matches", response.data)
         self.assertGreaterEqual(response.data["total_matches"], 1)
 
+    @override_settings(ONBORA_ACTIVATION_WEBHOOK_TOKEN='local-test-token')
     def test_arrowsphere_webhook_view(self):
         ent = Enterprise.objects.create(name="Client Cloud", arrowsphere_tenant_id="TENANT-99")
         url = reverse('arrowsphere-webhook')
+        self.client.credentials(HTTP_AUTHORIZATION='Bearer local-test-token')
         response = self.client.post(url, {
+            'event_id':'provider-99','activation_date':timezone.now().isoformat(),
             "tenant_id": "TENANT-99",
             "status": "ACTIVE",
             "activated_services": ["MICROSOFT_365_BUSINESS_PREMIUM"]

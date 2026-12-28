@@ -312,8 +312,8 @@ class KamAppointmentPurposeTests(APITestCase):
         serialized = serialize_kam_visit_report(report)
         self.assertIn('bant_scores', serialized)
         self.assertIn('bant_analysis', serialized)
-        self.assertTrue(serialized['bant_scores']['decision_maker_contacted'])
-        self.assertEqual(serialized['bant_scores']['signature_timeline'], "Sous 15 jours")
+        self.assertFalse(serialized['bant_scores']['decision_maker_contacted'])
+        self.assertEqual(serialized['bant_scores']['signature_timeline'], "Non précisé")
         self.assertTrue(len(serialized['bant_scores']['discovered_needs']) > 0)
 
     def test_vocal_meeting_bant_qualification_without_decision_maker_or_timeline(self):

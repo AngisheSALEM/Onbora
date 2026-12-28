@@ -41,9 +41,12 @@ class SectorAnalyticsView(APIView):
         enterprise = get_object_or_404(sector_accounts(request.user), pk=values['account'])
         service = get_object_or_404(ServiceCatalog, pk=values['offer'])
         if values['kind'] in ('ACTIVATE', 'TERMINATE'):
-            record_contract(enterprise, service, values['kind'])
-            return Response(status=204)
-        SectorOfferEvent.objects.get_or_create(
+            raise serializers.ValidationError('L’activation exige une notification fournisseur ; la résiliation exige une déclaration client validée dans le dossier.')
+        from django.db import transaction
+        from apps.ai_core.services.sector_event_projection import project_sector_event
+        with transaction.atomic():
+            item,_=SectorOfferEvent.objects.get_or_create(
             enterprise=enterprise, service=service, kind=values['kind'], day=timezone.localdate(),
             defaults={'recorded_by': request.user})
+            project_sector_event(item)
         return Response(status=204)

@@ -21,8 +21,10 @@ parser.add_argument('--analysis-root', type=Path, required=True)
 parser.add_argument('--analysis-db', type=Path, required=True)
 parser.add_argument('--analysis-ledger', type=Path)
 parser.add_argument('--output', type=Path, required=True)
+parser.add_argument('--analysis-timeout',type=int,default=60,help='Bounded timeout in seconds for the isolated Analysis exercise (30–300).')
 parser.add_argument('--dossier-backfill', action='store_true', help='Exercise dossier backfill on the restored copy only.')
 args = parser.parse_args()
+if not 30<=args.analysis_timeout<=300: raise ValueError('Analysis timeout must be between 30 and 300 seconds')
 root = Path(__file__).resolve().parents[1]
 analysis = args.analysis_root.resolve(strict=True)
 output = args.output.resolve()
@@ -244,7 +246,7 @@ print(json.dumps({'migration_history_consistent': True, 'pending_migrations_befo
     'duration_seconds': report['duration_seconds']}))
 ''', analysis, Path(sys.executable), 'config.settings',
     {'ONBORA_DB_PATH': str(work / 'analysis-working.sqlite3'), 'ONBORA_DELETION_LEDGER_PATH': str(ledger_target),
-     'G0_CORE_ROOT': str(root)})
+     'G0_CORE_ROOT': str(root)},timeout_seconds=args.analysis_timeout)
 
 source_unchanged = {name: digest(path) == before[name] for name, path in sources.items()}
 assert all(source_unchanged.values())
@@ -255,6 +257,7 @@ report = {'measured_at_utc': datetime.now(timezone.utc).isoformat(), 'scope': 'l
           'source_deletion_ledger_unchanged': ledger_unchanged,
           'python_runtime': sys.version.split()[0],
           'network': 'non_loopback_connections_blocked', 'onbora': onbora_result, 'analysis': analysis_result,
+          'analysis_timeout_seconds':args.analysis_timeout,
           'limitations': ['No production restore, server or worker launched.', 'The deletion exercise modifies only isolated copies.',
                          'Application concurrency and cloud recovery are not established by this exercise.']}
 output.parent.mkdir(parents=True, exist_ok=True)

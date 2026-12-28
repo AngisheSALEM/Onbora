@@ -227,6 +227,25 @@ class DataverseClient:
         """Injecte un compte-rendu de visite dans la table 'appointments' de Dataverse."""
         return self._request_with_backoff("POST", "appointments", report_payload)
 
+    def sync_review_activity(self,activity_id: str,payload: Dict[str,Any]) -> Dict[str,Any]:
+        from uuid import UUID
+        canonical=str(UUID(activity_id))
+        if self.simulation_mode:
+            raise DataverseClientException('Connexion CRM réelle requise.',status_code=400)
+        headers={'Authorization':'Bearer '+self._get_access_token(),'Content-Type':'application/json',
+                 'OData-Version':'4.0','OData-MaxVersion':'4.0'}
+        try:
+            response=requests.request('PATCH',f'{self.resource_url}/api/data/v9.2/annotations({canonical})',
+                json=payload,headers=headers,timeout=20,allow_redirects=False)
+        except requests.RequestException:
+            raise DataverseClientException('Échange CRM temporairement indisponible.') from None
+        if response.status_code not in (200,201,204):
+            error=DataverseClientException('Échange CRM refusé.',status_code=response.status_code)
+            try: error.retry_after=min(300,max(1,int(response.headers.get('Retry-After','1'))))
+            except (TypeError,ValueError): error.retry_after=1
+            raise error
+        return {'annotationid':canonical}
+
     def sync_contact(self, contact_payload: Dict[str, Any]) -> Dict[str, Any]:
         """Synchronise un décideur / contact dans la table 'contacts' de Dataverse."""
         crm_id = contact_payload.get("contactid")

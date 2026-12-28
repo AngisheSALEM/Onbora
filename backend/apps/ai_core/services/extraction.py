@@ -17,6 +17,10 @@ PROMPT_VERSION = "extraction-1.6.0"
 
 
 class QualificationExtractor:
+    @staticmethod
+    def prepare_account_review(enterprise_id,user,*,transcript,external_id=None):
+        from .field_review import prepare_review
+        return prepare_review(enterprise_id,user,text=transcript,source_system='extraction',external_id=external_id)
     def __init__(self, model: ChatModel, catalog: CatalogDefinition) -> None:
         self.model = model
         self.catalog = catalog

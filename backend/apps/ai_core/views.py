@@ -93,6 +93,11 @@ class AIPostCallView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request) -> Response:
+        if isinstance(request.data,dict) and request.data.get('enterprise_id') is not None:
+            from .services.field_review import prepare_review
+            return Response({'field_review':prepare_review(request.data['enterprise_id'],request.user,
+                text=request.data.get('meeting_transcript',''),source_system='post_call',
+                external_id=request.headers.get('Idempotency-Key')), 'human_validation_required':True})
         try:
             inp = PostCallInput(**request.data)
             engine = get_unified_core_ai().post_call_engine
@@ -158,7 +163,7 @@ class AIAnalyzeConversationView(APIView):
         data = serializer.validated_data
         result = AISessionService.analyze_and_record(
             session_id=data["session_id"], client_name=data["client_name"],
-            transcript=data["conversation"], user=request.user)
+            transcript=data["conversation"], user=request.user,enterprise_id=data.get('enterprise_id'))
         return Response(result)
 
 

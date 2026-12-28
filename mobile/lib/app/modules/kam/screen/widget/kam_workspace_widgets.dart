@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../common/constants/app_constants.dart';
 import '../../../../common/screen/widget/skeleton_loader.dart';
 import '../../data/kam_repository.dart';
+import 'field_review_action.dart';
 
 class KamAsyncView extends StatefulWidget {
   final Future<dynamic> Function() load;
@@ -426,6 +427,12 @@ class KamDocument extends StatelessWidget {
     }
     if (data is Map) {
       final record = KamRepository.record(data);
+      if (record['field_review_id'] != null) {
+        final rest=Map<String,dynamic>.from(record)..remove('field_review_id');
+        return Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
+          FieldReviewAction(reviewId: record['field_review_id'].toString()),KamDocument(data: rest),
+        ]);
+      }
       if (record['schema_version'] == 'render.g6.v1') {
         return KamCanonicalDossier(data: record);
       }

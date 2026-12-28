@@ -180,6 +180,14 @@ def _read_snapshot(snapshot):
     withdrawn = withdrawals()
     if any((snapshot.enterprise_id, p.document.source_key) in withdrawn for p in evidence_map.values()):
         raise DossierUnavailable()
+    review_ids={r.legacy_ref.split(':')[1] for r in records.values()
+                if r.legacy_ref.startswith('review:') and r.data.get('evidence_ids')}
+    if review_ids:
+        from ..models import FieldReview
+        reviews=list(FieldReview.objects.filter(pk__in=review_ids,enterprise_id=snapshot.enterprise_id).select_related('document'))
+        if len(reviews)!=len(review_ids) or any(r.document.erased or r.document.expires_at<=timezone.now()
+                or (snapshot.enterprise_id,r.document.source_key) in withdrawn for r in reviews):
+            raise DossierUnavailable()
     offer_map = _offer_map(records.values())
     for entry in snapshot.data['records']:
         record = records[entry['id']]

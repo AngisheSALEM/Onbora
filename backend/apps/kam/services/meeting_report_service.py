@@ -21,6 +21,7 @@ MAX_FILE_SIZE = 5 * 1024 * 1024
 
 
 class ReportSourceSerializer(serializers.Serializer):
+    occurred_at = serializers.DateTimeField(required=False,allow_null=True,default=None)
     notes = serializers.CharField(required=False, allow_blank=True, max_length=30000, default='')
     source_type = serializers.ChoiceField(choices=SOURCE_TYPES, default='NOTES')
     document_text = serializers.CharField(required=False, allow_blank=True, max_length=30000, default='')
@@ -38,6 +39,7 @@ class ReportSourceSerializer(serializers.Serializer):
 
 
 class ReviewedReportSerializer(serializers.Serializer):
+    dossier_review = serializers.JSONField(required=False,allow_null=True,default=None)
     draft_token = serializers.CharField(max_length=150000)
     executive_summary = serializers.CharField(max_length=30000)
     confirmed_needs = serializers.ListField(child=serializers.CharField(max_length=2000), max_length=100)
@@ -89,6 +91,8 @@ def prepare_report(enterprise, appointment, user, data):
     source = ReportSourceSerializer(data=data)
     source.is_valid(raise_exception=True)
     values = source.validated_data
+    occurrence=values['occurred_at']
+    values['occurred_at']=occurrence.isoformat() if occurrence else None
     values['due_date'] = values['due_date'].isoformat() if values['due_date'] else None
     parts = [values['notes'], values['document_text']]
     action = values['next_action']
@@ -112,13 +116,18 @@ def prepare_report(enterprise, appointment, user, data):
         'budget_discussed': False, 'budget_range': 'Non renseigné', 'has_explicit_timeline': False,
         'signature_timeline': 'Non renseigné', 'discovered_needs': [],
     }
+    nonce=uuid4().hex
+    from apps.ai_core.services.field_review import prepare_review
+    from apps.ai_core.dossier.validation import digest
+    identity=f'appointment:{appointment.pk}:{digest(transcript or action)[:24]}' if appointment else nonce
+    review=prepare_review(enterprise.pk,user,text=transcript or action,source_system='meeting_report',external_id=identity,occurred_at=occurrence)
     token = signing.dumps({
         'user_id': user.pk, 'enterprise_id': enterprise.pk,
         'appointment_id': appointment.pk if appointment else None,
         'source': values, 'transcript': transcript, 'bant_scores': scores, 'insights': analysis['insights'],
-        'nonce': uuid4().hex,
+        'nonce': nonce, 'field_review_id':review['id'],
     }, salt=SIGNING_SALT, compress=True)
-    return {'draft': draft, 'draft_token': token, 'insights': analysis['insights']}
+    return {'draft': draft, 'draft_token': token, 'insights': analysis['insights'],'field_review':review}
 
 
 def save_reviewed_report(enterprise, appointment, user, data):
@@ -126,6 +135,7 @@ def save_reviewed_report(enterprise, appointment, user, data):
     serializer = ReviewedReportSerializer(data=data)
     serializer.is_valid(raise_exception=True)
     values = serializer.validated_data
+    dossier_review=values.pop('dossier_review')
     try:
         draft = signing.loads(values.pop('draft_token'), salt=SIGNING_SALT, max_age=86400)
     except signing.BadSignature as exc:
@@ -140,6 +150,13 @@ def save_reviewed_report(enterprise, appointment, user, data):
             enterprise=enterprise, crm_payload__draft_id=draft['nonce'],
         ).first()
         if existing:
+            if dossier_review is not None:
+                from apps.ai_core.serializers_field import ValidationInput
+                from apps.ai_core.services.field_validation import validate_review
+                from apps.ai_core.dossier.service import DossierConflict
+                if not (existing.crm_payload or {}).get('field_validation'): raise DossierConflict()
+                checked=ValidationInput(data=dossier_review); checked.is_valid(raise_exception=True)
+                validate_review(draft['field_review_id'],user,**checked.validated_data)
             return existing
         if appointment:
             appointment = KamAppointment.objects.select_for_update().get(pk=appointment.pk)
@@ -157,11 +174,21 @@ def save_reviewed_report(enterprise, appointment, user, data):
             appointment, user, draft['transcript'], '', enterprise.conversion_status,
             values['executive_summary'], values['confirmed_needs'], values['objections_raised'],
             values['follow_up_email_draft'], draft['bant_scores'], actions_todo=values['actions_todo'],
+            field_review_id=draft.get('field_review_id'),
         )
         report.crm_payload.update({
             'source': draft['source'], 'draft_id': draft['nonce'], 'reviewed_by': user.pk,
             'reviewed_at': timezone.now().isoformat(),
             'meeting_insights': draft.get('insights', {}),
+            'field_review_id':draft.get('field_review_id'),
         })
-        report.save(update_fields=['crm_payload'])
+        if dossier_review is not None:
+            from apps.ai_core.serializers_field import ValidationInput
+            from apps.ai_core.services.field_validation import validate_review
+            checked=ValidationInput(data=dossier_review); checked.is_valid(raise_exception=True)
+            report.crm_payload['field_validation']=validate_review(draft['field_review_id'],user,**checked.validated_data)
+            report.confirmed_needs=[row['statement'] for row in report.crm_payload['field_validation'].get('accepted_changes',[])
+                if row['kind']=='need' and row['status']=='confirmed']
+            report.bant_scores['discovered_needs']=report.confirmed_needs
+        report.save(update_fields=['crm_payload','confirmed_needs','bant_scores'])
         return report

@@ -1,0 +1,12 @@
+{
+  "scope": "fresh_local_sqlite_copy",
+  "validation_replay_idempotent": true,
+  "confirmed_need_events": 1,
+  "authorized_exchanges": 1,
+  "uncertain_delivery_attempts": 2,
+  "unique_remote_record_ids": 1,
+  "final_exchange_state": "succeeded",
+  "external_network_calls": 0,
+  "provider_calls": 0,
+  "source_database_bytes_unchanged": true
+}

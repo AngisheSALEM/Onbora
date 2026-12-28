@@ -57,6 +57,10 @@ def _fingerprint(*values: object) -> str:
 
 
 class ConversationService:
+    @staticmethod
+    def prepare_account_review(enterprise_id,user,*,transcript,external_id=None):
+        from .field_review import prepare_review
+        return prepare_review(enterprise_id,user,text=transcript,source_system='conversation',external_id=external_id)
     def __init__(
         self,
         *,

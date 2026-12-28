@@ -92,8 +92,17 @@ class AISessionService:
                 "metadata": metadata or {}}
 
     @classmethod
-    def analyze_and_record(cls, session_id, client_name, transcript, *, user):
+    def analyze_and_record(cls, session_id, client_name, transcript, *, user,enterprise_id=None):
         session = cls.get_or_create_session(session_id, client_name, user=user)
+        if enterprise_id is not None:
+            from .field_review import prepare_review
+            from ..dossier.validation import digest
+            review=prepare_review(enterprise_id,user,text=transcript,source_system='session',
+                external_id=f'{session.pk}:{digest(transcript)[:32]}')
+            return {'session_id':session_id,'client_name':client_name,'field_review':review,
+                'analysis':{'summary':'Échange à relire et valider dans le dossier.','detected_needs':[],
+                    'recommended_offers':[],'objections':[],'human_validation_required':True,'analysis_status':'pending_review'},
+                'human_validation_required':True}
         version = session.state_version
         history = [{"role": m.get("role"), "content": str(m.get("content", ""))[:2000]}
                    for m in (session.messages or [])[-12:]]

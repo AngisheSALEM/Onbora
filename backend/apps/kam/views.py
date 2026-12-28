@@ -562,7 +562,10 @@ def serialize_kam_visit_report(rep: KamVisitReport) -> dict:
     bant_raw = rep.bant_scores or {}
     contact_role_val = (rep.appointment.contact_role if rep.appointment else rep.enterprise.contact_role) if rep.enterprise else ""
     contact_name_val = (rep.appointment.contact_name if rep.appointment else rep.enterprise.contact_name) if rep.enterprise else ""
-    is_dm_fallback = any(k in (contact_role_val or '').lower() for k in ['directeur', 'dg', 'gérant', 'dsi', 'pdg', 'ceo', 'fondateur', 'administrateur']) or (bant_raw.get('authority', 0) >= 18)
+    reviewed=(rep.crm_payload or {}).get('field_validation',{}).get('accepted_changes',[])
+    verified={row.get('field') for row in reviewed if row.get('kind')=='observation'
+              and row.get('status')=='supported' and row.get('value') is True}
+    is_dm_fallback=False
 
     # Formatage BANT qualitatif et quantitatif
     bant_scores = {
@@ -572,20 +575,21 @@ def serialize_kam_visit_report(rep: KamVisitReport) -> dict:
         "timeline": bant_raw.get("timeline", 0),
         "total": bant_raw.get("total", 0),
         "status": bant_raw.get("status", "QUALIFIED"),
-        "decision_maker_contacted": bant_raw.get("decision_maker_contacted", is_dm_fallback),
+        "decision_maker_contacted": 'decision_maker_verified' in verified,
         "decision_maker_role": bant_raw.get("decision_maker_role") or contact_role_val or ("Décideur / Signataire" if is_dm_fallback else "Interlocuteur opérationnel"),
-        "decision_maker_notes": bant_raw.get("decision_maker_notes") or (f"{contact_name_val} dispose du pouvoir de signature final." if is_dm_fallback else f"Soumis à arbitrage par la direction générale."),
+        "decision_maker_notes": 'Pouvoir de décision documenté.' if 'decision_maker_verified' in verified else 'Pouvoir de décision à confirmer.',
         "discovered_needs": bant_raw.get("discovered_needs") or (rep.confirmed_needs or []),
-        "signature_timeline": bant_raw.get("signature_timeline") or ("Sous 15 à 30 jours" if bant_raw.get("timeline", 0) >= 15 else "Non précisé"),
-        "has_explicit_timeline": bant_raw.get("has_explicit_timeline", bant_raw.get("timeline", 0) >= 15),
+        "signature_timeline": bant_raw.get("signature_timeline") if 'timeline_confirmed' in verified else "Non précisé",
+        "has_explicit_timeline": 'timeline_confirmed' in verified,
         "timeline_notes": bant_raw.get("timeline_notes") or "",
-        "budget_discussed": bant_raw.get("budget_discussed", bant_raw.get("budget", 0) >= 12),
-        "budget_range": bant_raw.get("budget_range") or ("Budget validé" if bant_raw.get("budget", 0) >= 15 else "Non abordé"),
+        "budget_discussed": 'budget_confirmed' in verified,
+        "budget_range": bant_raw.get("budget_range") if 'budget_confirmed' in verified else "À confirmer",
         "budget_notes": bant_raw.get("budget_notes") or "",
     }
 
     return {
         "id": rep.id,
+        'field_review_id':(rep.crm_payload or {}).get('field_review_id'),
         "appointment_id": rep.appointment_id,
         "enterprise_id": rep.enterprise_id,
         "enterprise_name": rep.enterprise.name if rep.enterprise else "Client",

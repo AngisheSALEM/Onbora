@@ -1,0 +1,159 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "key": {
+      "maxLength": 100,
+      "minLength": 1,
+      "pattern": "^[\\w:.-]+$",
+      "title": "Key",
+      "type": "string"
+    },
+    "kind": {
+      "default": "need",
+      "enum": [
+        "need",
+        "observation"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "field": {
+      "default": "",
+      "maxLength": 64,
+      "title": "Field",
+      "type": "string"
+    },
+    "value": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Value"
+    },
+    "statement": {
+      "default": "",
+      "maxLength": 5000,
+      "title": "Statement",
+      "type": "string"
+    },
+    "taxonomy": {
+      "default": "other",
+      "enum": [
+        "connectivity",
+        "cloud",
+        "security",
+        "collaboration",
+        "payment",
+        "other"
+      ],
+      "title": "Taxonomy",
+      "type": "string"
+    },
+    "status": {
+      "default": "declared",
+      "enum": [
+        "declared",
+        "supported",
+        "confirmed",
+        "hypothesis",
+        "rejected",
+        "unknown"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "unit": {
+      "default": "text",
+      "enum": [
+        "text",
+        "count",
+        "USD/year",
+        "USD/month",
+        "Mbps"
+      ],
+      "title": "Unit",
+      "type": "string"
+    },
+    "quote": {
+      "maxLength": 5000,
+      "minLength": 1,
+      "title": "Quote",
+      "type": "string"
+    },
+    "start": {
+      "minimum": 0,
+      "title": "Start",
+      "type": "integer"
+    },
+    "end": {
+      "exclusiveMinimum": 0,
+      "title": "End",
+      "type": "integer"
+    },
+    "speaker": {
+      "default": "unknown",
+      "enum": [
+        "customer",
+        "seller",
+        "unknown",
+        "interpretation"
+      ],
+      "title": "Speaker",
+      "type": "string"
+    },
+    "start_ms": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Start Ms"
+    },
+    "end_ms": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "End Ms"
+    },
+    "expected_revision": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Expected Revision",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "key",
+    "quote",
+    "start",
+    "end"
+  ],
+  "title": "QuotedChange",
+  "type": "object"
+}

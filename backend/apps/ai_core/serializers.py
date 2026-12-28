@@ -25,6 +25,7 @@ class SimilarEnterpriseInput(serializers.Serializer):
 
 
 class SessionAnalyzeInput(serializers.Serializer):
+    enterprise_id = serializers.IntegerField(min_value=1,required=False)
     session_id = serializers.CharField(max_length=120)
     client_name = serializers.CharField(max_length=255, default="Compte B2B")
     conversation = serializers.CharField(max_length=20000)

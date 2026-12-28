@@ -1,4 +1,5 @@
 from django.urls import path
+from .services.field_review_views import FieldReviewCreateView,FieldReviewDetailView,FieldReviewValidationView,FieldReviewRebaseView
 from .services.account_render_views import AccountRenderView,AccountRenderPdfView
 from .services.commercial_decision_views import AccountQualificationView, QualificationDecisionView, ProposalApprovalView
 from .vector_search.canonical_views import CanonicalSearchView
@@ -26,6 +27,10 @@ from .views import (
 )
 
 urlpatterns = [
+    path('dossiers/<int:enterprise_id>/field-reviews/',FieldReviewCreateView.as_view()),
+    path('field-reviews/<uuid:review_id>/',FieldReviewDetailView.as_view()),
+    path('field-reviews/<uuid:review_id>/validate/',FieldReviewValidationView.as_view()),
+    path('field-reviews/<uuid:review_id>/rebase/',FieldReviewRebaseView.as_view()),
     path('dossiers/<int:enterprise_id>/render/',AccountRenderView.as_view(),name='account_render'),
     path('dossiers/<int:enterprise_id>/render.pdf',AccountRenderPdfView.as_view(),name='account_render_pdf'),
     path('dossiers/<int:enterprise_id>/qualification/',AccountQualificationView.as_view(),name='account_qualification'),

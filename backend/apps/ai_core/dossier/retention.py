@@ -17,10 +17,14 @@ def retire_document(document_id, principal, *, expected_version):
         record_withdrawal(doc.enterprise_id, doc.source_key)
         if doc.erased:
             return {'version': head.version, 'source_key': doc.source_key, 'erased': True}
+        from ..services.field_retention import related_sources,redact_reviews
+        source_keys,review_ids=related_sources(doc)
+        for key in sorted(source_keys): record_withdrawal(doc.enterprise_id,key)
+        redact_reviews(review_ids,doc.enterprise_id)
         DossierHead.objects.filter(pk=doc.enterprise_id).update(privacy_generation=head.generation)
         ids = {str(pk) for pk in DossierPassage.objects.filter(document__enterprise_id=doc.enterprise_id,
-            document__source_key=doc.source_key).values_list('pk', flat=True)}
-        documents = DossierDocument.objects.filter(enterprise_id=doc.enterprise_id, source_key=doc.source_key)
+            document__source_key__in=source_keys).values_list('pk', flat=True)}
+        documents = DossierDocument.objects.filter(enterprise_id=doc.enterprise_id, source_key__in=source_keys)
         # Tombstones retain identifiers and hashes, never the withdrawn text or URI.
         documents.update(content='', uri='', erased=True)
         DossierPassage.objects.filter(document__in=documents).update(quote='')

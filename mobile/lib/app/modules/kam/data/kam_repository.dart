@@ -6,6 +6,11 @@ typedef KamRecord = Map<String, dynamic>;
 class KamRepository {
   final ApiClient api;
   KamRepository(this.api);
+  Future<KamRecord> rebaseReview(String id,KamRecord selection) async => record(
+    await api.post('/api/ai/field-reviews/${Uri.encodeComponent(id)}/rebase/',body: selection));
+  Future<KamRecord> fieldReview(String id) async => record(await api.get('/api/ai/field-reviews/${Uri.encodeComponent(id)}/'));
+  Future<KamRecord> validateReview(String id,KamRecord selection) async => record(
+    await api.post('/api/ai/field-reviews/${Uri.encodeComponent(id)}/validate/',body: selection));
 
   Future<dynamic> read(String resource, {KamRecord? query}) async {
     final data = await api.get('/api/kam/$resource/', queryParams: query);

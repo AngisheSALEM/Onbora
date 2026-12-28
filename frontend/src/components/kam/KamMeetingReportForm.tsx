@@ -5,8 +5,10 @@ import { fetchAPI, uploadAudioAPI as uploadFileAPI } from '@/lib/api';
 import { Icons } from '@/components/shared/Icons';
 import { SkeletonDebriefLoader } from '@/components/shared/SkeletonLoader';
 import KamReportCard from './KamReportCard';
+import FieldReviewEditor, { type FieldReview, type ReviewSelection } from './FieldReviewEditor';
 
 interface Source {
+  occurred_at: string;
   notes: string;
   source_type: string;
   document_text: string;
@@ -28,7 +30,7 @@ interface Props {
   onSaved: (reportId: number) => void;
 }
 interface Insights { proposed_scope?: string[]; decisions?: string[]; clarification_questions?: string[] }
-const emptySource: Source = { notes: '', source_type: 'NOTES', document_text: '', document_name: '', next_action: '', owner: '', due_date: '' };
+const emptySource: Source = { occurred_at: '', notes: '', source_type: 'NOTES', document_text: '', document_name: '', next_action: '', owner: '', due_date: '' };
 const field = 'w-full rounded-2xl bg-transparent border-0 px-0 py-3 text-[14px] leading-[22px] text-[#242124] dark:text-white placeholder:text-zinc-500 dark:placeholder:text-zinc-400 outline-none focus-visible:outline-2 focus-visible:outline-[#4F6CE8]';
 const label = 'block text-[13px] leading-[21px] font-medium mb-2';
 const primary = 'min-h-11 rounded-full px-6 py-3 text-[14px] font-semibold bg-[#4F6CE8] text-white hover:bg-[#3D57C5] disabled:opacity-50 disabled:cursor-not-allowed';
@@ -40,6 +42,8 @@ export default function KamMeetingReportForm({ accountId, appointmentId, onSaved
   const [draft, setDraft] = useState<Draft | null>(null);
   const [insights, setInsights] = useState<Insights>({});
   const [token, setToken] = useState('');
+  const [review, setReview] = useState<FieldReview | null>(null);
+  const [selection, setSelection] = useState<ReviewSelection | null>(null);
   const [busy, setBusy] = useState<'prepare' | 'save' | 'document' | null>(null);
   const [error, setError] = useState('');
   const [storageKey, setStorageKey] = useState('');
@@ -106,8 +110,14 @@ export default function KamMeetingReportForm({ accountId, appointmentId, onSaved
     if (busy) return;
     setError(''); setBusy('prepare');
     try {
-      const result = await fetchAPI(`${base}/report-draft/`, { method: 'POST', body: JSON.stringify({ ...source, due_date: source.due_date || null }) });
+      const result = await fetchAPI(`${base}/report-draft/`, { method: 'POST', body: JSON.stringify({ ...source,
+        occurred_at: source.occurred_at ? new Date(source.occurred_at).toISOString() : null, due_date: source.due_date || null }) });
       if (active.current) { setDraft(result.draft); setToken(result.draft_token); setInsights(result.insights || {}); }
+      if (active.current && result.field_review) {
+        setReview(result.field_review);
+        setSelection({ revision: result.field_review.revision, expected_version: result.field_review.base_version,
+          proposed: result.field_review.changes, reviewed_events: [], authorize_exchange: false });
+      }
     } catch { if (active.current) setError('Le compte rendu n’a pas pu être préparé. Vérifiez votre connexion et réessayez. Vos notes sont conservées.'); }
     finally { if (active.current) setBusy(null); }
   };
@@ -116,14 +126,14 @@ export default function KamMeetingReportForm({ accountId, appointmentId, onSaved
     if (!draft || busy) return;
     setError(''); setBusy('save');
     try {
-      const result = await fetchAPI(`${base}/report-complete/`, { method: 'POST', body: JSON.stringify({ ...draft, confirmed_needs: draft.confirmed_needs.filter(s => s.trim()), objections_raised: draft.objections_raised.filter(s => s.trim()), actions_todo: draft.actions_todo.filter(s => s.trim()), draft_token: token }) });
+      const result = await fetchAPI(`${base}/report-complete/`, { method: 'POST', body: JSON.stringify({ ...draft, confirmed_needs: draft.confirmed_needs.filter(s => s.trim()), objections_raised: draft.objections_raised.filter(s => s.trim()), actions_todo: draft.actions_todo.filter(s => s.trim()), draft_token: token, dossier_review: selection }) });
       if (!active.current) return;
       try {
         localStorage.removeItem(storageKey);
         if (appointmentId) localStorage.removeItem(`onbora_kam_vocal_visit_${appointmentId}`);
       } catch { /* The report has already been saved. */ }
       onSaved(result.report.id);
-    } catch { if (active.current) setError('Le compte rendu n’a pas pu être enregistré. Réessayez ; si le brouillon a expiré, revenez aux notes pour le préparer à nouveau.'); }
+    } catch (error: unknown) { if (active.current) setError(error instanceof Error ? error.message + ' Vos corrections sont conservées ; actualisez le diff si le dossier a changé.' : 'Le compte rendu n’a pas pu être enregistré. Vos corrections sont conservées.'); }
     finally { if (active.current) setBusy(null); }
   };
 
@@ -138,9 +148,10 @@ export default function KamMeetingReportForm({ accountId, appointmentId, onSaved
       <p className="text-[13px] leading-[21px] mb-4">{busy === 'save' ? 'Enregistrement du compte rendu…' : 'Lecture des éléments et préparation du suivi…'}</p>
       <SkeletonDebriefLoader />
     </div> : draft ? <section className="space-y-6">
+      {review && selection && <FieldReviewEditor review={review} selection={selection} onReview={setReview} onChange={setSelection} />}
       <div>
         <h2 ref={heading} tabIndex={-1} className="text-[21px] leading-[27px] font-semibold outline-none">Relire le compte rendu</h2>
-        <p className="mt-2 text-[13px] leading-[21px] text-zinc-500 dark:text-zinc-400">Vérifiez la synthèse et les actions avant de les ajouter au dossier.</p>
+        <p className="mt-2 text-[13px] leading-[21px] text-zinc-500 dark:text-zinc-400">Vérifiez la synthèse et les actions. Seul le diff ci-dessus publie les informations confirmées dans le dossier.</p>
       </div>
       <div className="grid gap-4 @3xl:grid-cols-2">
         <KamReportCard title="L’essentiel" icon={<Icons.FileText size={20} />} className="@3xl:col-span-2">
@@ -148,7 +159,7 @@ export default function KamMeetingReportForm({ accountId, appointmentId, onSaved
           <textarea id={`${id}-summary`} className={field} rows={4} maxLength={30000} value={draft.executive_summary} onChange={e => setDraft({ ...draft, executive_summary: e.target.value })} />
         </KamReportCard>
         {([
-          ['confirmed_needs', 'Besoins confirmés'], ['objections_raised', 'Objections et blocages'], ['actions_todo', 'Prochaines actions'],
+          ['confirmed_needs', 'Besoins rapportés · notes du compte rendu'], ['objections_raised', 'Objections et blocages'], ['actions_todo', 'Prochaines actions'],
         ] as const).map(([key, title]) => <KamReportCard key={key} title={title} description="Un élément par ligne. Vous pouvez corriger ou retirer chaque point.">
           <label className="sr-only" htmlFor={`${id}-${key}`}>{title}</label>
           <textarea id={`${id}-${key}`} className={field} rows={3} placeholder="Aucun élément renseigné." value={draft[key].join('\n')} onChange={e => editList(key, e.target.value)} />
@@ -176,6 +187,7 @@ export default function KamMeetingReportForm({ accountId, appointmentId, onSaved
           <select id={`${id}-source`} className={`${field} mb-4 rounded-full !bg-[#F6F5F2] dark:!bg-[#242124] !px-4`} value={source.source_type} onChange={e => change('source_type', e.target.value)}>
             <option value="NOTES">Notes de rencontre</option><option value="MESSAGE">Message de suivi</option><option value="PROPOSAL">Proposition commerciale</option><option value="TECHNICAL">Retour avant-vente</option>
           </select>
+          <label className={label} htmlFor={`${id}-occurred`}>Date de l’échange · si connue</label><input id={`${id}-occurred`} type="datetime-local" className={field} value={source.occurred_at} onChange={e => change('occurred_at', e.target.value)} />
           <label className={label} htmlFor={`${id}-notes`}>Notes ou message</label>
           <textarea id={`${id}-notes`} className={`${field} min-h-[240px] resize-y`} rows={8} maxLength={30000} value={source.notes} onChange={e => change('notes', e.target.value)} placeholder="Ex. Le client demande une connexion de secours pour son site. Une étude de couverture est à préparer." aria-describedby={`${id}-count`} />
           <p id={`${id}-count`} className="mt-2 text-[11px] text-zinc-500 dark:text-zinc-400">{source.notes.length.toLocaleString('fr-FR')} / 30 000 caractères</p>

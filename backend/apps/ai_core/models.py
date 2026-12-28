@@ -336,7 +336,60 @@ class CommercialEvent(models.Model):
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
     enterprise = models.ForeignKey('sales.Enterprise', on_delete=models.SET_NULL, null=True)
     source_ref = models.CharField(max_length=160)
-    occurred_at = models.DateTimeField(default=timezone.now)
+    occurred_at = models.DateTimeField(default=timezone.now,null=True,blank=True)
+    ingested_at = models.DateTimeField(null=True,blank=True)
+    source_system = models.CharField(max_length=40, blank=True)
+    external_id = models.CharField(max_length=180, blank=True)
+    data = models.JSONField(default=dict, blank=True)
+    compensates = models.ForeignKey('self',null=True,blank=True,on_delete=models.PROTECT)
+
+    class Meta:
+        constraints=[models.UniqueConstraint(fields=['source_system','external_id'],
+            condition=~models.Q(external_id=''),name='unique_commercial_source_event'),
+            models.UniqueConstraint(fields=['compensates'],condition=models.Q(compensates__isnull=False),name='unique_event_compensation')]
+
+    def save(self,*args,**kwargs):
+        if not self._state.adding: raise ValidationError('append_only_commercial_event')
+        if self.ingested_at is None: self.ingested_at=timezone.now()
+        return super().save(*args,**kwargs)
+
+
+class FieldReview(models.Model):
+    id = models.UUIDField(primary_key=True,default=uuid.uuid4,editable=False)
+    enterprise = models.ForeignKey('sales.Enterprise',on_delete=models.CASCADE)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL,null=True,on_delete=models.SET_NULL)
+    document = models.ForeignKey('ai_core.DossierDocument',on_delete=models.CASCADE)
+    source_system = models.CharField(max_length=40)
+    external_id = models.CharField(max_length=160)
+    source_hash = models.CharField(max_length=64)
+    base_version = models.PositiveIntegerField()
+    revision = models.PositiveIntegerField(default=1)
+    proposed = models.JSONField(default=list)
+    occurred_at = models.DateTimeField()
+    state = models.CharField(max_length=20,default='pending')
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL,null=True,on_delete=models.SET_NULL,related_name='+')
+    reviewed_at = models.DateTimeField(null=True)
+    acceptance_hash = models.CharField(max_length=64,blank=True)
+    result = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints=[models.UniqueConstraint(fields=['source_system','external_id'],name='unique_field_review_source')]
+
+
+class FieldExchange(models.Model):
+    id = models.UUIDField(primary_key=True,default=uuid.uuid4,editable=False)
+    review = models.OneToOneField(FieldReview,on_delete=models.CASCADE)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL,null=True,on_delete=models.SET_NULL)
+    payload = models.JSONField(default=dict)
+    target_fingerprint = models.CharField(max_length=64,blank=True)
+    state = models.CharField(max_length=20,default='pending',db_index=True)
+    attempts = models.PositiveIntegerField(default=0)
+    next_attempt_at = models.DateTimeField(default=timezone.now)
+    lease_until = models.DateTimeField(null=True)
+    lease_token = models.UUIDField(null=True)
+    last_error = models.CharField(max_length=60,blank=True)
+    completed_at = models.DateTimeField(null=True)
 
 
 # Account-level persistence is distinct from legacy conversation snapshots.

@@ -28,6 +28,11 @@ class PostCallExecutionEngine(BaseAIEngine):
     Zéro hallucination / Zéro mock sur verbatim insuffisant.
     """
 
+    @staticmethod
+    def prepare_account_review(enterprise_id,user,*,transcript,external_id=None):
+        from ..services.field_review import prepare_review
+        return prepare_review(enterprise_id,user,text=transcript,source_system='post_call',external_id=external_id)
+
     def generate(self, input_data: PostCallInput) -> PostCallOutput:
         if is_insufficient_verbatim(input_data.meeting_transcript):
             return self._build_insufficient_output(input_data)

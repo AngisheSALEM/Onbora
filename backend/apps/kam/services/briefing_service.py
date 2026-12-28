@@ -6,6 +6,7 @@ briefings for Key Account Managers (KAMs) according to Clean Architecture guidel
 """
 
 from django.utils import timezone
+from django.db import transaction
 from sales.models import Enterprise
 from sales.services.account_origin import account_origin
 
@@ -253,9 +254,10 @@ def build_dossier_export_html(dossier, company_name: str, contact_name: str, sou
     """
 
 
+@transaction.atomic
 def persist_meeting_report(appointment, user, transcript, audio_file_path, conversion_status_val,
                            executive_summary, confirmed_needs, objections_raised, follow_up_email, bant_scores,
-                           actions_todo=None):
+                           actions_todo=None,field_review_id=None):
     """Persists KamVisitReport and updates appointment and enterprise."""
     import logging
     from django.utils import timezone
@@ -266,7 +268,15 @@ def persist_meeting_report(appointment, user, transcript, audio_file_path, conve
 
     logger = logging.getLogger(__name__)
 
-    rag_matches = get_catalog_rag().search(query=transcript, limit=3)
+    from kam.models import KamAppointment
+    KamAppointment.objects.select_for_update().get(pk=appointment.pk)
+    previous=KamVisitReport.objects.filter(appointment=appointment).first()
+    if previous and (previous.crm_payload or {}).get('reviewed_by'):
+        return previous,appointment.enterprise
+    reported_needs=list(confirmed_needs)
+    confirmed_needs=[]
+    bant_scores={**bant_scores,'discovered_needs':[]}
+    rag_matches = []
     recommended_packages = [
         {
             "id": m.get("service_id") or m.get("id"),
@@ -296,6 +306,7 @@ def persist_meeting_report(appointment, user, transcript, audio_file_path, conve
             actions_todo = [f"Transmettre la note de cadrage et la synthèse à {recipient}"]
 
     crm_payload = {
+        'reported_needs':reported_needs,
         "recommended_packages": recommended_packages,
         "next_step": actions_todo[0] if actions_todo else f"Suivi avec {recipient}",
         "crm_system": "Microsoft Dynamics 365 Sales / Salesforce",
@@ -329,25 +340,15 @@ def persist_meeting_report(appointment, user, transcript, audio_file_path, conve
         enterprise.conversion_status = conversion_status_val
     enterprise.save()
 
-    # Synchronisation automatique du parc des solutions implantées si contrat signé
-    try:
-        from kam.services.installed_offers_service import sync_installed_offer_on_signed_contract
-        sync_installed_offer_on_signed_contract(
-            enterprise=enterprise,
-            text_content=f"{transcript} {executive_summary}",
-            confirmed_needs=confirmed_needs,
-            signed_offer_name=enterprise.converted_offer,
-            amount=float(enterprise.converted_amount) if enterprise.converted_amount else None
-        )
-    except Exception as exc:
-        logger.warning(f"[BriefingService] Erreur lors de la synchronisation d'offre implantée: {exc}")
-
-    # Synchronisation immédiate de la synthèse et de la fiche d'entreprise avec les besoins réels de la visite
-    try:
-        from kam.commercial_intelligence_service import CommercialIntelligenceService
-        CommercialIntelligenceService.sync_briefing_after_visit(enterprise, report)
-    except Exception as exc:
-        logger.warning(f"[BriefingService] Erreur lors de la synchronisation de la synthèse d'entreprise: {exc}")
+    # Report approval never infers a contract or publishes a need outside the G7 diff.
+    if field_review_id is None:
+        from apps.ai_core.services.field_review import prepare_review
+        from apps.ai_core.dossier.validation import digest
+        review=prepare_review(enterprise.pk,user,text=transcript or executive_summary,
+            source_system='post_call',external_id=f'report:{report.pk}:{digest(transcript)[:24]}')
+        field_review_id=review['id']
+    report.crm_payload['field_review_id']=field_review_id
+    report.save(update_fields=['crm_payload'])
 
     try:
         session_id = f"kam_account_{enterprise.id}_user_{user.pk}"
@@ -355,19 +356,15 @@ def persist_meeting_report(appointment, user, transcript, audio_file_path, conve
         AISessionService.append_message(
             user=user, session_id=session_id,
             role="user",
-            content=f"Rapport de rendez-vous commercial ({appointment.contact_name}) : {transcript}",
-            metadata={"appointment_id": appointment.id}
+            content='Compte rendu disponible pour revue du dossier.',
+            metadata={"appointment_id": appointment.id,'field_review_id':field_review_id}
         )
         AISessionService.add_report(
             user=user, session_id=session_id,
             report={
                 "type": "KAM_VISIT_REPORT",
                 "appointment_id": appointment.id,
-                "executive_summary": executive_summary,
-                "confirmed_needs": confirmed_needs,
-                "objections_raised": objections_raised,
-                "bant_scores": bant_scores,
-                "recommended_packages": recommended_packages,
+                'report_id':report.pk,'field_review_id':field_review_id,
             }
         )
     except Exception as exc:
