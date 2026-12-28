@@ -397,3 +397,12 @@ Les bases du test sont isolées ; aucun appel fournisseur payant.
 - Microbenchmark technique de 12 requêtes FR/EN : Recall@3/MRR@3/nDCG@3 de 1 pour BM25 et hash lexical sur ces seuls cas ; aucune validation indépendante du corpus métier ni gain de pertinence revendiqué. Dense/RRF/reranking non activés, environnement sans sentence_transformers.
 - Extension installée dans le dépôt Analysis local (`d6be37e`), flag strict activé dans la configuration locale après backup/migrations. Route acquisition.v1 authentifiée vérifiée et refus anonyme ; aucun redémarrage de serveur/worker ou déploiement distant attesté.
 - Contrats, audits design (366 fichiers) et architecture (460 fichiers), diff et modèles sans dérive vérifiés. Rendus Web/mobile existants sans bascule automatique.
+
+### Core AI V2 — étape 5, qualification et éligibilité — 28 décembre 2026
+
+- Suite complète : 1 495 tests backend réussis en 30,903 s ; après derniers ajustements de comparaisons typées, 21 tests ciblés G5 réussis en 0,692 s.
+- Couverture 0/1/partielle, bornes, poids invalides, non-finis, veto, arrondis et finance sans quantité/coût/période ; hypothèse à score observé 100 restant non prête, incompatibilité, zone/prérequis inconnus et booléen distinct d'un entier.
+- Parc sous alias empêchant l'acquisition en doublon, besoin contredit/obsolète, dossier vide, unicité/idempotence des adaptateurs, validation humaine journalisée, version d'offre inéligible exclue de l'accord, ancien catalogue/dossier et corruption refusés ; gagné sans signature bloqué.
+- Sur copie G2 : 1 341 décisions, toutes LEAD, zéro offre éligible, second passage idempotent et rollback/seconde application 0012. Aucun réseau ; `commercial-g5-copy.json`.
+- Restauration/migrations générales : `recovery-g5.json`, sources et registre Analysis inchangés. Aucun schéma applicatif actif modifié dans ce lot.
+- Contrats G5 exportés et vérifiés sans dérive ; gel G0 inchangé ; audits architecture 465 fichiers et design 366 fichiers, diff validés. Aucune nouvelle validation visuelle Web/mobile revendiquée.

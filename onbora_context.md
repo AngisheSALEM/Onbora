@@ -553,3 +553,12 @@ Accord explicite : « Oui j'accepte, ajoute ces résultats à notre historique, 
 - **Lot admis** : `fe2ba5a` sur `dev`, transport additif acquisition.v1, ingestion documentaire contrôlée, diagnostics et tentatives persistantes, rejeu borné sans nouvelle collecte.
 - **Preuves admises** : 1 463 tests Core et 242 tests Analysis réussis ; migrations et restauration sur copies, sources inchangées. Audit de 180 jobs : 46 faits avec chaîne documentaire contre 87 par ancien filtre, sans mesure indépendante de précision.
 - **Suite autorisée** : installer l'extension Analysis, activer le transport strict et réaliser l'étape 4. Réserves sur annotation indépendante et exploitation de production maintenues jusqu'à preuve ; aucun passage à l'étape 5 autorisé par cette demande.
+
+### Résultats de l'étape 4 — admission validée par l'utilisateur
+
+Accord explicite : « Oui j'accepte, ajoute ces résultats à notre historique et passe à l'étape 5. Reviens vers moi quand tu as terminé avec les résultats. »
+
+- **Lot admis** : `87bddce` sur `dev`, recherche BM25 par dossier/version, corpus séparés, accès et références revalidés, budget de contexte et contre-preuves. Extension Analysis installée localement (`d6be37e`), transport strict configuré, route authentifiée vérifiée.
+- **Preuves admises** : 1 474 tests réussis ; 1 341 index reconstruits sur copie sans doublon ; migrations et audits validés. Le benchmark technique FR/EN ne remplace pas le corpus métier indépendant.
+- **Limites admises** : hybride désactivé faute de gain mesuré ; aucun déploiement ou redémarrage de production attesté. Les réserves G0 sur annotation et exploitation réelle subsistent.
+- **Suite autorisée** : étape 5, qualification, éligibilité catalogue et décision déterministe ; présentation des résultats avant toute étape 6.

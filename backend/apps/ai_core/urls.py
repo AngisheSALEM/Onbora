@@ -1,4 +1,5 @@
 from django.urls import path
+from .services.commercial_decision_views import AccountQualificationView, QualificationDecisionView, ProposalApprovalView
 from .vector_search.canonical_views import CanonicalSearchView
 from .dossier.views import DossierDetailView, DossierDecisionView, DossierComparisonView
 from .company_analysis.views import CompanyResearchCreateView, CompanyResearchDetailView
@@ -24,6 +25,9 @@ from .views import (
 )
 
 urlpatterns = [
+    path('dossiers/<int:enterprise_id>/qualification/',AccountQualificationView.as_view(),name='account_qualification'),
+    path('qualification-decisions/<uuid:decision_id>/',QualificationDecisionView.as_view(),name='qualification_decision'),
+    path('qualification-decisions/<uuid:decision_id>/approve/',ProposalApprovalView.as_view(),name='proposal_approval'),
     path('dossiers/<int:enterprise_id>/search/', CanonicalSearchView.as_view(), name='dossier_search'),
     path('dossiers/<int:enterprise_id>/', DossierDetailView.as_view(), name='dossier_detail'),
     path('dossiers/<int:enterprise_id>/comparison/', DossierComparisonView.as_view(), name='dossier_comparison'),

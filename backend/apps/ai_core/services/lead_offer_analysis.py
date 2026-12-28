@@ -1,5 +1,10 @@
 """Rank locally available catalog offers against attributable lead activity."""
 
+
+def analyze_account_offers(enterprise_id, principal):
+    from .commercial_decision import evaluate_account
+    return evaluate_account(enterprise_id, principal)
+
 import hashlib
 import json
 from functools import lru_cache

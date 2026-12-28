@@ -1,5 +1,11 @@
 from __future__ import annotations
 
+
+def recommend_account_services(enterprise_id, principal):
+    """Canonical account path; conversation-only V1 remains a compatibility adapter."""
+    from apps.ai_core.services.commercial_decision import evaluate_account
+    return evaluate_account(enterprise_id, principal)
+
 from collections.abc import Iterable
 
 from apps.ai_core.catalog import CatalogDefinition, ServiceDefinition

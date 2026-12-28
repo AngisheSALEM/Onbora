@@ -1,0 +1,306 @@
+{
+  "$defs": {
+    "CoverageResult": {
+      "additionalProperties": false,
+      "properties": {
+        "policy_version": {
+          "const": "commercial.g5.v1",
+          "title": "Policy Version",
+          "type": "string"
+        },
+        "coverage": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Coverage",
+          "type": "number"
+        },
+        "lower": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Lower",
+          "type": "number"
+        },
+        "upper": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Upper",
+          "type": "number"
+        },
+        "observed": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Observed"
+        },
+        "missing": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Missing",
+          "type": "array"
+        },
+        "suspended": {
+          "title": "Suspended",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "policy_version",
+        "coverage",
+        "lower",
+        "upper",
+        "observed",
+        "missing",
+        "suspended"
+      ],
+      "title": "CoverageResult",
+      "type": "object"
+    },
+    "FitResult": {
+      "additionalProperties": false,
+      "properties": {
+        "offer_version_id": {
+          "title": "Offer Version Id",
+          "type": "string"
+        },
+        "service_id": {
+          "title": "Service Id",
+          "type": "integer"
+        },
+        "need_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Need Id"
+        },
+        "eligibility": {
+          "enum": [
+            "eligible",
+            "unknown",
+            "ineligible"
+          ],
+          "title": "Eligibility",
+          "type": "string"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CoverageResult"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason_codes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reason Codes",
+          "type": "array"
+        },
+        "missing_information": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Missing Information",
+          "type": "array"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "counter_evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Counter Evidence Ids",
+          "type": "array"
+        },
+        "branch": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Branch"
+        },
+        "requires_human_validation": {
+          "default": true,
+          "title": "Requires Human Validation",
+          "type": "boolean"
+        },
+        "need_evaluations": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Need Evaluations",
+          "type": "array"
+        },
+        "financials": {
+          "additionalProperties": true,
+          "title": "Financials",
+          "type": "object"
+        }
+      },
+      "required": [
+        "offer_version_id",
+        "service_id",
+        "need_id",
+        "eligibility",
+        "score",
+        "reason_codes",
+        "financials"
+      ],
+      "title": "FitResult",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "decision.g5.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "policy_version": {
+      "const": "commercial.g5.v1",
+      "title": "Policy Version",
+      "type": "string"
+    },
+    "enterprise_id": {
+      "title": "Enterprise Id",
+      "type": "integer"
+    },
+    "dossier_version": {
+      "title": "Dossier Version",
+      "type": "integer"
+    },
+    "catalog_hash": {
+      "title": "Catalog Hash",
+      "type": "string"
+    },
+    "stage": {
+      "enum": [
+        "LEAD",
+        "MQL",
+        "SAL",
+        "SQL",
+        "OPPORTUNITY",
+        "WON",
+        "LOST"
+      ],
+      "title": "Stage",
+      "type": "string"
+    },
+    "qualification_status": {
+      "enum": [
+        "active",
+        "waiting",
+        "blocked",
+        "disqualified"
+      ],
+      "title": "Qualification Status",
+      "type": "string"
+    },
+    "offers": {
+      "items": {
+        "$ref": "#/$defs/FitResult"
+      },
+      "title": "Offers",
+      "type": "array"
+    },
+    "bant": {
+      "$ref": "#/$defs/CoverageResult"
+    },
+    "meddpicc": {
+      "$ref": "#/$defs/CoverageResult"
+    },
+    "critical_conflicts": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Critical Conflicts",
+      "type": "array"
+    },
+    "requires_human_validation": {
+      "const": true,
+      "title": "Requires Human Validation",
+      "type": "boolean"
+    },
+    "conversion_probability": {
+      "title": "Conversion Probability",
+      "type": "null"
+    },
+    "indices": {
+      "additionalProperties": true,
+      "title": "Indices",
+      "type": "object"
+    },
+    "financials": {
+      "additionalProperties": true,
+      "title": "Financials",
+      "type": "object"
+    },
+    "next_action": {
+      "enum": [
+        "human_review",
+        "discovery"
+      ],
+      "title": "Next Action",
+      "type": "string"
+    },
+    "proposal_prerequisites_met": {
+      "title": "Proposal Prerequisites Met",
+      "type": "boolean"
+    },
+    "expires_at": {
+      "title": "Expires At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "policy_version",
+    "enterprise_id",
+    "dossier_version",
+    "catalog_hash",
+    "stage",
+    "qualification_status",
+    "offers",
+    "bant",
+    "meddpicc",
+    "critical_conflicts",
+    "requires_human_validation",
+    "conversion_probability",
+    "indices",
+    "financials",
+    "next_action",
+    "proposal_prerequisites_met",
+    "expires_at"
+  ],
+  "title": "CommercialDecisionPayload",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:onbora:commercial:decision:g5.v1"
+}

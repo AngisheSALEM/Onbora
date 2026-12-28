@@ -1,0 +1,1 @@
+{"scope": "fresh_copy_of_g2_restored_dataset", "accounts": 1341, "decisions": 1341, "stages": {"LEAD": 1341}, "eligible_offers": 0, "second_run_idempotent": true, "migration_backward_forward": true, "duration_seconds": 45.24609220000002, "network_calls": 0}

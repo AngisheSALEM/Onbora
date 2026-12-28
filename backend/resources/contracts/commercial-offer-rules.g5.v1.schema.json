@@ -1,0 +1,123 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "service_id": {
+      "exclusiveMinimum": 0,
+      "title": "Service Id",
+      "type": "integer"
+    },
+    "availability": {
+      "default": "unknown",
+      "enum": [
+        "available",
+        "unavailable",
+        "unknown"
+      ],
+      "title": "Availability",
+      "type": "string"
+    },
+    "taxonomies": {
+      "items": {
+        "enum": [
+          "connectivity",
+          "cloud",
+          "security",
+          "collaboration",
+          "payment",
+          "other"
+        ],
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Taxonomies",
+      "type": "array"
+    },
+    "zones": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Zones"
+    },
+    "source_ref": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source Ref"
+    },
+    "valid_until": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Valid Until"
+    },
+    "prerequisites": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          }
+        ]
+      },
+      "title": "Prerequisites",
+      "type": "object"
+    },
+    "exclusions": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          }
+        ]
+      },
+      "title": "Exclusions",
+      "type": "object"
+    }
+  },
+  "required": [
+    "service_id",
+    "taxonomies"
+  ],
+  "title": "OfferRules",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:onbora:commercial:offer-rules:g5.v1"
+}

@@ -297,6 +297,26 @@ class RetrievalIndexRevision(models.Model):
         constraints = [models.UniqueConstraint(fields=['enterprise', 'dossier_version'], name='unique_retrieval_dossier_version')]
 
 
+class QualificationDecision(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    snapshot = models.ForeignKey('ai_core.DossierSnapshot', on_delete=models.CASCADE)
+    policy_version = models.CharField(max_length=64)
+    catalog_hash = models.CharField(max_length=64)
+    content_hash = models.CharField(max_length=64)
+    data = models.JSONField()
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['snapshot', 'policy_version', 'catalog_hash'], name='unique_qualification_decision')]
+
+
+class DecisionApproval(models.Model):
+    decision = models.OneToOneField(QualificationDecision, on_delete=models.CASCADE)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
 class CommercialEvent(models.Model):
     """Idempotent minimal business journal, extended by the later CRM lot."""
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
