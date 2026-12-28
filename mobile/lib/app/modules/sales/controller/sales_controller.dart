@@ -381,14 +381,8 @@ class SalesController extends GetxController {
           }
         }
 
-        double totalMonthly = 0.0;
-        for (final p in mergedPackages) {
-          if (p.checked) totalMonthly += p.monthlyPriceUsd;
-        }
-
         final updatedProp = turnModel.realtimeProposition.copyWith(
           recommendedPackages: mergedPackages,
-          estimatedTotalMonthlyUsd: totalMonthly,
         );
 
         final mergedTurn = LiveCopilotTurnModel(
@@ -422,7 +416,6 @@ class SalesController extends GetxController {
           mergedPackages.add(RecommendedPackageModel(
             serviceId: 'roaming-pass-pro',
             name: 'Pass Roaming International Pro (Afrique & Monde)',
-            monthlyPriceUsd: 45.0,
             category: 'Mobilité & International',
             pitchArgument: 'Forfait voix & 15 Go d\'internet utilisable dans plus de 80 pays sans surtaxe.',
             objectionKiller: 'Plafond garanti et blocage automatique sans mauvaise surprise.',
@@ -437,7 +430,6 @@ class SalesController extends GetxController {
         mergedPackages.add(RecommendedPackageModel(
           serviceId: 'fibre-pro-50m',
           name: 'Fibre Optique Pro Orange (50 Mbps symétrique)',
-          monthlyPriceUsd: 150.0,
           category: 'Très Haut Débit',
           pitchArgument: 'Garantit un débit symétrique stable avec engagement de rétablissement sous 4 heures.',
           objectionKiller: 'Secours 4G automatique activé sans surcoût.',
@@ -455,7 +447,6 @@ class SalesController extends GetxController {
           mergedPackages.add(RecommendedPackageModel(
             serviceId: 'firewall-utm',
             name: 'Cyberdéfense Orange Pro (Firewall UTM & EDR)',
-            monthlyPriceUsd: 70.0,
             category: 'Cybersécurité',
             pitchArgument: 'Protège l\'ensemble du réseau d\'entreprise contre les cyberattaques.',
             objectionKiller: 'Veille et surveillance 24/7 par le SOC Orange Business.',
@@ -463,11 +454,6 @@ class SalesController extends GetxController {
           ));
           seenIds.add('firewall-utm');
         }
-      }
-
-      double totalMonthly = 0.0;
-      for (final p in mergedPackages) {
-        if (p.checked) totalMonthly += p.monthlyPriceUsd;
       }
 
       currentLiveCopilot.value = LiveCopilotTurnModel(
@@ -481,7 +467,6 @@ class SalesController extends GetxController {
         realtimeProposition: LivePropositionModel(
           title: 'Offre Numérique B2B Personnalisée',
           recommendedPackages: mergedPackages,
-          estimatedTotalMonthlyUsd: totalMonthly,
           closingReadinessScore: 88,
         ),
       );
@@ -504,14 +489,8 @@ class SalesController extends GetxController {
       return p;
     }).toList();
 
-    double newTotal = 0.0;
-    for (final p in updatedPkgs) {
-      if (p.checked) newTotal += p.monthlyPriceUsd;
-    }
-
     final updatedProp = curProp.copyWith(
       recommendedPackages: updatedPkgs,
-      estimatedTotalMonthlyUsd: newTotal,
     );
 
     currentLiveCopilot.value = LiveCopilotTurnModel(
@@ -1216,18 +1195,18 @@ class SalesController extends GetxController {
   final RxInt pendingSyncCount = 0.obs;
   final RxBool isOfflineMode = false.obs;
 
-  Future<void> confirmQuickAgreement(EnterpriseModel enterprise, String offerName, double monthlyPrice) async {
+  Future<void> confirmQuickAgreement(EnterpriseModel enterprise, String offerName) async {
     try {
       final payload = {
         'enterprise_id': enterprise.id,
         'target_offer_name': offerName,
         'answers': [
           {'question_id': 1, 'question_text': 'Offre sélectionnée', 'answer': offerName},
-          {'question_id': 2, 'question_text': 'Montant mensuel (\$ USD)', 'answer': monthlyPrice.toString()},
+          {'question_id': 2, 'question_text': 'Montant mensuel (\$ USD)', 'answer': 'À confirmer sur devis'},
           {'question_id': 3, 'question_text': 'Accord de principe', 'answer': 'Signé sur tablette'},
         ],
         'objections_noted': 'Accord immédiat du client',
-        'custom_notes': 'Accord de principe signé avec engagement mensuel de $monthlyPrice USD.',
+        'custom_notes': 'Accord de principe signé, prix à confirmer sur devis.',
       };
       final dynamic response = await _apiClient.post('/api/sales/visit-form/submit/', body: payload);
       if (response is Map<String, dynamic>) {
@@ -1241,7 +1220,7 @@ class SalesController extends GetxController {
     final notif = SalesNotificationModel(
       id: DateTime.now().millisecondsSinceEpoch,
       title: 'Accord de Principe Signé',
-      message: 'Félicitations ! ${enterprise.name} a validé l\'offre $offerName (${monthlyPrice.toStringAsFixed(0)} \$/mois). Dossier transmis au Back-Office.',
+      message: 'Félicitations ! ${enterprise.name} a validé l\'offre $offerName, prix à confirmer. Dossier transmis au Back-Office.',
       notificationType: 'AGREEMENT_SIGNED',
       createdAt: DateTime.now(),
     );

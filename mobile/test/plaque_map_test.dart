@@ -152,7 +152,7 @@ void main() {
     expect(find.textContaining('Solvable'), findsOneWidget);
   });
 
-  testWidgets('RoiSimulatorModal renders sliders and pricing calculation', (WidgetTester tester) async {
+  testWidgets('RoiSimulatorModal renders options without any invented price', (WidgetTester tester) async {
     await tester.pumpWidget(
       const GetMaterialApp(
         home: Scaffold(
@@ -160,7 +160,9 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Simulateur ROI Express'), findsOneWidget);
+    expect(find.text('Configurer une offre'), findsOneWidget);
+    expect(find.text('Prix à confirmer'), findsOneWidget);
+    expect(find.textContaining('\$'), findsNothing);
     expect(find.text('Collaborateurs / Postes'), findsOneWidget);
     expect(find.text('Débit Fibre Optique Pro'), findsOneWidget);
     expect(find.text('Partager WhatsApp'), findsOneWidget);

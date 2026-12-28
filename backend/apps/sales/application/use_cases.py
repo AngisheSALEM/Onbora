@@ -293,7 +293,7 @@ class ProcessLiveCopilotTurnUseCase(BaseUseCase[Tuple[int, str, Any], LiveCopilo
 class ToggleLivePackageUseCase(BaseUseCase[Tuple[int, str, bool, Any], Dict[str, Any]]):
     """
     Permet au commercial de cocher/décocher une offre recommandée en plein live.
-    Recalcule instantanément le MRR total et persiste la sélection.
+    Persiste la sélection. Aucun total n'est calculé : les prix restent à confirmer.
     """
     def execute(self, params: Tuple[int, str, bool, Any]) -> Dict[str, Any]:
         enterprise_id, service_id, checked, user = params
@@ -317,16 +317,13 @@ class ToggleLivePackageUseCase(BaseUseCase[Tuple[int, str, bool, Any], Dict[str,
 
         prop = session.live_proposition or {}
         packages = prop.get("recommended_packages", [])
-        total_monthly = 0.0
-
         for pkg in packages:
             if pkg.get("service_id") == service_id:
                 pkg["checked"] = checked
-            if pkg.get("checked", True):
-                total_monthly += float(pkg.get("monthly_price_usd", 0.0))
+            pkg["monthly_price_usd"] = None  # sessions ouvertes avant le retrait des prix fixes
 
         prop["recommended_packages"] = packages
-        prop["estimated_total_monthly_usd"] = round(total_monthly, 2)
+        prop["estimated_total_monthly_usd"] = None
         session.live_proposition = prop
         session.save()
 

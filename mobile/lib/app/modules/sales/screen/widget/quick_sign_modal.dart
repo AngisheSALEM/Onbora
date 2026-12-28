@@ -36,19 +36,16 @@ class _SignaturePainter extends CustomPainter {
 class QuickSignModal extends StatefulWidget {
   final EnterpriseModel enterprise;
   final String offerName;
-  final double monthlyPrice;
 
   const QuickSignModal({
     super.key,
     required this.enterprise,
     this.offerName = 'Fibre Optique Pro 100M',
-    this.monthlyPrice = 249.0,
   });
 
   static void show(BuildContext context, {
     required EnterpriseModel enterprise,
     String offerName = 'Fibre Optique Pro 100M',
-    double monthlyPrice = 249.0,
   }) {
     showModalBottomSheet(
       context: context,
@@ -57,7 +54,6 @@ class QuickSignModal extends StatefulWidget {
       builder: (_) => QuickSignModal(
         enterprise: enterprise,
         offerName: offerName,
-        monthlyPrice: monthlyPrice,
       ),
     );
   }
@@ -131,7 +127,7 @@ class _QuickSignModalState extends State<QuickSignModal> {
                   ),
                 ),
                 Text(
-                  '${widget.monthlyPrice.toStringAsFixed(0)} \$ / mois',
+                  'Prix à confirmer',
                   style: TextStyle(
                     color: isDark ? Colors.white : AppConstants.textDark,
                     fontWeight: FontWeight.w600,
@@ -278,7 +274,6 @@ class _QuickSignModalState extends State<QuickSignModal> {
                       salesController.confirmQuickAgreement(
                         widget.enterprise,
                         widget.offerName,
-                        widget.monthlyPrice,
                       );
                       Navigator.pop(context);
                     },

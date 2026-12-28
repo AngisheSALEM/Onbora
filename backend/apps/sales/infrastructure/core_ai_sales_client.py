@@ -151,7 +151,6 @@ class CoreAISalesClient:
                     existing_checked_map[p['service_id']] = p.get('checked', True)
 
         packages = []
-        total_monthly = 0.0
 
         # Offre 1: Roaming
         if "Connectivité Roaming International" in needs:
@@ -160,14 +159,12 @@ class CoreAISalesClient:
             packages.append({
                 "service_id": service_id,
                 "name": "Pass Roaming International Pro (Afrique & Monde)",
-                "monthly_price_usd": 45.0,
+                "monthly_price_usd": None,  # prix à confirmer
                 "category": "Mobilité & International",
                 "pitch_argument": "Forfait voix & 15 Go d'internet utilisable dans plus de 80 pays sans surtaxe hors-forfait.",
                 "objection_killer": "Plafond de consommation garanti avec blocage automatique pour zéro mauvaise surprise.",
                 "checked": is_checked
             })
-            if is_checked:
-                total_monthly += 45.0
 
         # Offre 2: Fibre Optique Pro
         if "Fibre Optique Pro (GTR 4h)" in needs or not needs:
@@ -176,14 +173,12 @@ class CoreAISalesClient:
             packages.append({
                 "service_id": service_id,
                 "name": "Fibre Optique Pro Orange (50 Mbps symétrique)",
-                "monthly_price_usd": 150.0,
+                "monthly_price_usd": None,  # prix à confirmer
                 "category": "Très Haut Débit",
                 "pitch_argument": "Garantit un débit symétrique dédié avec engagement de rétablissement sous 4 heures (GTR 4h).",
                 "objection_killer": "Secours 4G automatique activé sans surcoût en cas d'aléa physique.",
                 "checked": is_checked
             })
-            if is_checked:
-                total_monthly += 150.0
 
         # Offre 3: Microsoft 365
         if "Microsoft 365 Pro & Teams" in needs:
@@ -192,14 +187,12 @@ class CoreAISalesClient:
             packages.append({
                 "service_id": service_id,
                 "name": "Pack Collaboration Microsoft 365 Business (10 licences)",
-                "monthly_price_usd": 85.0,
+                "monthly_price_usd": None,  # prix à confirmer
                 "category": "Productivité Cloud",
                 "pitch_argument": "Centralise messagerie sécurisée, stockage cloud OneDrive 1 To et visioconférence Teams.",
                 "objection_killer": "Migration assistée et prise en main assurée par notre équipe locale Orange.",
                 "checked": is_checked
             })
-            if is_checked:
-                total_monthly += 85.0
 
         # Offre 4: Firewall & Cybersécurité
         if "Firewall Managé & Cybersécurité" in needs:
@@ -208,14 +201,12 @@ class CoreAISalesClient:
             packages.append({
                 "service_id": service_id,
                 "name": "Cyberdéfense Orange Pro (Firewall UTM & EDR)",
-                "monthly_price_usd": 70.0,
+                "monthly_price_usd": None,  # prix à confirmer
                 "category": "Cybersécurité",
                 "pitch_argument": "Protège l'ensemble du réseau local contre les intrusions et ransomwares.",
                 "objection_killer": "Mises à jour et veille de sécurité 24/7 gérées par le SOC Orange Business.",
                 "checked": is_checked
             })
-            if is_checked:
-                total_monthly += 70.0
 
         # Offre 5: Cloud & Backup
         if "Cloud Orange & Backup Automatique" in needs:
@@ -224,14 +215,12 @@ class CoreAISalesClient:
             packages.append({
                 "service_id": service_id,
                 "name": "Cloud Orange & Sauvegarde Automatique Distante",
-                "monthly_price_usd": 90.0,
+                "monthly_price_usd": None,  # prix à confirmer
                 "category": "Cloud & Hébergement",
                 "pitch_argument": "Sauvegarde continue et chiffrée de vos serveurs avec restauration garantie.",
                 "objection_killer": "Données hébergées en RDC dans les datacenters certifiés Tier III Orange.",
                 "checked": is_checked
             })
-            if is_checked:
-                total_monthly += 90.0
 
         # Offre 6: Téléphonie Flotte
         if "Téléphonie Fixe VoIP & Flotte Pro" in needs:
@@ -240,14 +229,12 @@ class CoreAISalesClient:
             packages.append({
                 "service_id": service_id,
                 "name": "Flotte Mobile Entreprise & Téléphonie IP",
-                "monthly_price_usd": 60.0,
+                "monthly_price_usd": None,  # prix à confirmer
                 "category": "Téléphonie d'Entreprise",
                 "pitch_argument": "Standard virtuel avec accueil personnalisé et appels illimités inter-flotte.",
                 "objection_killer": "Portabilité des numéros existants garantie sans interruption d'activité.",
                 "checked": is_checked
             })
-            if is_checked:
-                total_monthly += 60.0
 
         # Offre 7: Orange Money TPE
         if "Paiement Orange Money Pro & TPE" in needs:
@@ -256,14 +243,12 @@ class CoreAISalesClient:
             packages.append({
                 "service_id": service_id,
                 "name": "Orange Money Pro & Terminal TPE Connecté",
-                "monthly_price_usd": 35.0,
+                "monthly_price_usd": None,  # prix à confirmer
                 "category": "Solutions de Paiement",
                 "pitch_argument": "Encaissement instantané multi-opérateurs avec réconciliation comptable en temps réel.",
                 "objection_killer": "Frais de transaction B2B réduits et reversement direct sur compte bancaire.",
                 "checked": is_checked
             })
-            if is_checked:
-                total_monthly += 35.0
 
         # Offre 8: SD-WAN
         if "SD-WAN & Interconnexion Multi-sites" in needs:
@@ -272,14 +257,12 @@ class CoreAISalesClient:
             packages.append({
                 "service_id": service_id,
                 "name": "SD-WAN & Interconnexion Multi-sites Sécurisée",
-                "monthly_price_usd": 220.0,
+                "monthly_price_usd": None,  # prix à confirmer
                 "category": "Réseau & Multi-sites",
                 "pitch_argument": "Relie l'ensemble de vos agences dans un réseau privé virtuel managé avec priorité de flux.",
                 "objection_killer": "Supervision globale centralisée sur portail unique avec bascule 4G/Fibre sans coupure.",
                 "checked": is_checked
             })
-            if is_checked:
-                total_monthly += 220.0
 
         closing_score = 75 + len(needs) * 5 - len(objections) * 4
         closing_score = max(50, min(98, closing_score))
@@ -294,7 +277,7 @@ class CoreAISalesClient:
             "realtime_proposition": {
                 "title": f"Offre Numérique Sur-Mesure - {enterprise_name}",
                 "recommended_packages": packages,
-                "estimated_total_monthly_usd": round(total_monthly, 2),
+                "estimated_total_monthly_usd": None,
                 "closing_readiness_score": closing_score
             },
             "provider": "Core-AI-Live-Engine"

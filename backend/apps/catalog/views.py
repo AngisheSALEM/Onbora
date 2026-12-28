@@ -37,12 +37,12 @@ class ServiceCatalogListCreateView(APIView):
                 "monthly_price": (
                     float(s.technical_requirements.get('monthly_price_usd', 0.0))
                     if isinstance(s.technical_requirements, dict) and s.technical_requirements.get('monthly_price_usd')
-                    else (149.0 if 'Fibre' in s.name else (85.0 if 'Collaboration' in s.name else 45.0))
+                    else None
                 ),
                 "setup_price": (
                     float(s.technical_requirements.get('setup_price_usd', 0.0))
                     if isinstance(s.technical_requirements, dict) and s.technical_requirements.get('setup_price_usd')
-                    else 0.0
+                    else None
                 ),
                 "is_eligible_default": True,
             }

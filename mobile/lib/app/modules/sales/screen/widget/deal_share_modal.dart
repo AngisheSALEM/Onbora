@@ -12,22 +12,16 @@ import '../../model/enterprise_model.dart';
 class DealShareModal extends StatelessWidget {
   final EnterpriseModel enterprise;
   final String offerName;
-  final double monthlyPrice;
-  final double estimatedSavings;
 
   const DealShareModal({
     super.key,
     required this.enterprise,
     this.offerName = 'Fibre Optique Pro 100M',
-    this.monthlyPrice = 249.0,
-    this.estimatedSavings = 80.0,
   });
 
   static void show(BuildContext context, {
     required EnterpriseModel enterprise,
     String offerName = 'Fibre Optique Pro 100M',
-    double monthlyPrice = 249.0,
-    double estimatedSavings = 80.0,
   }) {
     showModalBottomSheet(
       context: context,
@@ -36,15 +30,13 @@ class DealShareModal extends StatelessWidget {
       builder: (_) => DealShareModal(
         enterprise: enterprise,
         offerName: offerName,
-        monthlyPrice: monthlyPrice,
-        estimatedSavings: estimatedSavings,
       ),
     );
   }
 
   String _buildShareMessage(String salesName) {
     final dealUrl = 'https://onbora.orange.cd/p/${enterprise.id}';
-    return '''Bonjour,\n\nSuite à notre échange, voici la proposition personnalisée Orange B2B pour *${enterprise.name}* :\n\n• Offre : *$offerName*\n• Tarif négocié : *${monthlyPrice.toStringAsFixed(0)} \$ / mois*\n• Économie estimée : *~${estimatedSavings.toStringAsFixed(0)} \$ / mois* vs infrastructure actuelle\n• Garantie : GTR 4h & Débit symétrique dédié\n\nConsultez les détails et activez votre test d'éligibilité ici :\n$dealUrl\n\nCordialement,\n$salesName - Orange Business RDC''';
+    return '''Bonjour,\n\nSuite à notre échange, voici la proposition personnalisée Orange B2B pour *${enterprise.name}* :\n\n• Offre : *$offerName*\n• Tarif : *à confirmer sur devis*\n• Garantie : GTR 4h & Débit symétrique dédié\n\nConsultez les détails et activez votre test d'éligibilité ici :\n$dealUrl\n\nCordialement,\n$salesName - Orange Business RDC''';
   }
 
   Future<void> _launchWhatsApp(String message) async {

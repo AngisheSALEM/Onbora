@@ -1,7 +1,8 @@
 class RecommendedPackageModel {
   final String serviceId;
   final String name;
-  final double monthlyPriceUsd;
+  /// null = prix à confirmer
+  final double? monthlyPriceUsd;
   final String category;
   final String pitchArgument;
   final String objectionKiller;
@@ -10,7 +11,7 @@ class RecommendedPackageModel {
   RecommendedPackageModel({
     required this.serviceId,
     required this.name,
-    required this.monthlyPriceUsd,
+    this.monthlyPriceUsd,
     this.category = 'Offre Recommandée',
     required this.pitchArgument,
     required this.objectionKiller,
@@ -21,7 +22,7 @@ class RecommendedPackageModel {
     return RecommendedPackageModel(
       serviceId: json['service_id'] ?? '',
       name: json['name'] ?? '',
-      monthlyPriceUsd: (json['monthly_price_usd'] as num?)?.toDouble() ?? 0.0,
+      monthlyPriceUsd: (json['monthly_price_usd'] as num?)?.toDouble(),
       category: json['category'] ?? 'Offre Recommandée',
       pitchArgument: json['pitch_argument'] ?? '',
       objectionKiller: json['objection_killer'] ?? '',
@@ -65,13 +66,13 @@ class RecommendedPackageModel {
 class LivePropositionModel {
   final String title;
   final List<RecommendedPackageModel> recommendedPackages;
-  final double estimatedTotalMonthlyUsd;
+  final double? estimatedTotalMonthlyUsd;
   final int closingReadinessScore;
 
   LivePropositionModel({
     required this.title,
     required this.recommendedPackages,
-    required this.estimatedTotalMonthlyUsd,
+    this.estimatedTotalMonthlyUsd,
     required this.closingReadinessScore,
   });
 
@@ -85,7 +86,7 @@ class LivePropositionModel {
     return LivePropositionModel(
       title: json['title'] ?? 'Proposition Commerciale Orange B2B',
       recommendedPackages: packages,
-      estimatedTotalMonthlyUsd: (json['estimated_total_monthly_usd'] as num?)?.toDouble() ?? 0.0,
+      estimatedTotalMonthlyUsd: (json['estimated_total_monthly_usd'] as num?)?.toDouble(),
       closingReadinessScore: json['closing_readiness_score'] ?? 80,
     );
   }

@@ -167,7 +167,7 @@ class _CatalogViewState extends State<CatalogView> {
                                         ),
                                       ),
                                       Text(
-                                        '${item.monthlyPrice.toStringAsFixed(0)} \$ / mois',
+                                        item.monthlyPrice != null ? '${item.monthlyPrice!.toStringAsFixed(0)} \$ / mois' : 'Prix à confirmer',
                                         style: const TextStyle(
                                           color: Color(0xFF4F6CE8),
                                           fontSize: 16,
@@ -186,10 +186,10 @@ class _CatalogViewState extends State<CatalogView> {
                                     item.description,
                                     style: const TextStyle(color: Color(0xFF64748B), fontSize: 13, height: 1.4),
                                   ),
-                                  if (item.setupPrice > 0) ...[
+                                  if ((item.setupPrice ?? 0) > 0) ...[
                                     const SizedBox(height: 10),
                                     Text(
-                                      'Frais d\'accès au service : ${item.setupPrice.toStringAsFixed(0)} \$',
+                                      'Frais d\'accès au service : ${item.setupPrice!.toStringAsFixed(0)} \$',
                                       style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
                                     ),
                                   ],

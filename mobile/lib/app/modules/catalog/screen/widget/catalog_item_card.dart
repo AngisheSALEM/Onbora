@@ -51,7 +51,7 @@ class CatalogItemCard extends StatelessWidget {
               const SizedBox(width: 8),
               // Prix : Métadonnées en Blanc 100% (Dark) ou Noir 100% (Light)
               Text(
-                '${item.monthlyPrice.toStringAsFixed(0)} \$ / mois',
+                item.monthlyPrice != null ? '${item.monthlyPrice!.toStringAsFixed(0)} \$ / mois' : 'Prix à confirmer',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -82,10 +82,10 @@ class CatalogItemCard extends StatelessWidget {
               color: isDark ? const Color(0xFFA1A1AA) : const Color(0xFF6B7280),
             ),
           ),
-          if (item.setupPrice > 0) ...[
+          if ((item.setupPrice ?? 0) > 0) ...[
             const SizedBox(height: 8),
             Text(
-              'Mise en service : ${item.setupPrice.toStringAsFixed(0)} \$',
+              'Mise en service : ${item.setupPrice!.toStringAsFixed(0)} \$',
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w400,

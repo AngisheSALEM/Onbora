@@ -3,8 +3,9 @@ class CatalogItemModel {
   final String name;
   final String category;
   final String description;
-  final double monthlyPrice;
-  final double setupPrice;
+  /// null = prix à confirmer
+  final double? monthlyPrice;
+  final double? setupPrice;
   final bool isEligibleDefault;
 
   CatalogItemModel({
@@ -12,8 +13,8 @@ class CatalogItemModel {
     required this.name,
     required this.category,
     required this.description,
-    required this.monthlyPrice,
-    required this.setupPrice,
+    this.monthlyPrice,
+    this.setupPrice,
     this.isEligibleDefault = true,
   });
 
@@ -23,8 +24,8 @@ class CatalogItemModel {
       name: json['name'] ?? '',
       category: json['category'] ?? 'Général',
       description: json['description'] ?? '',
-      monthlyPrice: (json['monthly_price'] as num?)?.toDouble() ?? 0.0,
-      setupPrice: (json['setup_price'] as num?)?.toDouble() ?? 0.0,
+      monthlyPrice: (json['monthly_price'] as num?)?.toDouble(),
+      setupPrice: (json['setup_price'] as num?)?.toDouble(),
       isEligibleDefault: json['is_eligible_default'] ?? true,
     );
   }

@@ -8,8 +8,8 @@ import '../../../sales/model/enterprise_model.dart';
 import '../../../sales/screen/widget/deal_share_modal.dart';
 import '../../../sales/screen/widget/quick_sign_modal.dart';
 
-/// Instant ROI & Pricing Simulator in 3 Sliders
-/// Calculates monthly subscription and estimated client savings in real time
+/// Configurateur d'offre : postes, débit et pack de sécurité.
+/// Aucun prix n'est affiché : le catalogue n'en contient pas.
 class RoiSimulatorModal extends StatefulWidget {
   final EnterpriseModel? enterprise;
 
@@ -34,24 +34,7 @@ class _RoiSimulatorModalState extends State<RoiSimulatorModal> {
   int _securityTier = 1; // 0=Essentiel, 1=Avancé, 2=Entreprise
 
   static const List<int> _bandwidthOptions = [20, 50, 100, 200, 500, 1000];
-  static const List<double> _bandwidthBasePrices = [99.0, 169.0, 249.0, 399.0, 699.0, 1199.0];
   static const List<String> _securityTierNames = ['Essentiel (Firewall)', 'Avancé (+ Cloud 365)', 'Entreprise (+ SOC 24/7)'];
-  static const List<double> _securityTierPrices = [0.0, 49.0, 129.0];
-
-  double get _monthlyPrice {
-    final base = _bandwidthBasePrices[_bandwidthIndex.toInt()];
-    final sec = _securityTierPrices[_securityTier];
-    final userAddon = _collaborators > 50 ? (_collaborators - 50) * 1.5 : 0.0;
-    return base + sec + userAddon;
-  }
-
-  double get _estimatedCompetitorPrice {
-    return _monthlyPrice * 1.32; // ~32% plus cher chez les alternatives
-  }
-
-  double get _monthlySavings {
-    return _estimatedCompetitorPrice - _monthlyPrice;
-  }
 
   String get _bundleName {
     final bw = _bandwidthOptions[_bandwidthIndex.toInt()];
@@ -112,7 +95,7 @@ class _RoiSimulatorModalState extends State<RoiSimulatorModal> {
 
               // Surtitre / Eyebrow
               Text(
-                'SIMULATEUR DE TARIF & GAIN CLIENT',
+                'CONFIGURATEUR D\'OFFRE',
                 style: AppConstants.overlineStyle(isDark).copyWith(
                   fontWeight: FontWeight.w700,
                   color: isDark ? const Color(0xFFA1A1AA) : const Color(0xFF6B7280),
@@ -126,26 +109,11 @@ class _RoiSimulatorModalState extends State<RoiSimulatorModal> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Simulateur ROI Express',
+                      'Configurer une offre',
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w600,
                         color: isDark ? Colors.white : AppConstants.textDark,
-                      ),
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppConstants.successGreen.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      '-${(_monthlySavings / _estimatedCompetitorPrice * 100).toStringAsFixed(0)}% d\'économie',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: AppConstants.successGreen,
                       ),
                     ),
                   ),
@@ -299,32 +267,11 @@ class _RoiSimulatorModalState extends State<RoiSimulatorModal> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${_monthlyPrice.toStringAsFixed(0)} \$ / mois',
+                              'Prix à confirmer',
                               style: TextStyle(
                                 fontSize: 22,
                                 fontWeight: FontWeight.w600,
                                 color: isDark ? Colors.white : AppConstants.textDark,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              'ÉCONOMIE CLIENT',
-                              style: AppConstants.overlineStyle(isDark).copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: AppConstants.successGreen,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '~${_monthlySavings.toStringAsFixed(0)} \$ / mois',
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600,
-                                color: AppConstants.successGreen,
                               ),
                             ),
                           ],
@@ -348,15 +295,6 @@ class _RoiSimulatorModalState extends State<RoiSimulatorModal> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Frais d\'accès : 0 \$',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.white : AppConstants.textDark,
-                          ),
-                        ),
                       ],
                     ),
                   ],
@@ -375,8 +313,6 @@ class _RoiSimulatorModalState extends State<RoiSimulatorModal> {
                           context,
                           enterprise: targetEnterprise,
                           offerName: _bundleName,
-                          monthlyPrice: _monthlyPrice,
-                          estimatedSavings: _monthlySavings,
                         );
                       },
                       child: Container(
@@ -412,7 +348,6 @@ class _RoiSimulatorModalState extends State<RoiSimulatorModal> {
                           context,
                           enterprise: targetEnterprise,
                           offerName: _bundleName,
-                          monthlyPrice: _monthlyPrice,
                         );
                       },
                       child: Container(

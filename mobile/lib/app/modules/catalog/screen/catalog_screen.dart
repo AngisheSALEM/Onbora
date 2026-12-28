@@ -19,7 +19,7 @@ class _CategoryMeta {
 /// Screen: Catalogue Solutions
 /// - Grand Titre iOS (34px Bold) : « Catalogue »
 /// - Filtre par icônes épurées (Fibre, Cybersécurité, Cloud, Santé)
-/// - Simulateur ROI Express en 3 curseurs
+/// - Configurateur d'offre en 3 réglages
 class CatalogScreen extends StatefulWidget {
   const CatalogScreen({super.key});
 

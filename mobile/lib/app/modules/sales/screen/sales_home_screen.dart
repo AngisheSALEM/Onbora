@@ -469,11 +469,11 @@ class _SalesHomeScreenState extends State<SalesHomeScreen> {
                               ),
                               const SizedBox(height: 10),
 
-                              // Sous-actions compactes : Simulateur ROI + Message WhatsApp
+                              // Sous-actions compactes : Configurateur d'offre + Message WhatsApp
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  // Outil 1 : Simulateur ROI
+                                  // Outil 1 : Configurateur d'offre
                                   ScaleTap(
                                     onTap: () => RoiSimulatorModal.show(context, enterprise: active),
                                     child: Container(
@@ -492,7 +492,7 @@ class _SalesHomeScreenState extends State<SalesHomeScreen> {
                                           ),
                                           const SizedBox(width: 6),
                                           Text(
-                                            'Hypothèse ROI',
+                                            'Configurer l\'offre',
                                             style: TextStyle(
                                               fontSize: 11,
                                               fontWeight: FontWeight.w700,

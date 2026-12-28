@@ -599,7 +599,7 @@ class _VisitPreparationScreenState extends State<VisitPreparationScreen> {
                 ),
                 const SizedBox(height: 14),
 
-                // Actions secondaires : Simulateur ROI & Partage WhatsApp
+                // Actions secondaires : Configurateur d'offre & Partage WhatsApp
                 Row(
                   children: [
                     Expanded(
@@ -629,7 +629,7 @@ class _VisitPreparationScreenState extends State<VisitPreparationScreen> {
                               ),
                               const SizedBox(width: 6),
                               Text(
-                                'Simulateur ROI',
+                                'Configurer l\'offre',
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
