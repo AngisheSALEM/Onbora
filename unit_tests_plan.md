@@ -381,3 +381,11 @@ Les bases du test sont isolées ; aucun appel fournisseur payant.
 - Copie locale : huit tables G2 ajoutées, migrations inversées/réappliquées ; backfill de 1 341 comptes, 7 052 records et 1 341 snapshots ; second passage sans doublon ; lecture/comparaison de tous les dossiers ; tables sources inchangées. Rapport `docs/core-ai-v2/recovery-g2-final.json`.
 - Analysis : identité locale et permissions vérifiées, lecture API authentifiée sur copie restaurée et refus anonyme ; admission/collecte fermées. Aucune validation d'un serveur de production.
 - Corpus privé : 180 cas préparés, 138 développement/42 test ; annotations indépendantes et arbitrage en attente. Aucun score métier déduit des tests techniques.
+
+### Core AI V2 — étape 3, ingestion — 28 décembre 2026
+
+- 1 463 tests Core réussis en 32,586 s ; sept nouveaux tests d'admission, offsets/empreinte/expiration/URL privée, retrait de source, deux phases HTTP, journal de tentatives, rejeu sans nouvelle collecte et conflit de dossier. Suite ciblée après projection stricte : 33 tests réussis.
+- Analysis isolé : 242 tests réussis en 82,553 s, dont export de passages exacts, refus anonyme et absence de document fabriqué à partir d'une découverte. Code livré en patch basé sur `8bf89d2`, commit local `c08a14d`.
+- Migration 0010, rollback et seconde application sur copies réussis, sans dérive de modèle ni changement des fichiers sources : `docs/core-ai-v2/recovery-g3.json`.
+- Audit stratifié en lecture seule de 180 jobs : 95 faits extraits, 87 par ancien filtre, 46 avec la chaîne documentaire exigée, 84 documents conservés. Aucun appel de collecte ni mesure de précision indépendante : `docs/core-ai-v2/ingestion-g3-audit.json`.
+- Audits design/architecture, contrats gelés et `git diff --check` réussis. Le transport additif reste désactivé par défaut jusqu'à installation du fournisseur ; compatibilité historique explicitement suivie.

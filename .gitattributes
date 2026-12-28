@@ -1,0 +1,2 @@
+# Git mail patches contain significant single-space context and signature lines.
+integrations/analysis/g3/*.patch text eol=lf -whitespace

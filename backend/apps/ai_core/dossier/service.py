@@ -53,7 +53,7 @@ def mutation(enterprise_id, principal, expected_version):
 
 def register_document(enterprise_id, principal, *, expected_version, source_key, content,
                       origin, access_status, uri='', source_group='unestablished',
-                      published_at=None, expires_at=None):
+                      published_at=None, expires_at=None, captured_at=None):
     with mutation(enterprise_id, principal, expected_version):
         from .withdrawals import withdrawals
         require((enterprise_id, source_key) not in withdrawals(), 'source_erased_no_reimport')
@@ -61,9 +61,10 @@ def register_document(enterprise_id, principal, *, expected_version, source_key,
         require(not prior or not prior.erased, 'source_erased_no_reimport')
         signature = digest(content)
         if prior and (prior.content_hash, prior.origin, prior.access_status, prior.uri, prior.source_group) == (
-                signature, origin, access_status, uri, source_group) and prior.expires_at > timezone.now():
+                signature, origin, access_status, uri, source_group) and prior.expires_at > timezone.now() and (
+                    captured_at is None or captured_at == prior.captured_at):
             return prior
-        now = timezone.now()
+        now = captured_at or timezone.now()
         # A technical maximum, not a legal retention determination.
         expires_at = min(expires_at or now + timedelta(days=90), now + timedelta(days=90))
         return DossierDocument.objects.create(enterprise_id=enterprise_id, source_key=source_key,

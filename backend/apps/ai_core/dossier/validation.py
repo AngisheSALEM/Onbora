@@ -53,8 +53,13 @@ def validate_record(record, evidence_map=None, offer_map=None):
             if units[contract.field] == 'count':
                 require(type(contract.value) is int, 'integer_count_required')
         if contract.status == 'supported':
-            require(bool(evidence) and record.source_kind == 'human', 'reviewed_support_required')
+            research = record.source_kind == 'research' and contract.legacy_review.get('policy_version') == 'research.admission.g3.v1'
+            require(bool(evidence) and (record.source_kind == 'human' or research), 'reviewed_support_required')
             require(all(p.document.access_status != 'legacy_excerpt' for p in evidence), 'legacy_excerpt_not_document')
+            if research:
+                value = ' '.join(str(contract.value).casefold().split())
+                require(all(p.document.origin == 'public' for p in evidence) and value and any(
+                    value in ' '.join(p.quote.casefold().split()) for p in evidence), 'public_value_not_in_evidence')
     elif record.kind == 'need' and contract.status == 'confirmed':
         require(record.source_kind == 'human' and bool(evidence) and
                 contract.confirmation_basis == 'customer_declaration', 'need_confirmation_required')

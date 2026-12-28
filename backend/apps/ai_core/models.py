@@ -243,6 +243,11 @@ class CompanyResearchJob(models.Model):
     applied_at = models.DateTimeField(null=True, blank=True)
     application_status = models.CharField(max_length=40, blank=True)
     application_diagnostics = models.JSONField(default=dict, blank=True)
+    dossier_version = models.PositiveIntegerField(null=True, blank=True)
+    ingestion_phase = models.CharField(max_length=16, default='remote')
+    attempt_count = models.PositiveIntegerField(default=0)
+    replay_of = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL, related_name='replays')
+    remote_request_key = models.CharField(max_length=36, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -264,6 +269,20 @@ class AIRun(models.Model):
     latency_ms = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True)
+
+
+class ResearchIngestionAttempt(models.Model):
+    job = models.ForeignKey(CompanyResearchJob, on_delete=models.CASCADE, related_name='ingestion_attempts')
+    sequence = models.PositiveIntegerField()
+    phase = models.CharField(max_length=16)
+    status = models.CharField(max_length=20, default='started')
+    error_code = models.CharField(max_length=80, blank=True)
+    diagnostics = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['job', 'sequence'], name='unique_research_ingestion_attempt')]
 
 
 class CommercialEvent(models.Model):

@@ -1,6 +1,6 @@
 # Plan d'implémentation Core AI V2 — Onbora
 
-Statut au 28 décembre 2026 : étapes 1 et 2 implémentées et vérifiées localement, sans bascule utilisateur ; réserves G0 réduites mais encore ouvertes sur la revue indépendante et l'exploitation réelle. Étapes 3–10 non engagées. Voir [le bilan de l'étape 2](docs/core-ai-v2/ETAPE_2_RESULTATS.md) et [les décisions G0](docs/core-ai-v2/G0_DECISIONS_ET_RESERVES.md).
+Statut au 28 décembre 2026 : étapes 1–3 implémentées et vérifiées localement ; transport strict G3 soumis à installation du patch Analysis et activation explicite. Réserves G0 sur revue indépendante et exploitation réelle maintenues. Étapes 4–10 non engagées. Voir [le bilan de l'étape 3](docs/core-ai-v2/ETAPE_3_RESULTATS.md).
 
 Cadrage précisé le 28 décembre 2026 : un seul MSP par instance, code commun et déploiement standardisé par MSP. L'assistant est désigné par l'utilisateur pour les validations techniques, métier et d'exploitation sur les preuves disponibles. Suivi courant : `docs/core-ai-v2/SUIVI_ETAPE_0.md`.
 

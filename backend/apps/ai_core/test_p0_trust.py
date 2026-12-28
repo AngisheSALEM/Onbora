@@ -1,4 +1,6 @@
 from unittest.mock import Mock, patch
+from datetime import timedelta
+from django.utils import timezone
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from rest_framework.test import APIClient
@@ -219,7 +221,8 @@ class P0TrustTests(TestCase):
         from .company_analysis.ingestion import apply_completed_research
         account = self.account()
         job = CompanyResearchJob.objects.create(owner=self.kam, enterprise=account,
-            idempotency_key='revoked', state='running', lease_token=uuid.uuid4())
+            idempotency_key='revoked', state='running', lease_token=uuid.uuid4(),
+            lease_expires_at=timezone.now() + timedelta(seconds=60))
         account.assigned_kam = self.other
         account.save(update_fields=['assigned_kam'])
         apply_completed_research(job, {})

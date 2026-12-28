@@ -3,6 +3,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from datetime import datetime, time
+from copy import deepcopy
 
 from sales.models import Enterprise
 from ..models import CompanyResearchJob
@@ -42,12 +43,13 @@ def validate_target(job, data):
             raise ResearchError("research_invalid_profile")
 
 
-def apply_completed_research(claimed, data):
+def apply_completed_research(claimed, data, acquisition=None):
     from kam.models import PreCallBriefing
     from kam.commercial_intelligence_service import CommercialIntelligenceService
     with transaction.atomic():
         job = CompanyResearchJob.objects.select_for_update().get(pk=claimed.pk)
-        if job.lease_token != claimed.lease_token or job.state not in ("queued", "running"):
+        if (not claimed.lease_token or job.lease_token != claimed.lease_token or job.state not in ("queued", "running")
+                or not job.lease_expires_at or job.lease_expires_at <= timezone.now()):
             return
         from ..access import visible_enterprises
         if not job.owner.is_active or not visible_enterprises(job.owner).filter(pk=job.enterprise_id).exists():
@@ -56,10 +58,23 @@ def apply_completed_research(claimed, data):
             job.save(update_fields=['state', 'error_code', 'lease_token', 'lease_expires_at', 'updated_at'])
             return
         enterprise = Enterprise.objects.select_for_update().get(pk=job.enterprise_id)
+        validate_target(job, data)
         result = data["result"]
-        from .diagnostics import result_diagnostics
-        job.application_diagnostics = result_diagnostics(result)
-        facts = supported_facts(result)
+        from .admission import assess
+        from ..dossier.withdrawals import withdrawals
+        from ..dossier.validation import digest
+        withdrawn_keys = {key for account, key in withdrawals() if account == job.enterprise_id}
+        assessment = assess(result, acquisition, remote_job_id=data['job_id'], withdrawn_keys=withdrawn_keys)
+        job.response_data = data
+        from .dossier_ingestion import project
+        snapshot = project(job, assessment)
+        job.application_diagnostics = {**assessment['diagnostics'], 'dossier_version': snapshot.version,
+            'projection_mode': 'verified_documents' if acquisition is not None else 'legacy_compatibility'}
+        facts = assessment['accepted'] if acquisition is not None else supported_facts(result)
+        sources = {s['id']: s for s in result['sources']}
+        captures = {e['id']: e for e in result['evidence']}
+        facts = [f for f in facts if all('public-source:' + digest(sources[captures[eid]['source_id']]['url'])
+            not in withdrawn_keys for eid in f['evidence_ids'])]
         job.application_status = "no_supported_facts"
         if job.request_data.get("question") == PORTFOLIO_NEWS_QUESTION:
             published = _publish_news(enterprise, result, facts, include_projects=True)
@@ -69,7 +84,20 @@ def apply_completed_research(claimed, data):
             newer = CompanyResearchJob.objects.filter(enterprise=enterprise, applied_at__isnull=False,
                 created_at__gt=job.created_at).exists()
             if not newer:
-                enterprise.scraped_data = result
+                projection = deepcopy(result)
+                if acquisition is not None:
+                    projection['facts'] = deepcopy(facts)
+                    for fact in projection['facts']:
+                        fact['statement'] = assessment['passages'][fact['evidence_ids'][0]]['quote']
+                    allowed = {fact['id'] for fact in facts}
+                    projection['summary'] = {'status': 'available', 'sentences': [
+                        {'text': fact['statement'], 'fact_ids': [fact['id']]} for fact in projection['facts']]}
+                    for entry in projection['profile'].values():
+                        entry['fact_ids'] = [fid for fid in entry['fact_ids'] if fid in allowed]
+                        if entry['requested'] and not entry['fact_ids']:
+                            entry['status'] = 'not_found'
+                    projection['contradictions'] = []
+                enterprise.scraped_data = projection
                 enterprise.last_sync_date = timezone.now()
                 enterprise.save(update_fields=["scraped_data", "last_sync_date"])
                 from ..vector_search.documents import persist_enterprise_document
@@ -79,7 +107,7 @@ def apply_completed_research(claimed, data):
                 if brief and brief.updated_at > job.created_at:
                     job.application_status = "preserved_manual_edits"
                 else:
-                    CommercialIntelligenceService.generate_pre_call_briefing(enterprise, job.owner)
+                    CommercialIntelligenceService.generate_pre_call_briefing(enterprise, job.owner, use_ai=False)
                     job.application_status = "applied"
                 _publish_news(enterprise, result, facts)
             else:
@@ -88,6 +116,7 @@ def apply_completed_research(claimed, data):
         job.response_data, job.applied_at = data, timezone.now()
         job.lease_token, job.lease_expires_at = None, None
         job.error_code = ""
+        job.ingestion_phase = 'done'
         job.save()
 
 

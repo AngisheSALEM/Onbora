@@ -1,6 +1,9 @@
 """Bounded server-to-server client for the public Research API v2 contract."""
 import json
+import time
 import re
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -50,31 +53,49 @@ class ResearchHTTPClient:
             raise ResearchError("invalid_research_job_id")
         return self._request("GET", f"/api/v2/research-jobs/{job_id}")
 
-    def _request(self, method, route, payload=None, key=None):
+    def acquisition(self, job_id):
+        if not re.fullmatch(r'job_[a-zA-Z0-9_]{1,36}', job_id):
+            raise ResearchError('invalid_research_job_id')
+        return self._request('GET', f'/api/v2/research-jobs/{job_id}/acquisition', acquisition=True)
+
+    def _request(self, method, route, payload=None, key=None, acquisition=False):
         if not self.token:
             raise ResearchError("research_not_configured")
         headers = {"Authorization": f"Bearer {self.token}", "Accept": "application/json"}
         if key:
             headers["Idempotency-Key"] = key
         try:
+            deadline = time.monotonic() + 15
             with requests.request(method, self.base_url + route, json=payload, headers=headers,
                                   timeout=(3, 10), allow_redirects=False, stream=True) as response:
                 delay = response.headers.get("Retry-After", "1")
-                delay = min(60, max(1, int(delay))) if delay.isdigit() else 2
+                if delay.isdigit():
+                    delay = min(60, max(1, int(delay)))
+                else:
+                    try:
+                        delay = min(60, max(1, int((parsedate_to_datetime(delay)-datetime.now(timezone.utc)).total_seconds())))
+                    except (ValueError, TypeError, OverflowError):
+                        delay = 2
                 if response.status_code not in (200, 202):
                     raise ResearchError(f"research_http_{response.status_code}",
                                         response.status_code in (429, 500, 502, 503, 504), delay)
                 chunks, size = [], 0
                 for chunk in response.iter_content(65536):
+                    if time.monotonic() > deadline:
+                        raise ResearchError('research_transport_deadline', True)
                     size += len(chunk)
                     if size > 2 * 1024 * 1024:
                         raise ResearchError("research_response_too_large")
                     chunks.append(chunk)
-                data = json.loads(b"".join(chunks))
+                data = json.loads(b"".join(chunks), parse_constant=lambda _: (_ for _ in ()).throw(ValueError('invalid_number')))
         except (requests.RequestException, TimeoutError):
             raise ResearchError("research_transport_unavailable", True) from None
         except (ValueError, UnicodeError):
             raise ResearchError("invalid_research_response") from None
+        if acquisition:
+            from .acquisition_contract import validate_acquisition
+            validate_acquisition(data)
+            return data, delay
         validate_contract("ResearchJob", data)
         if data["schema_version"] != "2.0":
             raise ResearchError("invalid_research_version")

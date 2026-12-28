@@ -1,0 +1,28 @@
+{
+  "scope": "read_only_local_stratified_sample",
+  "jobs": 180,
+  "strata": {
+    "ambiguous": 1,
+    "not_found": 109,
+    "probable": 70
+  },
+  "counts": {
+    "legacy_filter_facts": 87,
+    "document_admitted_facts": 46,
+    "extracted_facts": 95,
+    "retained_documents": 84
+  },
+  "jobs_by_rejection_reason": {
+    "retained_content_unavailable": 128,
+    "attribution_or_support_unresolved": 6,
+    "exact_document_evidence_missing": 16,
+    "document_budget_exhausted": 11,
+    "exact_passage_unavailable": 11,
+    "source_url_refused": 4,
+    "value_not_in_exact_passage": 1,
+    "personal_data_review_required": 1
+  },
+  "source_unchanged": true,
+  "independent_accuracy_measured": false,
+  "external_collection_calls": 0
+}

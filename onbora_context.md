@@ -536,3 +536,12 @@ Accord explicite : « Oui j'accepte, ajoute ces résultats à notre historique, 
 - **Validation admise** : 1 421 tests backend et 18 tests Flutter réussis ; TypeScript, ESLint ciblé, build Web et audits design/architecture réussis. Sept migrations appliquées, inversées et réappliquées sur copies ; bases sources inchangées.
 - **Limites admises** : livraison locale, aucune mise en production ; réserves G0 sur contrats complets, corpus indépendant et exploitation. Les tests ne prouvent pas la précision commerciale ou la disponibilité d'Analysis.
 - **Suite autorisée** : traiter les réserves vérifiables de l'étape 0 et réaliser l'étape 2, puis présenter ses résultats. Les validations nécessitant une preuve indépendante ou un accès effectif restent explicites si elles ne peuvent être obtenues.
+
+### Résultats de l'étape 2 — admission validée par l'utilisateur
+
+Accord explicite : « Oui j'accepte, ajoute ces résultats à notre historique et passe à l'étape 3. Reviens vers moi quand tu as terminé avec les résultats. »
+
+- **Lot admis** : `dd6a857` sur `dev`, dossier de compte versionné, documents et passages exacts, contrats typés, besoins/parc et versions d'offres, accès et références contrôlés, backfill relançable et protection des retraits par registre indépendant.
+- **Preuves admises** : 1 456 tests backend réussis dont 35 nouveaux tests dossier ; audits et contrats validés. Sur copie : 1 341 dossiers, 7 052 enregistrements, rejeu sans doublon et sources inchangées. Lecture Analysis authentifiée vérifiée sur copie restaurée.
+- **Réserves maintenues** : corpus de 180 cas préparé sans double annotation indépendante ; environnement de production non vérifié. Aucune bascule utilisateur ni validation de précision commerciale.
+- **Suite autorisée** : étape 3, ingestion traçable, diagnostics et reprise bornée, puis présentation des résultats. Aucun passage automatique à l'étape 4.

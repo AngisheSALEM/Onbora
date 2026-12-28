@@ -81,8 +81,10 @@ def enqueue_research(user, enterprise, key=None, operation="research", baseline_
             return previous
         if active.count() >= 3:
             raise Throttled(detail="Trois recherches sont déjà en attente ou en cours.")
+        from ..dossier.models import DossierHead
+        version = DossierHead.objects.filter(pk=enterprise.pk).values_list('version', flat=True).first() or 0
         return CompanyResearchJob.objects.create(owner=user, enterprise=enterprise,
-            idempotency_key=key, request_data=payload)
+            idempotency_key=key, request_data=payload, dossier_version=version)
 
 
 def serialize_research(job):
@@ -91,6 +93,8 @@ def serialize_research(job):
         "outcome": (job.response_data.get("result") or {}).get("outcome"),
         "error_code": job.error_code, "application_status": job.application_status,
         "trace_id": str(job.pk), "diagnostics": job.application_diagnostics,
+        "ingestion_phase": job.ingestion_phase, "attempt_count": job.attempt_count,
+        "dossier_version": job.dossier_version, "replay_of": str(job.replay_of_id) if job.replay_of_id else None,
         "result": job.response_data.get("result") if job.state == "completed" else None}
 
 

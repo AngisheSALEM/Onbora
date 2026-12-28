@@ -1,0 +1,300 @@
+From c08a14dbb402b07072f340146f32e841b4cbdb3a Mon Sep 17 00:00:00 2001
+From: AngisheSALEM <salembalagizi9@gmail.com>
+Date: Mon, 28 Dec 2026 11:44:20 +0100
+Subject: [PATCH] feat(research): expose bounded retained-document acquisition
+ transport
+
+---
+ config/urls.py                  |   1 +
+ docs/schema-acquisition-v1.json | 141 ++++++++++++++++++++++++++++++++
+ research/acquisition.py         |  62 ++++++++++++++
+ research/views.py               |   9 ++
+ tests/test_acquisition.py       |  27 ++++++
+ 5 files changed, 240 insertions(+)
+ create mode 100644 docs/schema-acquisition-v1.json
+ create mode 100644 research/acquisition.py
+ create mode 100644 tests/test_acquisition.py
+
+diff --git a/config/urls.py b/config/urls.py
+index 4b395dc..b2f15fd 100644
+--- a/config/urls.py
++++ b/config/urls.py
+@@ -13,6 +13,7 @@ urlpatterns = [
+     path("api/v1/research-jobs/<slug:job_id>/cancel", views.cancel),
+     path("api/v2/research-jobs", views.create_job, {"api_version": 2}),
+     path("api/v2/research-jobs/<slug:job_id>", views.get_job, {"api_version": 2}),
++    path('api/v2/research-jobs/<slug:job_id>/acquisition', views.get_acquisition),
+     path("api/v2/research-jobs/<slug:job_id>/cancel", views.cancel, {"api_version": 2}),
+     path("api/v2/companies", registry_views.companies),
+     path("api/v2/companies/facets", registry_views.facets),
+diff --git a/docs/schema-acquisition-v1.json b/docs/schema-acquisition-v1.json
+new file mode 100644
+index 0000000..cda9ee0
+--- /dev/null
++++ b/docs/schema-acquisition-v1.json
+@@ -0,0 +1,141 @@
++{
++  "type": "object",
++  "additionalProperties": false,
++  "properties": {
++    "schema_version": {
++      "const": "acquisition.v1"
++    },
++    "job_id": {
++      "type": "string",
++      "minLength": 1,
++      "maxLength": 80
++    },
++    "subject_hash": {
++      "type": "string",
++      "pattern": "^[a-f0-9]{64}$"
++    },
++    "documents": {
++      "type": "array",
++      "maxItems": 20,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "properties": {
++          "source_id": {
++            "type": "string",
++            "minLength": 1,
++            "maxLength": 80
++          },
++          "url": {
++            "type": "string",
++            "maxLength": 2048
++          },
++          "version": {
++            "type": "string",
++            "pattern": "^[a-f0-9]{64}$"
++          },
++          "content_hash": {
++            "type": "string",
++            "pattern": "^[a-f0-9]{64}$"
++          },
++          "read_state": {
++            "const": "read"
++          },
++          "representation": {
++            "const": "retained_normalized_text"
++          },
++          "text": {
++            "type": "string",
++            "maxLength": 200000
++          },
++          "collected_at": {
++            "type": "string",
++            "format": "date-time"
++          },
++          "expires_at": {
++            "type": "string",
++            "format": "date-time"
++          },
++          "mime_type": {
++            "type": "string",
++            "maxLength": 80
++          }
++        },
++        "required": [
++          "source_id",
++          "url",
++          "version",
++          "content_hash",
++          "read_state",
++          "representation",
++          "text",
++          "collected_at",
++          "expires_at",
++          "mime_type"
++        ]
++      }
++    },
++    "passages": {
++      "type": "array",
++      "maxItems": 100,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "properties": {
++          "evidence_id": {
++            "type": "string",
++            "minLength": 1,
++            "maxLength": 80
++          },
++          "source_id": {
++            "type": "string",
++            "minLength": 1,
++            "maxLength": 80
++          },
++          "start": {
++            "type": "integer",
++            "minimum": 0
++          },
++          "end": {
++            "type": "integer",
++            "minimum": 1
++          },
++          "quote": {
++            "type": "string",
++            "minLength": 1,
++            "maxLength": 20000
++          }
++        },
++        "required": [
++          "evidence_id",
++          "source_id",
++          "start",
++          "end",
++          "quote"
++        ]
++      }
++    },
++    "reason_codes": {
++      "type": "array",
++      "maxItems": 100,
++      "items": {
++        "type": "string",
++        "maxLength": 80
++      }
++    },
++    "partial": {
++      "type": "boolean"
++    }
++  },
++  "required": [
++    "schema_version",
++    "job_id",
++    "subject_hash",
++    "documents",
++    "passages",
++    "reason_codes",
++    "partial"
++  ],
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "$id": "urn:onbora:research:acquisition:v1"
++}
+diff --git a/research/acquisition.py b/research/acquisition.py
+new file mode 100644
+index 0000000..1dc4fec
+--- /dev/null
++++ b/research/acquisition.py
+@@ -0,0 +1,62 @@
++"""Additive retained-document export. Discovery snippets never become documents."""
++import hashlib
++import json
++from django.utils import timezone
++from .serialization import timestamp
++
++
++def fingerprint(value):
++    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False,
++                                    separators=(',', ':'), allow_nan=False).encode()).hexdigest()
++
++
++def export_acquisition(job):
++    result = job.result or {}
++    report = {'schema_version': 'acquisition.v1', 'job_id': job.pk,
++        'subject_hash': fingerprint(result.get('subject', job.request_payload['subject'])),
++        'documents': [], 'passages': [], 'reason_codes': [], 'partial': False}
++    expires = min(job.content_expires_at or job.expires_at, job.evidence_expires_at or job.expires_at)
++    if job.state != 'completed' or expires <= timezone.now():
++        report.update(reason_codes=['retained_content_unavailable'], partial=True)
++        return report
++    sources = {s['id']: s for s in result.get('sources', [])}
++    retained, budget = {}, 900000
++    for doc in job.documents.order_by('source_id')[:20]:
++        source = sources.get(doc.source_id)
++        if not source or source['access_status'] != 'accessible' or source['url'] != doc.url:
++            report['reason_codes'].append('document_source_mismatch')
++            continue
++        # The representation is precisely the retained paragraphs, not the raw
++        # HTML/PDF and not a reconstructed document from search snippets.
++        if not isinstance(doc.passages, list) or any(not isinstance(p, str) for p in doc.passages):
++            report['reason_codes'].append('invalid_retained_document')
++            continue
++        text = '\n'.join(doc.passages)
++        size = len(text.encode('utf-8'))
++        if not text or len(text) > 200000 or size > budget:
++            report['reason_codes'].append('document_budget_exhausted')
++            continue
++        budget -= size
++        signature = hashlib.sha256(text.encode()).hexdigest()
++        retained[doc.source_id] = text
++        report['documents'].append({'source_id': doc.source_id, 'url': doc.url,
++            'version': signature, 'content_hash': signature, 'read_state': 'read',
++            'representation': 'retained_normalized_text', 'text': text,
++            'collected_at': timestamp(doc.collected_at), 'expires_at': timestamp(expires), 'mime_type': doc.mime_type})
++    for capture in result.get('evidence', [])[:100]:
++        text = retained.get(capture['source_id'], '')
++        quote = capture['excerpt']
++        start = text.find(quote)
++        if not quote or len(quote) > 20000 or start < 0:
++            report['reason_codes'].append('exact_passage_unavailable')
++            continue
++        passage = {'evidence_id': capture['id'], 'source_id': capture['source_id'],
++                   'start': start, 'end': start + len(quote), 'quote': quote}
++        report['passages'].append(passage)
++        if len(json.dumps(report, ensure_ascii=False).encode()) > 1900000:
++            report['passages'].pop()
++            report['reason_codes'].append('passage_budget_exhausted')
++            break
++    report['reason_codes'] = sorted(set(report['reason_codes']))
++    report['partial'] = bool(report['reason_codes'])
++    return report
+diff --git a/research/views.py b/research/views.py
+index b754bc3..266a584 100644
+--- a/research/views.py
++++ b/research/views.py
+@@ -119,6 +119,15 @@ def get_job(request, client, job_id, api_version=1):
+     return job_response(job)
+ 
+ 
++@endpoint('GET', 'research:read')
++def get_acquisition(request, client, job_id):
++    job = authorized_job(client, job_id)
++    if job.schema_version != '2.0':
++        raise APIError(404, 'not_found', 'Travail introuvable.')
++    from .acquisition import export_acquisition
++    return JsonResponse(export_acquisition(job), json_dumps_params={'ensure_ascii': False})
++
++
+ @endpoint("POST", "research:cancel")
+ def cancel(request, client, job_id, api_version=1):
+     job = authorized_job(client, job_id)
+diff --git a/tests/test_acquisition.py b/tests/test_acquisition.py
+new file mode 100644
+index 0000000..5cc8403
+--- /dev/null
++++ b/tests/test_acquisition.py
+@@ -0,0 +1,27 @@
++from django.test import TestCase
++from tests import test_v2 as fixtures
++from research.acquisition import export_acquisition
++
++
++class AcquisitionTests(TestCase):
++    setUp = fixtures.V2IntegrationTests.setUp
++    create = fixtures.V2IntegrationTests.create
++    complete = fixtures.V2IntegrationTests.complete
++
++    def test_export_positions_match_retained_text(self):
++        job = self.complete()
++        result = export_acquisition(job)
++        docs = {d['source_id']: d for d in result['documents']}
++        self.assertTrue(docs)
++        for span in result['passages']:
++            self.assertEqual(docs[span['source_id']]['text'][span['start']:span['end']], span['quote'])
++        response = self.web.get('/api/v2/research-jobs/' + job.pk + '/acquisition')
++        self.assertEqual(response.status_code, 200)
++        self.assertEqual(self.client.get('/api/v2/research-jobs/' + job.pk + '/acquisition').status_code, 401)
++
++    def test_discovery_snippet_is_not_exported_as_document(self):
++        job = self.complete()
++        job.documents.all().delete()
++        result = export_acquisition(job)
++        self.assertEqual(result['documents'], [])
++        self.assertEqual(result['passages'], [])
+-- 
+2.54.0.windows.1
+
