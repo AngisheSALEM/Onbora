@@ -26,6 +26,8 @@ def process_next_research(client=None):
     job = claim_research()
     if job is None:
         return False
+    from ..common.execution_audit import correlation_id
+    trace_token = correlation_id.set(str(job.pk))
     owned = CompanyResearchJob.objects.filter(pk=job.pk, lease_token=job.lease_token, state__in=ACTIVE)
     try:
         if timezone.now() - job.created_at > timedelta(minutes=5):
@@ -59,4 +61,6 @@ def process_next_research(client=None):
         # Do not log provider bodies, credentials, or application records.
         owned.update(state="failed", error_code="research_processing_failed",
             lease_token=None, lease_expires_at=None, updated_at=timezone.now())
+    finally:
+        correlation_id.reset(trace_token)
     return True

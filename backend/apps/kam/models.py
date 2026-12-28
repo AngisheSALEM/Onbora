@@ -452,6 +452,7 @@ class ChurnRadarAssessment(models.Model):
     pour l'explicabilité, les plans de rétention et le catalogue Orange Business.
     """
     RISK_LEVELS = [
+        ('UNKNOWN', 'À évaluer'),
         ('LOW', 'Sain'),
         ('MEDIUM', 'Sous surveillance'),
         ('HIGH', 'À risque élevé'),
@@ -477,17 +478,17 @@ class ChurnRadarAssessment(models.Model):
         help_text="Entreprise auditée par le Radar de Churn"
     )
     health_score = models.IntegerField(
-        default=100,
+        default=None, null=True, blank=True,
         help_text="Score de santé déterministe de 0 à 100 (>=70: Sain, 40-69: Surveillance, <40: Risque élevé)"
     )
     churn_risk_score = models.IntegerField(
-        default=0,
+        default=None, null=True, blank=True,
         help_text="Risque de churn (100 - health_score)"
     )
     risk_level = models.CharField(
         max_length=20,
         choices=RISK_LEVELS,
-        default='LOW',
+        default='UNKNOWN',
         db_index=True
     )
     priority_level = models.CharField(
@@ -516,7 +517,7 @@ class ChurnRadarAssessment(models.Model):
         help_text="Opportunités d'expansion identifiées sur le catalogue Orange Business B2B"
     )
     days_without_action = models.IntegerField(
-        default=0,
+        default=None, null=True, blank=True,
         help_text="Jours écoulés sans interaction KAM ni RDV"
     )
     is_renewal_imminent = models.BooleanField(
@@ -593,6 +594,7 @@ class B2BNewsFeedItem(models.Model):
     2. Nouveaux comptes et opportunités B2B découverts sur le net (Web Sourcing, réseaux pro, annonces).
     """
     CATEGORY_CHOICES = [
+        ('UNKNOWN', 'À qualifier'),
         ('EXPANSION', 'Croissance & Expansion'),
         ('MANAGEMENT', 'Gouvernance & DSI'),
         ('TECH_PROJECT', 'Projet Tech & Télécoms'),
@@ -646,10 +648,10 @@ class B2BNewsFeedItem(models.Model):
     summary = models.TextField(help_text="Synthèse factuelle de l'actualité")
     source_name = models.CharField(max_length=100, default='Presse Économique', help_text="Origine de l'information (ex: Presse Économique, LinkedIn Pro, Registre RCCM)")
     source_url = models.URLField(blank=True, default='', help_text="Lien direct vers la publication ou l'article")
-    category = models.CharField(max_length=30, choices=CATEGORY_CHOICES, default='EXPANSION', db_index=True)
+    category = models.CharField(max_length=30, choices=CATEGORY_CHOICES, default='UNKNOWN', db_index=True)
     priority = models.CharField(max_length=20, choices=PRIORITY_CHOICES, default='MEDIUM', db_index=True)
-    signal_strength = models.CharField(max_length=20, choices=SIGNAL_STRENGTH_CHOICES, default='STRONG', db_index=True, help_text="Intensité du signal pour déclencher une opportunité commerciale")
-    signal_score = models.IntegerField(default=80, help_text="Score d'opportunité commerciale calculé par Core AI (0-100)")
+    signal_strength = models.CharField(max_length=20, choices=SIGNAL_STRENGTH_CHOICES, default='WEAK', db_index=True, help_text="Intensité du signal pour déclencher une opportunité commerciale")
+    signal_score = models.IntegerField(default=0, help_text="Score d'opportunité commerciale calculé par Core AI (0-100)")
     signal_rationale = models.CharField(max_length=255, blank=True, default='', help_text="Motivation synthétique Core AI pour le déclenchement de l'opportunité commerciale")
 
     # Analyse d'impact commercial & Recommandation Onbora Core AI

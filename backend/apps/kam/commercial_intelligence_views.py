@@ -1,4 +1,6 @@
 from rest_framework.views import APIView
+from apps.ai_core.access import visible_enterprises
+from sales.services.data_policy import operational_enterprises
 from rest_framework.response import Response
 from rest_framework import status
 from django.utils import timezone
@@ -54,7 +56,7 @@ class TechnicalSpecsDetailView(APIView):
     def get(self, request, account_id):
         clean_id = str(account_id).replace('account-', '')
         try:
-            enterprise = Enterprise.objects.get(id=clean_id)
+            enterprise = visible_enterprises(request.user).get(id=clean_id)
         except (Enterprise.DoesNotExist, ValueError):
             return Response({"detail": "Compte client introuvable."}, status=status.HTTP_404_NOT_FOUND)
 
@@ -68,7 +70,7 @@ class TechnicalSpecsDetailView(APIView):
     def post(self, request, account_id):
         clean_id = str(account_id).replace('account-', '')
         try:
-            enterprise = Enterprise.objects.get(id=clean_id)
+            enterprise = visible_enterprises(request.user).get(id=clean_id)
         except (Enterprise.DoesNotExist, ValueError):
             return Response({"detail": "Compte client introuvable."}, status=status.HTTP_404_NOT_FOUND)
 
@@ -92,7 +94,7 @@ class TechnicalSpecsPdfView(APIView):
         from onbora.exports import generate_fiche_technique_pdf_response
         clean_id = str(account_id).replace('account-', '')
         try:
-            enterprise = Enterprise.objects.get(id=clean_id)
+            enterprise = visible_enterprises(request.user).get(id=clean_id)
         except (Enterprise.DoesNotExist, ValueError):
             return Response({"detail": "Compte client introuvable."}, status=status.HTTP_404_NOT_FOUND)
 

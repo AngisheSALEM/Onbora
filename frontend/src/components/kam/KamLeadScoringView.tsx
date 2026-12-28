@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Icons } from '@/components/shared/Icons';
 import { fetchAPI } from '@/lib/api';
 import Pagination from '@/components/kam/Pagination';
+import { SkeletonBox } from '@/components/shared/SkeletonLoader';
 
 interface ScoreDriver {
   factor: string;
@@ -17,10 +18,10 @@ interface ScoredLead {
   sector: string;
   segment: string;
   city: string;
-  lead_score: number;
-  scoring_tier: 'TIER_1_PRIORITY' | 'TIER_2_PROSPECT' | 'TIER_3_NURTURING';
-  conversion_probability: 'HIGH' | 'MEDIUM' | 'LOW';
-  estimated_mrr_usd: number;
+  lead_score: number | null;
+  scoring_tier: 'UNQUALIFIED' | 'TIER_1_PRIORITY' | 'TIER_2_PROSPECT' | 'TIER_3_NURTURING';
+  conversion_probability: null;
+  estimated_mrr_usd: number | null;
   score_drivers: ScoreDriver[];
   recommended_approach: string;
   current_operator: string;
@@ -40,30 +41,30 @@ export default function KamLeadScoringView({ onOpenPreCallForLead }: KamLeadScor
   const [tierFilter, setTierFilter] = useState<'ALL' | 'TIER_1_PRIORITY' | 'TIER_2_PROSPECT' | 'TIER_3_NURTURING'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
-  useEffect(() => {
-    fetchLeads();
+  const fetchLeads = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const data = await fetchAPI('/api/kam/lead-scoring/', { signal });
+      if (!signal?.aborted) setLeads(Array.isArray(data) ? data : []);
+    } catch (err: unknown) {
+      if (!signal?.aborted) setError(err instanceof Error ? err.message : 'Chargement indisponible. Réessayez.');
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
   }, []);
 
-  const fetchLeads = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await fetchAPI('/api/kam/lead-scoring/');
-      setLeads(Array.isArray(data) ? data : []);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Erreur de connexion au serveur.";
-      setError(msg);
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchAPI('/api/kam/lead-scoring/', { signal: controller.signal })
+      .then(data => { if (!controller.signal.aborted) setLeads(Array.isArray(data) ? data : []); })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Chargement indisponible. Réessayez.');
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, []);
 
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [tierFilter, searchQuery]);
 
   const filteredLeads = useMemo(() => {
     return leads.filter(l => {
@@ -83,7 +84,8 @@ export default function KamLeadScoringView({ onOpenPreCallForLead }: KamLeadScor
   const totalPages = Math.ceil(filteredLeads.length / pageSize) || 1;
 
   const tier1Count = leads.filter(l => l.scoring_tier === 'TIER_1_PRIORITY').length;
-  const totalPipelineMrr = leads.reduce((acc, curr) => acc + curr.estimated_mrr_usd, 0);
+  const knownMrr = leads.filter(lead => lead.estimated_mrr_usd != null);
+  const totalPipelineMrr = knownMrr.reduce((acc, lead) => acc + (lead.estimated_mrr_usd ?? 0), 0);
   const competitorLeadsCount = leads.filter(l => l.current_operator.toLowerCase() !== 'orange').length;
 
   return (
@@ -114,10 +116,10 @@ export default function KamLeadScoringView({ onOpenPreCallForLead }: KamLeadScor
 
           <div className="p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#2F2C30] shadow-none space-y-1">
             <span className="text-[11px] font-semibold text-[#6E6C67] dark:text-[#A1A1AA] uppercase tracking-wider">
-              Potentiel MRR Total Pondéré
+              Potentiel MRR documenté
             </span>
             <div className="text-2xl font-extrabold text-[#787570]">
-              ~{totalPipelineMrr.toLocaleString('fr-FR')} USD/mois
+              {knownMrr.length ? `${totalPipelineMrr.toLocaleString('fr-FR')} USD/mois` : 'Non renseigné'}
             </div>
           </div>
 
@@ -138,7 +140,7 @@ export default function KamLeadScoringView({ onOpenPreCallForLead }: KamLeadScor
           {(['ALL', 'TIER_1_PRIORITY', 'TIER_2_PROSPECT', 'TIER_3_NURTURING'] as const).map((tier) => (
             <button
               key={tier}
-              onClick={() => setTierFilter(tier)}
+              onClick={() => { setTierFilter(tier); setCurrentPage(1); }}
               className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                 tierFilter === tier
                   ? 'bg-[#55524E] text-white shadow-none'
@@ -159,7 +161,7 @@ export default function KamLeadScoringView({ onOpenPreCallForLead }: KamLeadScor
             type="text"
             placeholder="Rechercher entreprise..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
             className="w-full bg-[#FFFFFF] dark:bg-[#2F2C30] text-xs font-medium text-zinc-900 dark:text-white pl-9 pr-4 py-2.5 rounded-2xl shadow-none focus:outline-none focus:ring-2 focus:ring-[#9B978F]"
           />
           <div className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">
@@ -170,17 +172,16 @@ export default function KamLeadScoringView({ onOpenPreCallForLead }: KamLeadScor
 
       {/* 3. LEADS LIST */}
       {loading ? (
-        <div className="flex-1 flex flex-col items-center justify-center p-12">
-         
-          <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">
-            Calcul du scoring en direct sur vos comptes...
-          </span>
+        <div className="space-y-4" aria-busy="true">
+          <SkeletonBox height={80} /><SkeletonBox height={80} /><SkeletonBox height={80} />
         </div>
       ) : error ? (
         <div className="p-8 rounded-3xl bg-[#FFFFFF] dark:bg-[#2F2C30] text-center max-w-md mx-auto my-auto space-y-3">
           <Icons.AlertTriangle size={32} className="text-zinc-600 dark:text-zinc-300 mx-auto" />
           <h4 className="text-sm font-bold text-zinc-900 dark:text-white">Erreur de chargement</h4>
           <p className="text-xs text-zinc-500">{error}</p>
+          <button className="min-h-11 rounded-full bg-[#4F6CE8] px-5 text-[14px] text-white"
+            onClick={() => { setLoading(true); setError(null); void fetchLeads(); }}>Réessayer</button>
         </div>
       ) : filteredLeads.length === 0 ? (
         <div className="p-12 text-center bg-[#FFFFFF] dark:bg-[#2F2C30] rounded-3xl">
@@ -207,8 +208,8 @@ export default function KamLeadScoringView({ onOpenPreCallForLead }: KamLeadScor
                           : 'bg-black/5 dark:bg-white/5 text-zinc-400'
                       }`}
                     >
-                      <span className="text-lg leading-none">{lead.lead_score}</span>
-                      <span className="text-[9px] uppercase tracking-wider opacity-80">Score</span>
+                      <span className="text-lg leading-none">{lead.lead_score ?? '—'}</span>
+                      <span className="text-[10px] uppercase tracking-wider opacity-80">Score</span>
                     </div>
 
                     <div className="space-y-1.5 flex-1">
@@ -249,13 +250,13 @@ export default function KamLeadScoringView({ onOpenPreCallForLead }: KamLeadScor
                   </div>
 
                   {/* Right: Revenue Estimate & Action CTA */}
-                  <div className="flex md:flex-col items-center md:items-end justify-between gap-3 shrink-0 pt-3 md:pt-0 border-t md:border-t-0 border-black/5 dark:border-white/5">
+                  <div className="flex md:flex-col items-center md:items-end justify-between gap-3 shrink-0 pt-3 md:pt-0 ">
                     <div className="text-right">
                       <span className="text-[10px] font-bold text-[#6E6C67] dark:text-[#A1A1AA] uppercase tracking-wider block">
                         Potentiel MRR
                       </span>
                       <span className="text-sm font-extrabold text-[#787570]">
-                        ~{lead.estimated_mrr_usd.toLocaleString('fr-FR')} $/mois
+                        {lead.estimated_mrr_usd == null ? 'Non renseigné' : `${lead.estimated_mrr_usd.toLocaleString('fr-FR')} $/mois`}
                       </span>
                     </div>
 

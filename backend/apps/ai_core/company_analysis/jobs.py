@@ -50,6 +50,8 @@ def request_payload(enterprise, operation="research", baseline=None, fields=None
 
 
 def enqueue_research(user, enterprise, key=None, operation="research", baseline_id=None, fields=None, question=None):
+    from ..access import require_visible_enterprise
+    require_visible_enterprise(user, enterprise.pk)
     if operation not in ("research", "enrich", "refresh"):
         raise ValidationError("Opération de recherche invalide.")
     key = key or str(uuid.uuid4())
@@ -88,6 +90,7 @@ def serialize_research(job):
         "status_url": f"/api/ai/research/jobs/{job.id}/", "retry_after": 2,
         "outcome": (job.response_data.get("result") or {}).get("outcome"),
         "error_code": job.error_code, "application_status": job.application_status,
+        "trace_id": str(job.pk), "diagnostics": job.application_diagnostics,
         "result": job.response_data.get("result") if job.state == "completed" else None}
 
 

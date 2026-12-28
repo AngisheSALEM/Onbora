@@ -18,11 +18,6 @@ export default function KamAccountPlanModal({
   if (!isOpen || !visit) return null;
 
   const briefing = visit.briefing;
-  const totalBudget = briefing.orange_relationship.total_telecom_cloud_budget;
-  const orangeMrr = briefing.orange_relationship.mrr_current;
-  const competitorMrr = totalBudget - orangeMrr;
-  const orangeShare = briefing.orange_relationship.wallet_share_percentage;
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 md:p-6 bg-black/70 backdrop-blur-md animate-fade-in overflow-y-auto">
       <div className="relative w-full max-w-6xl max-h-[90vh] flex flex-col bg-white dark:bg-[#121215] rounded-3xl border border-black/10 dark:border-white/10 shadow-2xl overflow-hidden">
@@ -54,53 +49,10 @@ export default function KamAccountPlanModal({
         {/* Content */}
         <div className="flex-1 p-6 space-y-6 overflow-y-auto">
           
-          {/* Top Row : Share of Wallet Visual Gauge */}
-          <div className="p-5 bg-zinc-50 dark:bg-[#1C1C1E] rounded-2xl border border-black/5 dark:border-white/10">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                Analyse de la Part de Portefeuille (Share of Wallet)
-              </span>
-              <span className="text-xs font-semibold text-zinc-900 dark:text-white">
-                Dépense Télécom & Cloud Totale Estimée : <strong className="text-blue-600">{totalBudget.toLocaleString()} € / mois</strong>
-              </span>
-            </div>
-
-            {/* Progress Bar */}
-            <div className="w-full h-5 bg-zinc-200 dark:bg-zinc-800 rounded-full overflow-hidden flex shadow-inner">
-              <div
-                style={{ width: `${orangeShare}%` }}
-                className="bg-orange-500 h-full flex items-center justify-center text-[10px] font-extrabold text-white"
-              >
-                Orange {orangeShare}% ({orangeMrr.toLocaleString()} €)
-              </div>
-              <div
-                style={{ width: `${100 - orangeShare}%` }}
-                className="bg-zinc-400 dark:bg-zinc-600 h-full flex items-center justify-center text-[10px] font-semibold text-white"
-              >
-                Concurrents {100 - orangeShare}% ({competitorMrr.toLocaleString()} €)
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4 text-xs">
-              <div className="p-3 bg-white dark:bg-zinc-900 rounded-xl border border-black/5 dark:border-white/5">
-                <span className="text-zinc-400 block text-[10px] font-semibold uppercase">Objectif Cible 2027</span>
-                <span className="text-base font-extrabold text-emerald-500">65% Share of Wallet</span>
-                <span className="text-[11px] text-zinc-500 block mt-0.5">+30 000 € / mois MRR visé</span>
-              </div>
-
-              <div className="p-3 bg-white dark:bg-zinc-900 rounded-xl border border-black/5 dark:border-white/5">
-                <span className="text-zinc-400 block text-[10px] font-semibold uppercase">Cible Conquête #1</span>
-                <span className="text-sm font-semibold text-zinc-900 dark:text-white">Remplacement MPLS Cisco par SD-WAN Orange</span>
-                <span className="text-[11px] text-zinc-500 block mt-0.5">Échéance : Q4 2026</span>
-              </div>
-
-              <div className="p-3 bg-white dark:bg-zinc-900 rounded-xl border border-black/5 dark:border-white/5">
-                <span className="text-zinc-400 block text-[10px] font-semibold uppercase">Cible Conquête #2</span>
-                <span className="text-sm font-semibold text-zinc-900 dark:text-white">Datacenter Secours Tier III</span>
-                <span className="text-[11px] text-zinc-500 block mt-0.5">Conformité directive BCEAO</span>
-              </div>
-            </div>
-          </div>
+          <section className="space-y-3 rounded-[26px] bg-zinc-50 p-5 dark:bg-[#2F2C30]">
+            <h3 className="text-[21px] font-semibold">Données financières</h3>
+            <p className="text-[14px] leading-[22px] text-zinc-500">Les revenus et la part de portefeuille restent à documenter à partir des contrats.</p>
+          </section>
 
           {/* Bottom Grid : Opportunités Stratégiques Orange */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -112,7 +64,7 @@ export default function KamAccountPlanModal({
                       Opportunité #{idx + 1}
                     </span>
                     <span className="px-2 py-0.5 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 rounded-full text-xs font-extrabold">
-                      +{opp.potential_mrr.toLocaleString()} € / mois
+                      {opp.potential_mrr == null ? 'À chiffrer' : `${opp.potential_mrr.toLocaleString()} / mois`}
                     </span>
                   </div>
 

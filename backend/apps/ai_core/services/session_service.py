@@ -72,12 +72,18 @@ class AISessionService:
             raise ValueError("Décision invalide.")
         with transaction.atomic():
             session = cls._locked_session(session_id, user)
+            if session.decision_status == decision and session.validation_comment == comment:
+                return session
             session.decision_status = decision
             session.validation_comment = comment
             session.human_validation_required = decision == "pending"
             session.state_version += 1
             session.save(update_fields=["decision_status", "validation_comment", "human_validation_required",
                                         "state_version", "updated_at"])
+            from ..models import CommercialEvent
+            CommercialEvent.objects.get_or_create(event_key=f'hitl:{session.pk}:{session.state_version}',
+                defaults={'event_type': 'human_action_' + decision, 'actor': user,
+                          'source_ref': f'session:{session.pk}'})
         return session
 
     @staticmethod

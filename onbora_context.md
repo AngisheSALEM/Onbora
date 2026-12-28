@@ -518,3 +518,12 @@ Accord explicite : « Oui j'accepte, ajoute ces constats à notre historique, co
 - **Hébergement métier retenu** : un seul MSP par instance, avec un code commun et un déploiement standardisé par MSP. Ce choix remplace le choix provisoire de plusieurs MSP dans la même instance, après demande d'avis et confirmation : « Oui, un seul MSP par instance ».
 - **Portée** : une instance regroupe tous les utilisateurs et entreprises clientes de son MSP. Les données, fichiers, clés CRM, caches et workers restent propres à l'instance. Le contexte MSP est résolu côté serveur et ne se confond ni avec l'entreprise cliente ni avec le répertoire Dynamics. Aucun routage multi-MSP dans un même runtime n'est engagé.
 - **Responsable de validation désigné** : l'assistant pour les choix techniques, les critères métier et l'exploitation, à la demande « toi ». Les décisions sont étayées par les contrôles réellement exécutés ; cette délégation ne transforme pas une revue unique en double annotation indépendante ni un contrôle local en validation de production.
+
+### Résultats radar et restauration — admission validée le 28 décembre 2026
+
+Accord explicite : « Oui j'accepte, ajoute ces résultats à notre historique et continue l'étape 0. puis apres passe à l'etape un et des que tu finis l'etape 1 tu me reviens avec des resultats ».
+
+- **Correctif admis** : `91e126a` sur `dev`. Les snapshots utilisent le même calendrier local pour la recherche et l'écriture ; le seed préserve les dates historiques lors des changements d'heure. Trois tests supplémentaires couvrent les frontières UTC/local et les changements d'heure.
+- **Validation admise** : 22 tests ciblés et 1 394 tests backend réussis ; audits design/architecture réussis. Le contrôle local a trouvé 465 snapshots pour 465 couples compte/jour, sans donnée à supprimer.
+- **Restauration admise** : exercice sur copies locales isolées, graphes de migrations cohérents, comptages Onbora conservés, suppression Analysis rejouée sans résurrection, service restauré maintenu en pause. Fichiers sources inchangés ; aucune validation de production déduite de ce contrôle.
+- **Suite autorisée** : poursuivre l'étape 0 puis réaliser les corrections P0 de l'étape 1 et présenter les résultats à son issue. Les preuves métier et d'exploitation non encore établies restent explicitement suivies ; aucune double annotation indépendante ou mise en production n'est présumée.

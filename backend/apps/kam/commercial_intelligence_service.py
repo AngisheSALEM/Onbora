@@ -302,123 +302,13 @@ class CommercialIntelligenceService:
 
     @staticmethod
     def _fallback_pre_call(enterprise: Enterprise, kam_user) -> dict:
-        sector = enterprise.sector or "Services & Industrie"
-        employee_count = enterprise.employee_count or 25
-        site_count = enterprise.site_count or 1
-        annual_revenue = float(enterprise.annual_revenue or 50000.0)
-        curr_op = enterprise.current_operator or "Opérateur tiers"
-        curr_conn = enterprise.current_connectivity or "Fibre standard"
-        city = enterprise.commune or enterprise.city or "Kinshasa"
-        contact_name = enterprise.contact_name or "Direction Générale"
-        contact_role = enterprise.contact_role or "DSI / Décideur"
-
-        # 1. Vue d'ensemble de l'entreprise
-        maturity = "HIGH" if (annual_revenue > 200000 or enterprise.segment == 'GRAND_COMPTE') else "MEDIUM"
-        overview = {
-            "company_name": enterprise.name,
-            "summary": f"Acteur clé du secteur {sector} basé à {city}. Structure de {employee_count} collaborateurs répartis sur {site_count} site(s). Infrastructure sous contrat {curr_op} ({curr_conn}).",
-            "estimated_employees": f"{employee_count}+ collaborateurs",
-            "estimated_sites": site_count,
-            "annual_revenue_usd": f"{annual_revenue:,.0f} USD",
-            "digital_maturity": maturity,
-            "telecom_budget_monthly_usd": round(annual_revenue * 0.015 / 12, 2)
-        }
-
-        # 2. Cartographie des décideurs clés
-        decision_makers = [
-            {
-                "role": "Directeur des Systèmes d'Information (DSI)",
-                "name": contact_name if "DSI" in contact_role or "IT" in contact_role else "DSI / Responsable IT",
-                "profile_type": "Technique & Résilience",
-                "concerns": f"Disponibilité du lien {curr_conn}, latence sur les applications métier, pannes non résolues chez {curr_op}.",
-                "influence": "DECISION_MAKER"
-            },
-            {
-                "role": "Responsable de la Sécurité des SI (RSSI)",
-                "name": "RSSI / Responsable Cyber",
-                "profile_type": "Sécurité & Audit",
-                "concerns": "Sécurité des accès distants, attaques DDoS, conformité et intégrité des flux de données.",
-                "influence": "INFLUENCER"
-            },
-            {
-                "role": "Directeur Administratif & Financier (DAF) / Achats",
-                "name": "Direction Financière",
-                "profile_type": "TCO & Justification Budgétaire",
-                "concerns": "Rentabilité des investissements, pénalités SLA contractuelles, prévisibilité de la facturation.",
-                "influence": "ECONOMIC_BUYER"
-            }
-        ]
-
-        # 3. Enjeux business détectés
-        challenges = [
-            f"Dépendance critique aux performances du lien d'accès actuel ({curr_op}) pour l'activité quotidienne.",
-            f"Besoin de continuité opérationnelle sans coupure sur les {site_count} implantation(s).",
-            "Sécurisation des postes de travail et centralisation des sauvegardes cloud.",
-            "Convergence vers des outils collaboratifs unifiés (téléphonie IP + Microsoft 365)."
-        ]
-
-        # 4. Angles d'attaque et argumentaire sur-mesure Orange
-        pitch_angles = [
-            {
-                "target_offer": "Fibre Sécurisée Dédiée Pro avec GTR 4h",
-                "why_relevant": f"Supprime les goulots d'étranglement subis avec {curr_op} et garantit un temps de rétablissement contractuel en moins de 4h.",
-                "hook_sentence": f"Monsieur le DSI, combien vous coûte concrètement une demi-journée d'arrêt de production lorsque votre lien {curr_op} tombe ?"
-            },
-            {
-                "target_offer": "SD-WAN Managé & Multi-liens Hybride",
-                "why_relevant": f"Agrège votre accès principal avec un secours 4G/Satellite automatique pour garantir zéro coupure de vos flux critiques.",
-                "hook_sentence": "Aujourd'hui, si une pelleteuse coupe votre câble fibre de rue, vos collaborateurs peuvent-ils continuer à travailler sans interruption ?"
-            },
-            {
-                "target_offer": "CyberSOC Managé 24/7 & Firewall Haute Disponibilité",
-                "why_relevant": "Délègue la surveillance cybersécurité à nos experts certifiés sans avoir à recruter une équipe d'analystes interne.",
-                "hook_sentence": "Avez-vous une visibilité en temps réel sur les flux anormaux qui transitent actuellement sur votre passerelle Internet ?"
-            }
-        ]
-
-        # 5. Questions d'audit stratégiques (Discovery)
-        discovery_questions = [
-            f"Quel a été l'impact opérationnel de vos derniers incidents réseau avec {curr_op} ?",
-            "Quelles sont les 3 applications logicielles dont l'arrêt bloque immédiatement vos équipes (ex: ERP, CRM, messagerie) ?",
-            f"Comment vos {site_count} site(s) communiquent-ils aujourd'hui et les données sont-elles répliquées en temps réel ?",
-            "Avez-vous déjà quantifié le coût horaire d'indisponibilité de vos agences ?",
-            "Quel est le calendrier de renouvellement ou d'échéance de vos contrats télécoms en cours ?"
-        ]
-
-        # 6. Règles d'or d'entretien
-        golden_rules = [
-            f"Ne jamais dénigrer directement {curr_op} : valoriser plutôt nos engagements SLA 99.99% et notre GTR 4h signée.",
-            "Faire verbaliser la douleur financière avant d'aborder tout chiffre ou prix.",
-            "Identifier dès les 10 premières minutes si le DAF doit être intégré à la réunion de restitution."
-        ]
-
-        # Sauvegarde ou mise à jour du PreCallBriefing en base
-        briefing, _ = PreCallBriefing.objects.update_or_create(
-            enterprise=enterprise,
-            kam=kam_user,
-            defaults={
-                "company_overview": overview,
-                "key_decision_makers": decision_makers,
-                "detected_business_challenges": challenges,
-                "custom_pitch_angles": pitch_angles,
-                "critical_discovery_questions": discovery_questions,
-                "golden_rules": golden_rules
-            }
-        )
-
-        return {
-            "id": briefing.id,
-            "enterprise_id": enterprise.id,
-            "enterprise_name": enterprise.name,
-            "company_overview": overview,
-            "key_decision_makers": decision_makers,
-            "detected_business_challenges": challenges,
-            "custom_pitch_angles": pitch_angles,
-            "critical_discovery_questions": discovery_questions,
-            "golden_rules": golden_rules,
-            "created_at": briefing.created_at.strftime("%d/%m/%Y %H:%M"),
-            "updated_at": briefing.updated_at.strftime("%d/%m/%Y %H:%M")
-        }
+        from apps.ai_core.company_analysis.account_context import build_account_context
+        context = build_account_context(enterprise)
+        return {'company_overview': {'company_name': enterprise.name,
+                    'summary': context['text'], 'telecom_budget_monthly_usd': None},
+                'key_decision_makers': [], 'detected_business_challenges': [],
+                'custom_pitch_angles': [], 'critical_discovery_questions': context['gaps'],
+                'golden_rules': [], 'human_validation_required': True}
 
     @staticmethod
     def generate_post_call_execution(report: KamVisitReport) -> dict:
@@ -490,7 +380,7 @@ Key Account Manager — Orange Business
 """
 
         # Payload CRM structuré pour Dynamics 365 / Salesforce
-        estimated_mrr = round(float(ent.annual_revenue or 50000.0) * 0.015 / 12, 2)
+        estimated_mrr = None
         crm_payload = {
             "crm_system": "Microsoft Dynamics 365 Sales / Salesforce",
             "account_id": ent.crm_id or f"CRM-ACC-{ent.id:04d}",
@@ -498,7 +388,7 @@ Key Account Manager — Orange Business
             "pipeline_stage": "QUALIFIED_OPPORTUNITY",
             "deal_confidence_percentage": 75,
             "estimated_mrr_usd": estimated_mrr,
-            "estimated_tcv_usd": round(estimated_mrr * 24, 2),  # Engagement 24 mois
+            "estimated_tcv_usd": None,  # Engagement 24 mois
             "next_step": "Envoi proposition commerciale chiffrée",
             "next_followup_deadline": (timezone.now() + timedelta(days=2)).strftime("%Y-%m-%d"),
             "stakeholders": [
@@ -574,7 +464,8 @@ Key Account Manager — Orange Business
                 Q(assigned_entity='KAM_OFFICE') | Q(segment__in=['GRAND_COMPTE', 'PME'])
             )
 
-        enterprises = enterprises.prefetch_related(
+        from apps.ai_core.access import visible_enterprises
+        enterprises = visible_enterprises(user).prefetch_related(
             'kam_visit_reports',
             'field_intelligence_reports',
             'pre_call_briefings'
@@ -587,7 +478,7 @@ Key Account Manager — Orange Business
 
         for ent in enterprises:
             ai_data = ent.ai_lead_scoring_data if isinstance(ent.ai_lead_scoring_data, dict) else {}
-            needs_eval = not ai_data or force_refresh or 'lead_score' not in ai_data
+            needs_eval = force_refresh or ai_data.get('policy_version') != 'priority.p0.v1'
 
             if needs_eval:
                 try:
@@ -598,7 +489,7 @@ Key Account Manager — Orange Business
                         inp = LeadScoringInput(
                             company_name=ent.name,
                             sector=ent.sector or "Services",
-                            locations_count=ent.site_count or 1,
+                            locations_count=ent.site_count,
                             budget_status=ent.budget_status,
                             pain_level=ent.pain_level,
                             decision_maker_involved=bool(ent.contact_name),
@@ -610,24 +501,25 @@ Key Account Manager — Orange Business
                         if tier == "TIER_2_MEDIUM":
                             tier = "TIER_2_PROSPECT"
                         ai_data["scoring_tier"] = tier
-                        ai_data["estimated_mrr_usd"] = float(ent.telecom_budget_monthly or (float(ent.annual_revenue or 50000.0) * 0.015 / 12))
+                        ai_data["estimated_mrr_usd"] = None
                         ai_data["recommended_approach"] = ai_data.get("recommended_sales_angle", "")
 
+                    ai_data.update(policy_version='priority.p0.v1', conversion_probability=None)
                     ent.ai_lead_scoring_data = ai_data
                     ent.ai_scored_at = timezone.now()
                     to_save.append(ent)
                 except Exception as exc:
                     logger.warning("[LeadScoring] Erreur evaluation Core AI pour %s (%s)", ent.name, exc)
                     ai_data = {
-                        "lead_score": 55,
-                        "scoring_tier": "TIER_2_PROSPECT",
-                        "conversion_probability": "MEDIUM",
-                        "score_drivers": [{"factor": "Compte segmenté KAM Office", "points": "+15 pts", "positive": True}],
+                        "lead_score": None,
+                        "scoring_tier": "UNQUALIFIED",
+                        "conversion_probability": None,
+                        "score_drivers": [],
                         "recommended_approach": "Planifier un audit d'éligibilité réseau.",
-                        "estimated_mrr_usd": float(ent.telecom_budget_monthly or 2500.0)
+                        "estimated_mrr_usd": None
                     }
 
-            lead_score = ai_data.get("lead_score", 50)
+            lead_score = ai_data.get("lead_score")
             tier = ai_data.get("scoring_tier", "TIER_2_PROSPECT")
             if tier == "TIER_2_MEDIUM":
                 tier = "TIER_2_PROSPECT"
@@ -648,11 +540,8 @@ Key Account Manager — Orange Business
                 or "Planifier un entretien d'audit d'éligibilité et valoriser le SLA Orange Business."
             )
 
-            est_mrr = float(
-                ent.telecom_budget_monthly
-                or ai_data.get("estimated_mrr_usd")
-                or (float(ent.annual_revenue or 50000.0) * 0.015 / 12)
-            )
+            # Budget is a customer constraint, not forecast revenue for the MSP.
+            est_mrr = None
 
             scored_leads.append({
                 "enterprise_id": ent.id,
@@ -662,8 +551,8 @@ Key Account Manager — Orange Business
                 "city": ent.city,
                 "lead_score": lead_score,
                 "scoring_tier": tier,
-                "conversion_probability": ai_data.get("conversion_probability", "MEDIUM"),
-                "estimated_mrr_usd": round(est_mrr, 2),
+                "conversion_probability": None,
+                "estimated_mrr_usd": est_mrr,
                 "score_drivers": formatted_drivers,
                 "recommended_approach": approach,
                 "next_immediate_action": ai_data.get("next_immediate_action", ""),
@@ -677,7 +566,7 @@ Key Account Manager — Orange Business
         if to_save:
             Enterprise.objects.bulk_update(to_save, ['ai_lead_scoring_data', 'ai_scored_at'], batch_size=100)
 
-        scored_leads.sort(key=lambda x: x["lead_score"], reverse=True)
+        scored_leads.sort(key=lambda x: (x["lead_score"] is not None, x["lead_score"] or 0), reverse=True)
         return scored_leads
 
     @staticmethod
@@ -696,7 +585,8 @@ Key Account Manager — Orange Business
                 Q(assigned_entity='KAM_OFFICE') | Q(segment__in=['GRAND_COMPTE', 'PME'])
             )
 
-        enterprises = enterprises.prefetch_related(
+        from apps.ai_core.access import visible_enterprises
+        enterprises = visible_enterprises(user).prefetch_related(
             'kam_visit_reports',
             'field_intelligence_reports',
             'pre_call_briefings'
@@ -710,7 +600,7 @@ Key Account Manager — Orange Business
 
         for ent in enterprises:
             ai_churn = ent.ai_churn_data if isinstance(ent.ai_churn_data, dict) else {}
-            needs_eval = not ai_churn or force_refresh or 'churn_score' not in ai_churn
+            needs_eval = force_refresh or ai_churn.get('policy_version') != 'risk.p0.v1'
 
             if needs_eval:
                 try:
@@ -729,29 +619,26 @@ Key Account Manager — Orange Business
                         ai_churn["enterprise_id"] = ent.id
                         ai_churn["enterprise_name"] = ent.name
                         ai_churn["sector"] = ent.sector or "Grand Compte"
-                        ai_churn["at_stake_monthly_revenue_usd"] = float(ent.telecom_budget_monthly or 2500.0)
+                        ai_churn["at_stake_monthly_revenue_usd"] = None
                         ai_churn["signals_detected"] = ai_churn.get("churn_reasons", [])
 
+                    ai_churn.update(policy_version='risk.p0.v1', at_stake_monthly_revenue_usd=None)
                     ent.ai_churn_data = ai_churn
                     ent.ai_scored_at = timezone.now()
                     to_save.append(ent)
                 except Exception as exc:
                     logger.warning("[ChurnRadar] Erreur evaluation Core AI pour %s (%s)", ent.name, exc)
                     ai_churn = {
-                        "churn_risk_level": "LOW",
-                        "churn_score": 20,
-                        "churn_reasons": ["Relation stable"],
+                        "churn_risk_level": "UNKNOWN",
+                        "churn_score": None,
+                        "churn_reasons": ["Informations insuffisantes"],
                         "retention_plan": {"urgency": "PLANNED_7D", "action": "Suivi régulier", "email_draft": ""},
                         "upsell_opportunities": []
                     }
 
             churn_level = ai_churn.get("churn_risk_level", "LOW")
             churn_score = ai_churn.get("churn_score", 20)
-            telecom_monthly = float(
-                ent.telecom_budget_monthly
-                or ai_churn.get("at_stake_monthly_revenue_usd")
-                or (float(ent.annual_revenue or 50000.0) * 0.015 / 12)
-            )
+            telecom_monthly = None
 
             # Ne retenir en alertes que les comptes avec un risque tangible (CRITICAL, HIGH, ou MEDIUM avec incidents)
             if churn_level in ['CRITICAL', 'HIGH', 'MEDIUM']:
@@ -769,7 +656,7 @@ Key Account Manager — Orange Business
                     "sector": ent.sector or "Grand Compte",
                     "churn_risk_level": churn_level,
                     "churn_score": churn_score,
-                    "at_stake_monthly_revenue_usd": round(telecom_monthly, 2),
+                    "at_stake_monthly_revenue_usd": telecom_monthly,
                     "signals_detected": ai_churn.get("signals_detected") or ai_churn.get("churn_reasons") or [
                         f"{ent.incident_count} incident(s) signalé(s) chez {ent.current_operator}"
                     ],
@@ -784,23 +671,14 @@ Key Account Manager — Orange Business
             raw_upsells = ai_churn.get("upsell_opportunities", [])
             for u in raw_upsells:
                 if isinstance(u, dict):
-                    val_str = u.get("estimated_value", "+500 $/m")
-                    mrr_val = 500.0
-                    try:
-                        digits = ''.join(c for c in val_str if c.isdigit() or c == '.')
-                        if digits:
-                            mrr_val = float(digits)
-                    except Exception:
-                        mrr_val = 500.0
-
                     upsell_opportunities.append({
                         "id": f"upsell-{ent.id}-{len(upsell_opportunities)+1}",
                         "enterprise_id": ent.id,
                         "enterprise_name": ent.name,
                         "sector": ent.sector or "Grand Compte",
                         "target_solution": u.get("solution") or u.get("target_solution", "SD-WAN Managé Hybride"),
-                        "confidence_score": 85,
-                        "potential_additional_mrr_usd": mrr_val,
+                        "confidence_score": None,
+                        "potential_additional_mrr_usd": None,
                         "trigger_event": u.get("trigger") or u.get("trigger_event", "Croissance des usages et multi-sites"),
                         "value_proposition": u.get("talking_point") or u.get("value_proposition", "Continuité d'activité garantie")
                     })
@@ -815,7 +693,7 @@ Key Account Manager — Orange Business
             "critical_churn_count": len([c for c in churn_alerts if c["churn_risk_level"] == "CRITICAL"]),
             "high_churn_count": len([c for c in churn_alerts if c["churn_risk_level"] == "HIGH"]),
             "churn_alerts": churn_alerts[:25],
-            "total_upsell_potential_mrr": round(sum(u["potential_additional_mrr_usd"] for u in upsell_opportunities), 2),
+            "total_upsell_potential_mrr": None,
             "upsell_opportunities": upsell_opportunities[:25],
             "ai_engine": "Unified Core AI (Churn Radar & Upsell Engine)"
         }

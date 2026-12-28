@@ -49,8 +49,16 @@ def apply_completed_research(claimed, data):
         job = CompanyResearchJob.objects.select_for_update().get(pk=claimed.pk)
         if job.lease_token != claimed.lease_token or job.state not in ("queued", "running"):
             return
+        from ..access import visible_enterprises
+        if not job.owner.is_active or not visible_enterprises(job.owner).filter(pk=job.enterprise_id).exists():
+            job.state, job.error_code = 'failed', 'research_access_revoked'
+            job.lease_token, job.lease_expires_at = None, None
+            job.save(update_fields=['state', 'error_code', 'lease_token', 'lease_expires_at', 'updated_at'])
+            return
         enterprise = Enterprise.objects.select_for_update().get(pk=job.enterprise_id)
         result = data["result"]
+        from .diagnostics import result_diagnostics
+        job.application_diagnostics = result_diagnostics(result)
         facts = supported_facts(result)
         job.application_status = "no_supported_facts"
         if job.request_data.get("question") == PORTFOLIO_NEWS_QUESTION:
@@ -103,7 +111,7 @@ def _publish_news(enterprise, result, facts, *, include_projects=False):
         item, created = B2BNewsFeedItem.objects.get_or_create(enterprise=enterprise, is_web_discovery=False,
             title=news_headline(statement), source_url=source["url"], defaults={
                 "summary": statement, "source_name": source["publisher"][:100],
-                "category": "TECH_PROJECT" if fact["field"] == "projects_partnerships" else "EXPANSION",
+                "category": "TECH_PROJECT" if fact["field"] == "projects_partnerships" else "UNKNOWN",
                 "priority": "NORMAL", "signal_strength": "WEAK", "signal_score": 0,
                 "signal_rationale": "Information sourcée ; impact commercial à qualifier.",
                 "discovered_signals": [fact], "published_at": published_at})

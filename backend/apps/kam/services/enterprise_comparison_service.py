@@ -22,6 +22,29 @@ from django.conf import settings
 from django.db.models import Prefetch
 
 from sales.models import Enterprise, EnterpriseInstalledOffer
+from sales.services.data_policy import operational_enterprises, admitted_offers
+from contextlib import contextmanager
+from contextvars import ContextVar
+
+_comparison_user = ContextVar('comparison_user', default=None)
+
+
+@contextmanager
+def comparison_scope(user):
+    token = _comparison_user.set(user)
+    try:
+        yield
+    finally:
+        _comparison_user.reset(token)
+
+
+def comparison_accounts():
+    user = _comparison_user.get()
+    if user is None:
+        return operational_enterprises()
+    from apps.ai_core.access import visible_enterprises
+    return visible_enterprises(user)
+
 from .comparison_identity import same_enterprise, distinct_peers
 from apps.ai_core.services.sector_rules_compiler import (
     SectorRulesCompiler,
@@ -41,7 +64,7 @@ class EnterpriseComparisonService:
     @staticmethod
     def _has_known_infrastructure(ent: Enterprise) -> bool:
         """Ignore les valeurs par défaut et l'ancienne offre de conversion fictive."""
-        offers = [o for o in ent.installed_offers.all() if o.contract_status == "ACTIVE"]
+        offers = [o for o in admitted_offers(ent) if o.contract_status == "ACTIVE"]
         connectivity = (ent.current_connectivity or "").strip()
         legacy_placeholder = (
             not ent.crm_record_id
@@ -346,7 +369,7 @@ class EnterpriseComparisonService:
             return []
 
         qs = (
-            Enterprise.objects.filter(sector=sector)
+            comparison_accounts().filter(sector=sector)
             .exclude(id=ent_a.id)
             .select_related("crm_record")
             .prefetch_related(
@@ -361,11 +384,11 @@ class EnterpriseComparisonService:
         # Compter les entreprises distinctes avant d'élargir le secteur.
         if len(candidates) < 3:
             canonical_key = cls.get_canonical_sector_key(sector)
-            all_sectors = Enterprise.objects.exclude(sector="").values_list("sector", flat=True).distinct()
+            all_sectors = comparison_accounts().exclude(sector="").values_list("sector", flat=True).distinct()
             matching_sectors = [s for s in all_sectors if cls.get_canonical_sector_key(s) == canonical_key]
             if matching_sectors:
                 qs = (
-                    Enterprise.objects.filter(sector__in=matching_sectors)
+                    comparison_accounts().filter(sector__in=matching_sectors)
                     .exclude(id=ent_a.id)
                     .select_related("crm_record")
                     .prefetch_related(
@@ -377,24 +400,8 @@ class EnterpriseComparisonService:
                 )
                 candidates = distinct_peers(ent_a, qs)
 
-        # Rapprochement vectoriel sémantique (768D Core AI)
-        vector_scores_by_id: Dict[int, float] = {}
-        try:
-            from apps.ai_core.vector_search.singleton import get_vector_search_service
-            vec_svc = get_vector_search_service()
-            sim_vecs = vec_svc.find_similar_enterprises(ent_a.id, top_k=50)
-            for sv in sim_vecs:
-                meta = sv.metadata or {}
-                eid = meta.get("enterprise_id")
-                if not eid:
-                    try:
-                        eid = int(str(sv.doc_id).replace("enterprise_profile_", "").replace("enterprise_", ""))
-                    except (ValueError, TypeError):
-                        continue
-                if eid:
-                    vector_scores_by_id[int(eid)] = sv.score
-        except Exception as exc:
-            logger.debug("[EnterpriseComparisonService] Vector search fallback: %s", exc)
+        # Lexical vectors are not a validated sizing measure. Benchmark before fusion.
+        vector_scores_by_id = {}
 
         peers_with_sim = []
         pillars = cls.get_sector_policy(sector).get("pillars", [])
@@ -463,7 +470,7 @@ class EnterpriseComparisonService:
         optimisées avec prefetch_related pour éviter toute requête N+1.
         """
         enterprises = (
-            Enterprise.objects.filter(sector__isnull=False)
+            comparison_accounts().filter(sector__isnull=False)
             .exclude(sector__exact="")
             .select_related("crm_record")
             .prefetch_related(
@@ -517,9 +524,9 @@ class EnterpriseComparisonService:
     @classmethod
     def _recorded_pillar_metrics(cls, p_id, label, ent_a, ent_b):
         """Restitue exclusivement les produits actifs du parc enregistré."""
-        offers_a = [o for o in ent_a.installed_offers.all()
+        offers_a = [o for o in admitted_offers(ent_a)
                     if o.contract_status == 'ACTIVE' and o.sector_pillar_id == p_id]
-        offers_b = [o for o in ent_b.installed_offers.all()
+        offers_b = [o for o in admitted_offers(ent_b)
                     if o.contract_status == 'ACTIVE' and o.sector_pillar_id == p_id] if ent_b else []
         if not offers_a and not offers_b:
             return None
@@ -588,7 +595,7 @@ class EnterpriseComparisonService:
         """
         try:
             ent_a = (
-                Enterprise.objects.select_related("crm_record")
+                comparison_accounts().select_related("crm_record")
                 .prefetch_related("installed_offers")
                 .get(pk=enterprise_a_id)
             )
@@ -608,7 +615,7 @@ class EnterpriseComparisonService:
                 b_id_int = int(enterprise_b_id)
                 if b_id_int != ent_a.id:
                     ent_b = (
-                        Enterprise.objects.select_related("crm_record")
+                        comparison_accounts().select_related("crm_record")
                         .prefetch_related("installed_offers")
                         .get(pk=b_id_int)
                     )
@@ -622,7 +629,7 @@ class EnterpriseComparisonService:
                 closest_id = sector_peers[0]["id"]
                 try:
                     ent_b = (
-                        Enterprise.objects.select_related("crm_record")
+                        comparison_accounts().select_related("crm_record")
                         .prefetch_related("installed_offers")
                         .get(pk=closest_id)
                     )
@@ -908,7 +915,7 @@ class EnterpriseComparisonService:
         sizing_rules = policy.get("sizing_rules", {})
         radar_weights = policy.get("radar_weights", {})
 
-        active_offers = [offer for offer in ent.installed_offers.all() if offer.contract_status == "ACTIVE"]
+        active_offers = [offer for offer in admitted_offers(ent) if offer.contract_status == "ACTIVE"]
         installed_pillars = {o.sector_pillar_id for o in active_offers if o.sector_pillar_id}
         offers_text = " ".join([
             o.installed_offer_name.lower() + " " + (getattr(o, "solution_category", None) or getattr(o, "category", "") or "").lower()
@@ -1108,12 +1115,12 @@ class EnterpriseComparisonService:
     def _compute_sector_benchmark(cls, enterprise):
         """Aggregate observed measurements from distinct, recorded sector peers."""
         peers = (
-            Enterprise.objects.filter(sector=enterprise.sector, installed_offers__contract_status="ACTIVE")
+            comparison_accounts().filter(sector=enterprise.sector, installed_offers__contract_status="ACTIVE")
             .exclude(pk=enterprise.pk)
             .select_related("crm_record")
             .prefetch_related("installed_offers")
             .order_by("pk").distinct()
-        ) if enterprise.sector else Enterprise.objects.none()
+        ) if enterprise.sector else comparison_accounts().none()
         pillars = cls.get_sector_policy(enterprise.sector).get("pillars", [])
         observations = {}
         employee_counts = []

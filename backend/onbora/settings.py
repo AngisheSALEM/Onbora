@@ -70,6 +70,7 @@ AUTH_USER_MODEL = 'accounts.User'
 
 
 MIDDLEWARE = [
+    'apps.ai_core.middleware.AITraceMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -233,6 +234,7 @@ CORS_ALLOW_METHODS = [
 
 # REST Framework
 REST_FRAMEWORK = {
+    'DEFAULT_THROTTLE_RATES': {'ai_audio': '30/hour'},
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
     ],

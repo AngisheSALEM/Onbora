@@ -109,14 +109,29 @@ from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 executor = MigrationExecutor(connection)
 executor.loader.check_consistent_history(connection)
+original_applied = set(executor.loader.applied_migrations)
+original_targets = [node for node in original_applied if node in executor.loader.graph.node_map and not any(
+    child.key[0] == node[0] and child.key in original_applied
+    for child in executor.loader.graph.node_map[node].children)]
 pending = [migration.name for migration, backwards in executor.migration_plan(executor.loader.graph.leaf_nodes())]
 with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
     call_command('migrate', interactive=False, verbosity=0)
     call_command('check', verbosity=0)
     call_command('makemigrations', check=True, dry_run=True, verbosity=0)
-print(json.dumps({'migration_history_consistent': True, 'pending_migrations_before': pending, 'migrate_check_and_model_drift_check': 'passed'}))
+    MigrationExecutor(connection).migrate(original_targets)
+    rollback_applied = set(MigrationExecutor(connection).loader.applied_migrations)
+    assert rollback_applied == original_applied
+    call_command('migrate', interactive=False, verbosity=0)
+print(json.dumps({'migration_history_consistent': True, 'pending_migrations_before': pending,
+    'migrate_check_and_model_drift_check': 'passed', 'rollback_and_second_forward': 'passed'}))
 ''', root / 'backend', Path(sys.executable), 'g0_onbora_settings')
-onbora_result['table_counts_preserved_after_restore_and_migrate'] = inventory(work / 'onbora-backup.sqlite3') == inventory(work / 'onbora-restored.sqlite3')
+before_counts = inventory(work / 'onbora-backup.sqlite3')
+after_counts = inventory(work / 'onbora-restored.sqlite3')
+# Django metadata legitimately grows when new models are introduced.
+metadata_tables = {'django_migrations', 'django_content_type', 'auth_permission'}
+onbora_result['table_counts_preserved_after_restore_and_migrate'] = all(
+    after_counts.get(table) == count for table, count in before_counts.items() if table not in metadata_tables)
+onbora_result['new_tables'] = sorted(set(after_counts) - set(before_counts))
 assert onbora_result['table_counts_preserved_after_restore_and_migrate']
 
 ledger_source = args.analysis_ledger or analysis / 'private/deletions.jsonl'

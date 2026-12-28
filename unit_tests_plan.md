@@ -359,3 +359,13 @@ Les bases du test sont isolées ; aucun appel fournisseur payant.
 - `kam.test_lead_offer_analysis` vérifie le traitement des leads ouverts, la conservation de la source, la relance sans réécriture et le recalcul lorsque l’activité change.
 - `kam.test_commercial_action` vérifie les recommandations du catalogue et la restitution des informations permettant de les qualifier.
 - Vérification Web sur la carte et la fiche de SANRU. Les offres, les éléments relevés et les questions de qualification sont visibles.
+
+### Core AI V2 — étape 1 P0 — 28 décembre 2026
+
+- `apps.ai_core.test_p0_trust` : 27 tests couvrant admission et SQL JSON sans marqueur, montants/probabilités inconnus, caches antérieurs, briefing vide, santé inconnue sans snapshot, absence d'upsell automatique, accès négatifs, homonymes, révocation avant application, corrélation serveur, dégradation fournisseur, journal humain idempotent, neutralisation et restauration des anciens signaux.
+- Tests existants adaptés aux invariants P0 : parc exclu, radar et calendrier, accès explicite/automatique aux comparatifs, signaux neutres, pagination opérationnelle et performance constante des lectures (10 requêtes).
+- Suite backend complète hors ligne : 1 421 tests réussis, base dédiée, aucune connexion fournisseur externe. La suite ne mesure pas la précision commerciale ni la disponibilité d'Analysis.
+- Web : TypeScript, ESLint ciblé (8 fichiers), build Next.js et audits design/architecture réussis. Aucune revue visuelle navigateur revendiquée.
+- Flutter : `kam_ai_null_contract_test.dart`, `kam_workspace_test.dart`, `kam_layout_test.dart` : 18 tests réussis ; valeurs `null` non converties en zéro/probabilité et libellé d'inconnu.
+- Migrations et restauration : sept migrations sur copie, rollback aux migrations d'origine puis seconde application, graphes cohérents, aucune dérive de modèles, comptages applicatifs conservés et sources inchangées. Rapport : `docs/core-ai-v2/recovery-p0.json`.
+- Réserves G0 et limites de validation : `docs/core-ai-v2/CADRAGE_P0.md` ; bilan détaillé : `docs/core-ai-v2/ETAPE_1_RESULTATS.md`.

@@ -3,10 +3,11 @@ from django.db.models import Q
 from rest_framework.exceptions import NotFound
 
 from sales.models import Enterprise
+from sales.services.data_policy import operational_enterprises
 
 
 def visible_enterprises(user):
-    qs = Enterprise.objects.all()
+    qs = operational_enterprises()
     if not user or not user.is_authenticated:
         return qs.none()
     role = getattr(user, "role", "")

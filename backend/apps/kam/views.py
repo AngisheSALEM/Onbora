@@ -1,3 +1,4 @@
+from rest_framework.throttling import ScopedRateThrottle
 import os
 import sys
 import logging
@@ -11,6 +12,8 @@ logger = logging.getLogger(__name__)
 from rest_framework import generics, status, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from apps.ai_core.access import visible_enterprises
+from sales.services.data_policy import operational_enterprises
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.parsers import MultiPartParser, FormParser
 from .models import ProspectDossier, KamAppointment, KamVisitReport, RelationshipCoverage
@@ -212,13 +215,13 @@ class KamStrategicAccountListView(APIView):
             return Response({"detail": "Authentification requise."}, status=status.HTTP_401_UNAUTHORIZED)
 
         if user.role == User.KAM:
-            enterprises = Enterprise.objects.filter(assigned_kam=user).order_by(F('assigned_at').desc(nulls_last=True), '-annual_revenue')
+            enterprises = operational_enterprises().filter(assigned_kam=user).order_by(F('assigned_at').desc(nulls_last=True), '-annual_revenue')
         elif user.role in [User.KAM_MANAGER, User.ADMIN] or user.is_superuser:
             kam_id = request.query_params.get('kam_id')
             if kam_id:
-                enterprises = Enterprise.objects.filter(assigned_kam_id=kam_id).order_by(F('assigned_at').desc(nulls_last=True), '-annual_revenue')
+                enterprises = operational_enterprises().filter(assigned_kam_id=kam_id).order_by(F('assigned_at').desc(nulls_last=True), '-annual_revenue')
             else:
-                enterprises = Enterprise.objects.filter(
+                enterprises = operational_enterprises().filter(
                     Q(assigned_entity='KAM_OFFICE') | Q(segment__in=['GRAND_COMPTE', 'PME'])
                 ).order_by('-annual_revenue')[:100]
         else:
@@ -255,7 +258,7 @@ class KamBriefingDetailView(APIView):
 
     def get(self, request, account_id):
         try:
-            enterprise = Enterprise.objects.get(id=account_id)
+            enterprise = visible_enterprises(request.user).get(id=account_id)
         except Enterprise.DoesNotExist:
             return Response({"detail": "Compte introuvable."}, status=status.HTTP_404_NOT_FOUND)
 
@@ -377,7 +380,7 @@ class KamAccountDebriefView(APIView):
 
     def get(self, request, account_id):
         try:
-            enterprise = Enterprise.objects.get(id=account_id)
+            enterprise = visible_enterprises(request.user).get(id=account_id)
         except Enterprise.DoesNotExist:
             return Response({"detail": "Compte introuvable."}, status=status.HTTP_404_NOT_FOUND)
 
@@ -424,7 +427,7 @@ class KamAccountDebriefView(APIView):
 
     def post(self, request, account_id):
         try:
-            enterprise = Enterprise.objects.get(id=account_id)
+            enterprise = visible_enterprises(request.user).get(id=account_id)
         except Enterprise.DoesNotExist:
             return Response({"detail": "Compte introuvable."}, status=status.HTTP_404_NOT_FOUND)
 
@@ -497,7 +500,7 @@ class KamAccountUpdateInfoView(APIView):
 
     def _update(self, request, account_id):
         try:
-            enterprise = Enterprise.objects.get(id=account_id)
+            enterprise = visible_enterprises(request.user).get(id=account_id)
         except Enterprise.DoesNotExist:
             return Response({"detail": "Compte introuvable."}, status=status.HTTP_404_NOT_FOUND)
 
@@ -617,7 +620,7 @@ class KamAppointmentPurposeSuggestionView(APIView):
         if not enterprise_id or not str(enterprise_id).isdigit():
             return Response({"detail": "Sélectionnez une entreprise valide."}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            enterprise = Enterprise.objects.get(pk=enterprise_id)
+            enterprise = visible_enterprises(request.user).get(pk=enterprise_id)
         except Enterprise.DoesNotExist:
             return Response({"detail": "Entreprise introuvable."}, status=status.HTTP_404_NOT_FOUND)
         if request.user.role == User.KAM and enterprise.assigned_kam_id != request.user.id:
@@ -694,7 +697,7 @@ class KamAppointmentListCreateView(APIView):
             return Response({"detail": "Les rendez-vous se déroulent uniquement en présentiel."}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            enterprise = Enterprise.objects.get(id=enterprise_id)
+            enterprise = visible_enterprises(request.user).get(id=enterprise_id)
         except Enterprise.DoesNotExist:
             return Response({"detail": "Compte client introuvable."}, status=status.HTTP_404_NOT_FOUND)
 
@@ -932,8 +935,10 @@ class KamAudioTranscribeView(APIView):
     avec OpenAI Whisper officiel (local PyTorch ou API).
     ZÉRO hallucination / ZÉRO mock.
     """
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'ai_audio'
     parser_classes = [MultiPartParser, FormParser]
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [IsKAMOrAdmin]
 
     def post(self, request):
         import tempfile
@@ -946,6 +951,9 @@ class KamAudioTranscribeView(APIView):
         audio_file = request.FILES.get('audio') or request.FILES.get('file') or request.FILES.get('audio_file')
         if not audio_file:
             return Response({"detail": "Aucun flux audio reçu par le serveur."}, status=status.HTTP_400_BAD_REQUEST)
+
+        if audio_file.size > 25 * 1024 * 1024:
+            return Response({'detail': 'Fichier trop volumineux. Limite : 25 Mo.'}, status=413)
 
         orig_name = getattr(audio_file, 'name', '') or 'recording.webm'
         ext = os.path.splitext(orig_name)[1] or '.webm'
@@ -980,7 +988,7 @@ class KamAudioTranscribeView(APIView):
             return Response({
                 "success": False,
                 "transcript": "",
-                "error": str(e),
+                "error": "Transcription indisponible. Réessayez dans un instant.",
                 "provider": "openai-whisper",
                 "is_insufficient": True,
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

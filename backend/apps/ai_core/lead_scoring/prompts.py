@@ -17,7 +17,7 @@ FORMAT DE SORTIE (strictement JSON) :
 {
   "lead_score": 82,
   "scoring_tier": "TIER_1_PRIORITY",
-  "conversion_probability": "HIGH",
+  "conversion_probability": null,
   "score_drivers": [
     {"factor": "Budget valide pour l'exercice en cours", "impact": "+30 pts", "type": "POSITIVE"},
     {"factor": "Echeance contrat concurrent sous 60 jours", "impact": "+20 pts", "type": "POSITIVE"}

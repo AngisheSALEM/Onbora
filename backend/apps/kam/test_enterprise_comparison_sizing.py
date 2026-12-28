@@ -38,7 +38,7 @@ class EnterpriseComparisonSizingTestCase(TestCase):
             employee_count=480,
             site_count=2,
             current_connectivity="Fibre Dédiée 100 Mbps",
-            annual_revenue=950000.0
+            annual_revenue=950000.0, assigned_kam=self.user
         )
 
         # Pair Grand Compte (proche de 2500 postes : 2600 postes)
@@ -48,7 +48,7 @@ class EnterpriseComparisonSizingTestCase(TestCase):
             employee_count=2600,
             site_count=6,
             current_connectivity="Fibre Dédiée Entreprise 1 Gbps (LSI)",
-            annual_revenue=15000000.0
+            annual_revenue=15000000.0, assigned_kam=self.user
         )
         # A technical comparison requires recorded infrastructure, not only profile text.
         for enterprise, bandwidth in ((self.ent_a, 100), (self.ent_pme_peer, 100), (self.ent_gc_peer, 1000)):

@@ -145,7 +145,7 @@ class CrmAccountRecord(models.Model):
         help_text="Chiffre d'affaires annuel certifié CRM (USD)"
     )
     employee_count = models.IntegerField(default=1, null=True, blank=True, help_text="Effectif salarial validé")
-    site_count = models.IntegerField(default=1, null=True, blank=True, help_text="Nombre d'implantations")
+    site_count = models.IntegerField(default=None, null=True, blank=True, help_text="Nombre d'implantations")
     payment_health = models.CharField(
         max_length=30,
         choices=PAYMENT_HEALTH_CHOICES,
@@ -205,11 +205,11 @@ class Enterprise(models.Model):
     # Données CRM Congolaises & Métriques Financières
     crm_id = models.CharField(max_length=50, blank=True, null=True, db_index=True, help_text="Identifiant unique CRM (ex: CRM-CD-0001)")
     annual_revenue = models.DecimalField(
-        max_digits=15, decimal_places=2, default=50000.00, db_index=True, null=True, blank=True,
+        max_digits=15, decimal_places=2, default=None, db_index=True, null=True, blank=True,
         help_text="Chiffre d'affaires annuel en USD (critère maître de segmentation)"
     )
-    employee_count = models.IntegerField(default=10, null=True, blank=True, help_text="Effectif salarial")
-    site_count = models.IntegerField(default=1, null=True, blank=True, help_text="Nombre d'implantations / agences")
+    employee_count = models.IntegerField(default=None, null=True, blank=True, help_text="Effectif salarial")
+    site_count = models.IntegerField(default=None, null=True, blank=True, help_text="Nombre d'implantations / agences")
     
     # Identifiants légaux RDC & Afrique
     rccm = models.CharField(max_length=100, blank=True, null=True, help_text="Registre du Commerce et du Crédit Mobilier (ex: CD/KNG/RCCM/...)")
@@ -228,11 +228,11 @@ class Enterprise(models.Model):
     contact_email = models.EmailField(blank=True, null=True)
     
     # Contexte Télécoms & Connectivité Actuelle
-    current_connectivity = models.CharField(max_length=100, blank=True, default='4G LTE', help_text="Type d'accès actuel (Fibre, VSAT, 4G, Aucun)")
+    current_connectivity = models.CharField(max_length=100, blank=True, default='', help_text="Type d'accès actuel (Fibre, VSAT, 4G, Aucun)")
     contract_end_date = models.DateField(null=True, blank=True, db_index=True, help_text="Date d'échéance du contrat opérateur concurrent / actuel")
     incident_count = models.IntegerField(default=0, help_text="Nombre d'incidents / pannes réseau non résolus sur les 90 derniers jours")
     budget_status = models.CharField(max_length=150, blank=True, default='Non précisé', help_text="Statut budgétaire IT / Télécoms (Validé, En arbitrage, Bloqué...)")
-    pain_level = models.CharField(max_length=50, blank=True, default='Modéré', choices=[('Faible', 'Faible'), ('Modéré', 'Modéré'), ('Critique', 'Critique')], help_text="Niveau de frustration ou de criticité ressenti vis-à-vis du fournisseur actuel")
+    pain_level = models.CharField(max_length=50, blank=True, default='', choices=[('Faible', 'Faible'), ('Modéré', 'Modéré'), ('Critique', 'Critique')], help_text="Niveau de frustration ou de criticité ressenti vis-à-vis du fournisseur actuel")
     telecom_budget_monthly = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, help_text="Budget télécoms mensuel estimé ou réel en USD")
     
     # Segmentation & Entité Destinataire (Moteur Backend)
@@ -441,7 +441,7 @@ class EnterpriseInstalledOffer(models.Model):
     monthly_cost_mrr = models.DecimalField(
         max_digits=12,
         decimal_places=2,
-        default=0.00,
+        default=None,
         null=True, blank=True,
         help_text="Revenu mensuel récurrent généré (MRR en USD)"
     )
@@ -451,7 +451,7 @@ class EnterpriseInstalledOffer(models.Model):
         help_text="Débit souscrit en Mbps (pour identifier les besoins d'upgrade débit)"
     )
     active_licenses_count = models.IntegerField(
-        default=1,
+        default=None,
         null=True, blank=True,
         help_text="Nombre de licences ou de postes déployés"
     )

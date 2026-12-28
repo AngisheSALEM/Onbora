@@ -1,9 +1,9 @@
-export type GrowthStage = 'STARTUP' | 'SCALING' | 'MATURE' | 'RESTRUCTURING' | 'CONGLOMERATE';
-export type ClientStatus = 'NON_CLIENT' | 'PARTIAL_CLIENT' | 'MULTI_PRODUCT_CLIENT' | 'CHURN_RISK';
+export type GrowthStage = 'UNKNOWN' | 'STARTUP' | 'SCALING' | 'MATURE' | 'RESTRUCTURING' | 'CONGLOMERATE';
+export type ClientStatus = 'UNKNOWN' | 'NON_CLIENT' | 'PARTIAL_CLIENT' | 'MULTI_PRODUCT_CLIENT' | 'CHURN_RISK';
 export type SlaStatus = 'HEALTHY' | 'WARNING' | 'BREACHED';
 export type CommitmentStatus = 'PENDING' | 'IN_PROGRESS' | 'OVERDUE' | 'DONE';
-export type DecisionRole = 'ECONOMIC_BUYER' | 'CHAMPION' | 'TECHNICAL_BUYER' | 'USER' | 'INFLUENCER' | 'GATEKEEPER' | 'BLOCKER';
-export type InfluenceLevel = 'HIGH' | 'MEDIUM' | 'LOW';
+export type DecisionRole = 'UNKNOWN' | 'ECONOMIC_BUYER' | 'CHAMPION' | 'TECHNICAL_BUYER' | 'USER' | 'INFLUENCER' | 'GATEKEEPER' | 'BLOCKER';
+export type InfluenceLevel = 'UNKNOWN' | 'HIGH' | 'MEDIUM' | 'LOW';
 export type StanceTowardsOrange = 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE' | 'UNKNOWN';
 export type SignalCategory = 'EXECUTIVE_MOVE' | 'EXPANSION' | 'FUNDING_M_AND_A' | 'RFP_TENDER' | 'HIRING_SPIKE' | 'REGULATORY';
 
@@ -55,7 +55,7 @@ export interface PainHypothesis {
 export interface OrangeOpportunity {
   solution_category: string;
   value_proposition: string;
-  potential_mrr: number;
+  potential_mrr: number | null;
 }
 
 export interface VisitStrategy {
@@ -71,19 +71,19 @@ export interface KamVisitBriefingData {
   industry: string;
   growth_stage: GrowthStage;
   firmographics: {
-    headcount: number;
+    headcount: number | null;
     estimated_annual_revenue: string;
-    locations_count: number;
+    locations_count: number | null;
     countries: string[];
     business_model_summary: string;
   };
   orange_relationship: {
     client_status: ClientStatus;
-    wallet_share_percentage: number;
-    mrr_current: number;
-    total_telecom_cloud_budget: number;
+    wallet_share_percentage: number | null;
+    mrr_current: number | null;
+    total_telecom_cloud_budget: number | null;
     active_contracts: ActiveContract[];
-    recent_incidents_count_30d: number;
+    recent_incidents_count_30d: number | null;
     critical_incidents_summary: string;
     last_interactions_summary: string[];
     open_commitments: OpenCommitment[];

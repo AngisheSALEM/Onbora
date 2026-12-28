@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, field_validator
 
 
 class ScoringTier(str, Enum):
+    UNQUALIFIED = "UNQUALIFIED"
     TIER_1_PRIORITY = "TIER_1_PRIORITY"
     TIER_2_MEDIUM = "TIER_2_MEDIUM"
     TIER_2_PROSPECT = "TIER_2_PROSPECT"
@@ -32,19 +33,19 @@ class ScoreDriver(BaseModel):
 class LeadScoringInput(BaseModel):
     company_name: str
     sector: Optional[str] = "Services"
-    locations_count: Optional[int] = 1
+    locations_count: Optional[int] = None
     budget_status: Optional[str] = "Non précisé"
-    pain_level: Optional[str] = "Modéré"
+    pain_level: Optional[str] = None
     competitor_contract_expiry: Optional[str] = "Inconnu"
-    decision_maker_involved: Optional[bool] = False
+    decision_maker_involved: Optional[bool] = None
     raw_notes: Optional[str] = ""
     orange_catalog_context: Optional[List[str]] = Field(default_factory=list)
 
 
 class LeadScoringOutput(BaseModel):
-    lead_score: int = Field(..., ge=0, le=100)
+    lead_score: Optional[int] = Field(None, ge=0, le=100)
     scoring_tier: ScoringTier
-    conversion_probability: ConversionProbability
+    conversion_probability: None = None
     score_drivers: List[ScoreDriver] = Field(default_factory=list)
     recommended_sales_angle: str
     next_immediate_action: str
@@ -52,15 +53,8 @@ class LeadScoringOutput(BaseModel):
     @field_validator("conversion_probability", mode="before")
     @classmethod
     def normalize_probability(cls, v):
-        if isinstance(v, str):
-            v_up = v.upper().strip()
-            if v_up in ("MODERATE", "MOYEN", "MOYENNE"):
-                return "MEDIUM"
-            if v_up in ("HAUT", "HAUTE", "ELEVE", "ELEVEE"):
-                return "HIGH"
-            if v_up in ("BAS", "BASSE", "FAIBLE"):
-                return "LOW"
-        return v
+        # Legacy categories and provider guesses cannot become a calibrated probability.
+        return None
 
     @field_validator("scoring_tier", mode="before")
     @classmethod

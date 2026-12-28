@@ -42,6 +42,8 @@ class B2BNewsFeedService:
                 # Imported identities are discovery leads, not portfolio news.
                 is_web_discovery=False, category='NEW_ACCOUNT', signal_score=0,
                 enterprise__seed_import__isnull=False)
+        from sales.services.data_policy import operational_enterprises
+        qs = qs.filter(Q(enterprise__isnull=True) | Q(enterprise__in=operational_enterprises()))
         if user is not None and user.role == 'KAM':
             qs = qs.filter(kam_feed_visibility(user))
         return with_lead_qualification(qs)
@@ -326,7 +328,9 @@ class B2BNewsFeedService:
                 assessment = None
 
             try:
-                comp_data = EnterpriseComparisonService.compare(enterprise.id, None)
+                from .enterprise_comparison_service import comparison_scope
+                with comparison_scope(user):
+                    comp_data = EnterpriseComparisonService.compare(enterprise.id, None)
             except Exception as e:
                 logger.warning("Erreur calcul comparatif Core AI pour %s: %s", enterprise.id, e)
                 comp_data = {}
@@ -403,7 +407,9 @@ class B2BNewsFeedService:
             assessment = None
 
         try:
-            comp_data = EnterpriseComparisonService.compare(enterprise.id, None)
+            from .enterprise_comparison_service import comparison_scope
+            with comparison_scope(user):
+                comp_data = EnterpriseComparisonService.compare(enterprise.id, None)
         except Exception as e:
             logger.warning("Erreur calcul comparatif Core AI pour %s: %s", enterprise.id, e)
             comp_data = {}

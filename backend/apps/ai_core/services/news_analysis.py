@@ -18,7 +18,7 @@ def enrich_news_item(item, *, force=False, engine=None):
                    sector=enterprise.sector if enterprise else item.discovered_sector,
                    location=enterprise.city if enterprise else item.discovered_location,
                    is_web_discovery=item.is_web_discovery)
-    signature = hashlib.sha256(json.dumps(["news-v1", context, item.source_url],
+    signature = hashlib.sha256(json.dumps(["news-p0.v1", context, item.source_url],
                                          sort_keys=True).encode()).hexdigest()
     metadata = dict(item.lead_offer_analysis or {})
     previous = metadata.get("core_ai_news", {})
@@ -28,7 +28,7 @@ def enrich_news_item(item, *, force=False, engine=None):
     result = engine.score_news(**context, use_ai=True)
     generated = getattr(engine, "last_signal_method", "rules") == "ai"
     inference = engine.last_inference_status
-    metadata["core_ai_news"] = dict(signature=signature, status="generated" if generated else "rules_fallback",
+    metadata["core_ai_news"] = dict(signature=signature, policy_version="signal.p0.v1", status="generated" if generated else "rules_fallback",
         model=inference.get("model"), inference_status=inference.get("status"),
         error_code=inference.get("code"), analyzed_at=timezone.now().isoformat())
     action = build_commercial_action(company_name=context["company_name"],

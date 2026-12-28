@@ -50,7 +50,8 @@ class DemoInstalledCatalogTests(TestCase):
             data = Comparison.compare(self.account.pk, peer.pk)
         bandwidth = self.account.installed_offers.get(sector_pillar_id='connectivity').bandwidth_mbps
         row = next(row for row in data['radar'] if row['dimension_id'] == 'connectivity')
-        self.assertEqual(row['raw_val_a'], bandwidth)
+        self.assertIsNone(row['raw_val_a'])
+        self.assertIsNone(data['overall_score_a'])
         self.assertTrue(data['meta_a']['is_demo'])
 
     def test_enterprise_seed_does_not_delete_accounts_visits_or_assignments(self):

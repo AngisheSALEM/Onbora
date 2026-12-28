@@ -98,7 +98,7 @@ class ChurnRadarTestCase(APITestCase):
         # -10 (inactivité par défaut > 30j)
         # Total attendu = 100 - 25 - 30 - 15 - 10 = 20
         self.assertLessEqual(det_risk["health_score"], 40)
-        self.assertEqual(det_risk["risk_level"], "CRITICAL")
+        self.assertEqual(det_risk["risk_level"], "HIGH")
         self.assertEqual(det_risk["churn_risk_score"], 100 - det_risk["health_score"])
         self.assertTrue(det_risk["is_renewal_imminent"])
 

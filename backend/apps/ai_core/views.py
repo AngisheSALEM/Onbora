@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from rest_framework.throttling import ScopedRateThrottle
+
 import logging
 import os
 from typing import Any, Dict
@@ -37,7 +39,7 @@ class AIHealthView(APIView):
             "status": "healthy",
             "service": "Onbora Core AI In-Process",
             "model": core_ai.model_name,
-            "has_api_key": bool(core_ai.api_key),
+
             "rag_available": True,
         })
 
@@ -193,7 +195,7 @@ class AISessionDetailView(APIView):
 
 class AIToolsListView(APIView):
     """Exposition des outils et connecteurs CRM disponibles pour l'IA."""
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def get(self, request) -> Response:
         return Response({"tools": get_available_ai_tools()})
@@ -210,7 +212,9 @@ class AIAudioTranscribeView(APIView):
     - Le frontend web Next.js (client B2B, dictaphone commercial)
     - L'application mobile Flutter en mode fallback réseau
     """
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'ai_audio'
     parser_classes = [MultiPartParser, FormParser]
 
     def post(self, request) -> Response:

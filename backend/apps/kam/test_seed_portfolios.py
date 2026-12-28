@@ -31,42 +31,34 @@ class KamPortfolioSeedTests(APITestCase):
         self.assertEqual(self.demo_accounts.count(), 16)
         self.assertFalse(Enterprise.objects.filter(assigned_kam=self.other_kam).exists())
 
-    def test_seed_populates_all_dashboard_cohorts_and_conditional_tabs(self):
+    def test_seed_is_excluded_from_operational_dashboard_cohorts(self):
         summary = ChurnRadarService.get_portfolio_summary(self.kam)['summary_cards']
+        self.assertEqual(summary['b2b_accounts']['count'], 1)
         for key in ('high_risk', 'renewals', 'upsell', 'no_action'):
-            self.assertGreater(summary[key]['count'], 0, key)
-        self.assertGreater(summary['high_risk']['healthy_count'], 0)
-        combinations = set()
-        for assessment in ChurnRadarAssessment.objects.filter(enterprise__in=self.demo_accounts):
-            combinations.add((assessment.risk_level != 'LOW', bool(assessment.upsell_opportunities)))
-        self.assertEqual(combinations, {(False, False), (True, False), (False, True), (True, True)})
+            self.assertEqual(summary[key]['count'], 0, key)
+        self.assertTrue(self.demo_accounts.exists())
 
     def test_account_pages_include_all_accounts_without_cross_kam_leaks(self):
         self.client.force_authenticate(self.kam)
         first = self.client.get('/api/kam/accounts/?page=1&page_size=12')
         second = self.client.get('/api/kam/accounts/?page=2&page_size=12')
         self.assertEqual(first.status_code, 200)
-        self.assertEqual(second.status_code, 200)
-        self.assertEqual(first.data['count'], 17)
-        self.assertEqual(len(first.data['accounts']), 12)
-        self.assertEqual(len(second.data['accounts']), 5)
-        self.assertFalse({v['id'] for v in first.data['accounts']} & {v['id'] for v in second.data['accounts']})
+        self.assertEqual(second.status_code, 404)
+        self.assertEqual(first.data['count'], 1)
+        self.assertEqual(len(first.data['accounts']), 1)
+        self.assertEqual([v['id'] for v in first.data['accounts']], [f'account-{self.real_account.pk}'])
         self.client.force_authenticate(self.other_kam)
         self.assertEqual(self.client.get('/api/kam/accounts/').data['accounts'], [])
         enterprise = self.demo_accounts.first()
         self.assertEqual(self.client.get(f'/api/kam/accounts/{enterprise.pk}/radar/').status_code, 404)
 
-    def test_briefing_and_radar_are_available_without_external_ai(self):
+    def test_marked_seed_does_not_enter_the_radar(self):
         self.client.force_authenticate(self.kam)
         enterprise = self.demo_accounts.first()
-        briefing = self.client.get(f'/api/kam/pre-call/{enterprise.pk}/')
-        self.assertEqual(briefing.status_code, 200)
-        self.assertEqual(briefing.data['ai_summary']['status'], 'available')
-        self.assertEqual(briefing.data['ai_inference']['status'], 'not_requested')
-        self.assertEqual(briefing.data['enterprise_id'], enterprise.pk)
         radar = self.client.get(f'/api/kam/accounts/{enterprise.pk}/radar/')
-        self.assertEqual(radar.status_code, 200)
-        self.assertEqual(radar.data['enterprise_id'], enterprise.pk)
+        self.assertEqual(radar.status_code, 404)
+        briefing = self.client.get(f'/api/kam/pre-call/{enterprise.pk}/')
+        self.assertNotIn('Service enregistré', str(briefing.data))
 
 
 class RadarSnapshotCalendarTests(TestCase):
@@ -92,7 +84,7 @@ class RadarSnapshotCalendarTests(TestCase):
                     self.assertEqual(list(snapshots.order_by('pk').values_list('pk', 'calculated_at')), before)
 
     def test_refresh_reuses_the_snapshot_on_the_same_local_day(self):
-        enterprise = Enterprise.objects.create(name='Compte suivi près de minuit')
+        enterprise = Enterprise.objects.create(name='Compte suivi près de minuit', incident_count=1)
         with timezone.override('Europe/Paris'):
             for minute in (30, 45):
                 now = datetime(2026, 12, 27, 23, minute, tzinfo=datetime_timezone.utc)
@@ -101,7 +93,7 @@ class RadarSnapshotCalendarTests(TestCase):
             self.assertEqual(enterprise.churn_snapshots.count(), 1)
 
     def test_refresh_creates_a_snapshot_when_local_day_changes(self):
-        enterprise = Enterprise.objects.create(name='Compte passant au lendemain local')
+        enterprise = Enterprise.objects.create(name='Compte passant au lendemain local', incident_count=1)
         with timezone.override('Europe/Paris'):
             for hour in (22, 23):
                 now = datetime(2026, 12, 27, hour, 30, tzinfo=datetime_timezone.utc)

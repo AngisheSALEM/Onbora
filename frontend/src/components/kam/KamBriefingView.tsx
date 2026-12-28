@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { StrategicVisit } from './kamTypes';
 import { Icons } from '@/components/shared/Icons';
@@ -15,7 +15,11 @@ interface KamBriefingViewProps {
   onAccountUpdated?: (updatedVisit: StrategicVisit) => void;
 }
 
-export default function KamBriefingView({
+export default function KamBriefingView(props: KamBriefingViewProps) {
+  return <KamBriefingContent key={props.selectedVisitId} {...props} />;
+}
+
+function KamBriefingContent({
   visits,
   selectedVisitId,
   onSelectVisitId,
@@ -42,7 +46,7 @@ export default function KamBriefingView({
     enterprise_id: number;
     enterprise_name: string;
     sector: string;
-    health_score: number;
+    health_score: number | null;
     churn_risk_score: number;
     risk_level: string;
     priority_level: string;
@@ -50,7 +54,7 @@ export default function KamBriefingView({
     risk_reasons: string[];
     retention_plan: { urgency?: string; action?: string; email_draft?: string } | null;
     upsell_opportunities: { solution?: string; trigger?: string; estimated_value?: string; talking_point?: string }[];
-    days_without_action: number;
+    days_without_action: number | null;
     is_renewal_imminent: boolean;
     renewal_days: number | null;
     last_action_at: string | null;
@@ -63,36 +67,19 @@ export default function KamBriefingView({
   // Primary decision-maker form
   const [primaryContact, setPrimaryContact] = useState({
     name: briefing.stakeholders_mapping[0]?.full_name || '',
-    role: briefing.stakeholders_mapping[0]?.job_title || 'Directeur Général',
+    role: briefing.stakeholders_mapping[0]?.job_title || '',
     phone: selectedVisit.briefing.stakeholders_mapping[0]?.key_notes?.match(/(\+?\d[\d\s-]{6,})/)?.[1] || '',
     email: '',
   });
 
   // Enterprise details form
   const [enterpriseDetails, setEnterpriseDetails] = useState({
-    employee_count: briefing.firmographics.headcount || 25,
-    site_count: briefing.firmographics.locations_count || 1,
+    employee_count: briefing.firmographics.headcount ?? '',
+    site_count: briefing.firmographics.locations_count ?? '',
     annual_revenue: briefing.firmographics.estimated_annual_revenue || '',
-    current_operator: briefing.technical_environment.current_competitors[0] || 'Autre FAI',
-    current_connectivity: 'Fibre Dédiée',
+    current_operator: selectedVisit.current_operator || '',
+    current_connectivity: selectedVisit.current_connectivity || '',
   });
-
-  useEffect(() => {
-    const stk = selectedVisit.briefing.stakeholders_mapping[0];
-    setPrimaryContact({
-      name: stk?.full_name || '',
-      role: stk?.job_title || 'Directeur Général',
-      phone: stk?.key_notes?.match(/(\+?\d[\d\s-]{6,})/)?.[1] || '',
-      email: '',
-    });
-    setEnterpriseDetails({
-      employee_count: selectedVisit.briefing.firmographics.headcount || 25,
-      site_count: selectedVisit.briefing.firmographics.locations_count || 1,
-      annual_revenue: selectedVisit.briefing.firmographics.estimated_annual_revenue || '',
-      current_operator: selectedVisit.briefing.technical_environment.current_competitors[0] || 'Autre FAI',
-      current_connectivity: 'Fibre Dédiée',
-    });
-  }, [selectedVisitId, selectedVisit]);
 
   const fetchRadarData = useCallback(async () => {
     const accountId = selectedVisit.account_id || selectedVisit.id.replace('account-', '');
@@ -109,12 +96,6 @@ export default function KamBriefingView({
     }
   }, [selectedVisit]);
 
-  useEffect(() => {
-    if (activeInfoTab === 'RADAR') {
-      fetchRadarData();
-    }
-  }, [activeInfoTab, fetchRadarData]);
-
   const handleSaveClientInfo = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingEdit(true);
@@ -129,8 +110,8 @@ export default function KamBriefingView({
           contact_role: primaryContact.role,
           contact_phone: primaryContact.phone,
           contact_email: primaryContact.email,
-          employee_count: enterpriseDetails.employee_count,
-          site_count: enterpriseDetails.site_count,
+          ...(enterpriseDetails.employee_count !== '' ? { employee_count: enterpriseDetails.employee_count } : {}),
+          ...(enterpriseDetails.site_count !== '' ? { site_count: enterpriseDetails.site_count } : {}),
           current_operator: enterpriseDetails.current_operator,
           current_connectivity: enterpriseDetails.current_connectivity,
         }),
@@ -144,7 +125,7 @@ export default function KamBriefingView({
         setIsEditModalOpen(false);
         setEditSuccessMsg('');
       }, 1000);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Erreur lors de la mise à jour des informations client:", err);
       setEditErrorMsg("Erreur lors de l'enregistrement des modifications.");
     } finally {
@@ -305,7 +286,7 @@ export default function KamBriefingView({
           <span>Fiche Client</span>
         </button>
         <button
-          onClick={() => setActiveInfoTab('RADAR')}
+          onClick={() => { setActiveInfoTab('RADAR'); void fetchRadarData(); }}
           className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
             activeInfoTab === 'RADAR'
               ? 'bg-white dark:bg-[#363336] text-zinc-900 dark:text-white shadow-sm'
@@ -336,17 +317,17 @@ export default function KamBriefingView({
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
                   <div className="flex items-center gap-6">
                     <div className={`w-20 h-20 rounded-3xl flex items-center justify-center text-2xl font-extrabold text-white ${
-                      radarData.health_score >= 70 ? 'bg-emerald-600' :
-                      radarData.health_score >= 40 ? 'bg-zinc-500' :
+                      (radarData.health_score ?? -1) >= 70 ? 'bg-emerald-600' :
+                      (radarData.health_score ?? -1) >= 40 ? 'bg-zinc-500' :
                       'bg-zinc-900 dark:bg-white dark:text-zinc-900'
                     }`}>
-                      {radarData.health_score}
+                      {radarData.health_score ?? 'À évaluer'}
                     </div>
                     <div>
                       <h3 className="text-lg font-extrabold text-zinc-900 dark:text-white">Score de Sant{'\u00e9'}</h3>
                       <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                        {radarData.health_score >= 70 ? 'Compte en bonne sant\u00e9' :
-                         radarData.health_score >= 40 ? 'Sous surveillance' :
+                        {radarData.health_score == null ? 'Données insuffisantes' : (radarData.health_score ?? -1) >= 70 ? 'Compte en bonne sant\u00e9' :
+                         (radarData.health_score ?? -1) >= 40 ? 'Sous surveillance' :
                          '\u00c0 risque \u00e9lev\u00e9 \u2014 action recommand\u00e9e'}
                       </p>
                       <div className="flex items-center gap-3 mt-2">
@@ -375,7 +356,7 @@ export default function KamBriefingView({
                   <div className="grid grid-cols-2 gap-4 text-xs">
                     <div className="p-3 bg-[#E4E1DB] dark:bg-[#363336] rounded-2xl text-center">
                       <span className="text-zinc-400 text-[10px] block">Inactivit{'\u00e9'}</span>
-                      <span className="font-bold text-zinc-900 dark:text-white text-sm">{radarData.days_without_action}j</span>
+                      <span className="font-bold text-zinc-900 dark:text-white text-sm">{radarData.days_without_action == null ? 'Non renseigné' : `${radarData.days_without_action}j`}</span>
                     </div>
                     <div className="p-3 bg-[#E4E1DB] dark:bg-[#363336] rounded-2xl text-center">
                       <span className="text-zinc-400 text-[10px] block">Renouvellement</span>
@@ -508,7 +489,7 @@ export default function KamBriefingView({
             <div className="grid grid-cols-2 gap-3 pt-3 border-t border-zinc-200/60 dark:border-white/5 text-xs">
               <div>
                 <span className="text-zinc-400 block text-[10px]">Effectif</span>
-                <span className="font-semibold text-zinc-900 dark:text-white">{briefing.firmographics.headcount.toLocaleString()} employés</span>
+                <span className="font-semibold text-zinc-900 dark:text-white">{briefing.firmographics.headcount?.toLocaleString() ?? 'Non renseigné'} employés</span>
               </div>
               <div>
                 <span className="text-zinc-400 block text-[10px]">Chiffre d&apos;Affaires</span>
@@ -535,8 +516,8 @@ export default function KamBriefingView({
             </div>
 
             <div className="p-3 bg-[#E4E1DB] dark:bg-[#363336] rounded-2xl flex items-center justify-between text-xs">
-              <span className="text-zinc-600 dark:text-zinc-400">Part Orange : <strong className="text-blue-600 dark:text-blue-400 font-mono">{briefing.orange_relationship.wallet_share_percentage}%</strong></span>
-              <span className="text-zinc-600 dark:text-zinc-400">MRR : <strong className="text-zinc-900 dark:text-white font-mono">{briefing.orange_relationship.mrr_current.toLocaleString()} €</strong></span>
+              <span className="text-zinc-600 dark:text-zinc-400">Part Orange : <strong className="text-blue-600 dark:text-blue-400 font-mono">{briefing.orange_relationship.wallet_share_percentage == null ? 'Non renseigné' : `${briefing.orange_relationship.wallet_share_percentage}%`}</strong></span>
+              <span className="text-zinc-600 dark:text-zinc-400">MRR : <strong className="text-zinc-900 dark:text-white font-mono">{briefing.orange_relationship.mrr_current?.toLocaleString() ?? 'Non renseigné'} €</strong></span>
             </div>
 
             <div>
@@ -785,7 +766,7 @@ export default function KamBriefingView({
                     <input
                       type="number"
                       value={enterpriseDetails.employee_count}
-                      onChange={(e) => setEnterpriseDetails({ ...enterpriseDetails, employee_count: Number(e.target.value) })}
+                      onChange={(e) => setEnterpriseDetails({ ...enterpriseDetails, employee_count: e.target.value === '' ? '' : Number(e.target.value) })}
                       className="bg-white dark:bg-[#363336] border border-black/10 dark:border-white/10 rounded-xl px-3 py-2 text-xs font-medium text-zinc-900 dark:text-white outline-none"
                     />
                   </div>
@@ -794,7 +775,7 @@ export default function KamBriefingView({
                     <input
                       type="number"
                       value={enterpriseDetails.site_count}
-                      onChange={(e) => setEnterpriseDetails({ ...enterpriseDetails, site_count: Number(e.target.value) })}
+                      onChange={(e) => setEnterpriseDetails({ ...enterpriseDetails, site_count: e.target.value === '' ? '' : Number(e.target.value) })}
                       className="bg-white dark:bg-[#363336] border border-black/10 dark:border-white/10 rounded-xl px-3 py-2 text-xs font-medium text-zinc-900 dark:text-white outline-none"
                     />
                   </div>

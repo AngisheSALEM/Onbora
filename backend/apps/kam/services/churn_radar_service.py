@@ -60,7 +60,8 @@ class ChurnRadarService:
 
         # 1. RÈGLE : Échéance contractuelle (vérifie le contrat global et le parc d'offres installées)
         target_end_date = enterprise.contract_end_date
-        installed_offers = list(getattr(enterprise, 'installed_offers', []).all()) if hasattr(enterprise, 'installed_offers') else []
+        from sales.services.data_policy import admitted_offers
+        installed_offers = admitted_offers(enterprise)
         for offer in installed_offers:
             if offer.contract_status == 'ACTIVE' and offer.contract_end_date:
                 if not target_end_date or offer.contract_end_date < target_end_date:
@@ -133,12 +134,12 @@ class ChurnRadarService:
         if last_action_date:
             days_without_action = (now - last_action_date).days
         else:
-            days_without_action = 45  # Défaut si aucun historique
+            days_without_action = None  # No measured history is not measured inactivity
 
-        if days_without_action > 30:
+        if days_without_action is not None and days_without_action > 30:
             score -= 10
             reasons.append(f"Aucun contact KAM prouvé depuis plus de 30 jours ({days_without_action}j)")
-        elif days_without_action > 14:
+        elif days_without_action is not None and days_without_action > 14:
             score -= 5
             reasons.append(f"Aucune interaction KAM depuis plus de 14 jours ({days_without_action}j)")
 
@@ -147,7 +148,6 @@ class ChurnRadarService:
         next_action_at: Optional[datetime] = None
         if next_appt and next_appt.scheduled_at:
             next_action_at = next_appt.scheduled_at
-            score += 15
             reasons.append("Rendez-vous de suivi programmé dans l'agenda")
 
         # Bornage du score de santé (0 à 100)
@@ -171,13 +171,19 @@ class ChurnRadarService:
         if not reasons:
             reasons.append("Indicateurs contractuels et opérationnels conformes aux engagements.")
 
+        observed = bool(target_end_date or installed_offers or total_incidents or has_pain or
+                        pain in ('Faible', 'LOW') or last_action_date)
+        if not observed:
+            health_score, churn_risk_score, risk_level = None, None, 'UNKNOWN'
+            reasons = ['Informations insuffisantes pour évaluer la santé du compte.']
         return {
+            "data_status": 'available' if observed else 'insufficient_data',
             "health_score": health_score,
             "churn_risk_score": churn_risk_score,
             "risk_level": risk_level,
             "priority_level": priority_level,
             "risk_reasons": reasons,
-            "days_without_action": max(0, days_without_action),
+            "days_without_action": days_without_action,
             "is_renewal_imminent": is_renewal_imminent,
             "renewal_days": renewal_days,
             "last_action_at": last_action_date,
@@ -215,9 +221,9 @@ class ChurnRadarService:
         )
 
         previous_health = assessment.health_score if not created else det["health_score"]
-        if det["health_score"] > previous_health:
+        if det["health_score"] is not None and previous_health is not None and det["health_score"] > previous_health:
             trend = 'UP'
-        elif det["health_score"] < previous_health:
+        elif det["health_score"] is not None and previous_health is not None and det["health_score"] < previous_health:
             trend = 'DOWN'
         else:
             trend = 'STABLE'
@@ -318,7 +324,10 @@ class ChurnRadarService:
         assessment.renewal_days = det["renewal_days"]
         assessment.last_action_at = det["last_action_at"]
         assessment.next_action_at = det["next_action_at"]
+        assessment.rules_version = 'risk.p0.v1'
         assessment.save()
+        if assessment.health_score is None:
+            return assessment
 
         # Enregistrement de l'instantané journalier (une fois par jour max par entreprise)
         snapshot_at = timezone.now()
@@ -345,7 +354,8 @@ class ChurnRadarService:
         Retourne le QuerySet des entreprises assignées à l'utilisateur connecté.
         Chaque utilisateur ne voit que les comptes qui lui sont attribués via assigned_kam.
         """
-        qs = Enterprise.objects.filter(assigned_kam=user)
+        from apps.ai_core.access import visible_enterprises
+        qs = visible_enterprises(user)
 
         now = timezone.now()
         return qs.select_related('churn_assessment', 'crm_record').prefetch_related(
@@ -378,11 +388,13 @@ class ChurnRadarService:
         """
         enterprises = list(cls.get_user_enterprises(user))
         # Reads never regenerate assessments or write snapshots.
-        assessments = [getattr(ent, 'churn_assessment', None) or SimpleNamespace(
-            enterprise=ent, trend='STABLE', upsell_opportunities=[],
-            **cls.calculate_deterministic_health_score(ent)
-        ) for ent in enterprises]
+        assessments = [SimpleNamespace(enterprise=ent, trend='STABLE',
+            upsell_opportunities=(getattr(ent, 'churn_assessment', None).upsell_opportunities
+                if getattr(ent, 'churn_assessment', None) and ent.churn_assessment.rules_version == 'risk.p0.v1' else []),
+            **cls.calculate_deterministic_health_score(ent)) for ent in enterprises]
         total_accounts = len(enterprises)
+        unknown_count = sum(a.health_score is None for a in assessments)
+        assessments = [a for a in assessments if a.health_score is not None]
         high_risk_list = [a for a in assessments if a.risk_level in ['HIGH', 'CRITICAL'] or a.health_score < 40]
         surveillance_list = [a for a in assessments if a not in high_risk_list and a.health_score < 70]
         healthy_list = [a for a in assessments if a not in high_risk_list and a.health_score >= 70]
@@ -396,7 +408,7 @@ class ChurnRadarService:
 
         from .portfolio_upsell_count import count_portfolio_upsells
         upsell_count = count_portfolio_upsells(enterprises)
-        no_action_list = [a for a in assessments if a.days_without_action >= 14 and a.next_action_at is None]
+        no_action_list = [a for a in assessments if (a.days_without_action is not None and a.days_without_action >= 14) and a.next_action_at is None]
         no_action_count = len(no_action_list)
 
         # Calcul des nouveaux comptes potentiels (prospects, récemment ajoutés, opérateurs tiers)
@@ -410,7 +422,9 @@ class ChurnRadarService:
                 new_potentials_count += 1
 
         from kam.models import B2BNewsFeedItem
-        news_counts = B2BNewsFeedItem.objects.aggregate(
+        news_counts = B2BNewsFeedItem.objects.filter(
+            Q(enterprise_id__in=[ent.pk for ent in enterprises]) |
+            Q(is_web_discovery=True, enterprise__assigned_kam__isnull=True)).aggregate(
             discoveries=Count('pk', filter=Q(is_web_discovery=True, is_converted_to_portfolio=False)),
             signals=Count('pk', filter=Q(enterprise_id__in=[ent.pk for ent in enterprises]) | Q(is_web_discovery=True)),
         )
@@ -422,7 +436,7 @@ class ChurnRadarService:
 
         # Comptes prioritaires pour le tableau d'accueil
         priority_accounts = []
-        sorted_assessments = sorted(high_risk_list, key=lambda a: (a.health_score, -a.days_without_action))
+        sorted_assessments = sorted(high_risk_list, key=lambda a: (a.health_score, -(a.days_without_action or 0)))
         for a in sorted_assessments[:10]:
             ent = a.enterprise
             priority_label = 'Critique' if a.risk_level == 'CRITICAL' else 'Élevée'
@@ -462,6 +476,7 @@ class ChurnRadarService:
                     "delta_text": delta_text,
                     "healthy_count": healthy_count,
                     "surveillance_count": surveillance_count,
+                    "unknown_count": unknown_count,
                     "total_count": total_accounts,
                     "b2b_count": total_accounts,
                     "new_potentials_count": new_potentials_count,
@@ -518,9 +533,9 @@ class ChurnRadarService:
             if not a:
                 continue
 
-            if a.health_score < 40 or a.risk_level in ['HIGH', 'CRITICAL']:
+            if a.health_score is not None and (a.health_score < 40 or a.risk_level in ['HIGH', 'CRITICAL']):
                 days_since = a.days_without_action
-                last_interaction_str = f"Il y a {days_since} jours" if days_since > 0 else "Aujourd'hui"
+                last_interaction_str = "Non renseigné" if days_since is None else (f"Il y a {days_since} jours" if days_since > 0 else "Aujourd'hui")
                 timeline_str = f"Dans {a.renewal_days} jours" if a.renewal_days is not None else "Échéance inconnue"
                 critical_signals = " • ".join(a.risk_reasons[:2]) if a.risk_reasons else "Aucun signal renseigné"
 
@@ -557,7 +572,7 @@ class ChurnRadarService:
             if a.is_renewal_imminent or (a.renewal_days is not None and a.renewal_days <= 90):
                 end_str = ent.contract_end_date.strftime("%d/%m/%Y") if ent.contract_end_date else "Non renseignée"
                 remaining = a.renewal_days if a.renewal_days is not None else 0
-                mrr = float(ent.telecom_budget_monthly or 0)
+                mrr = None
 
                 status_label = "Audit de renouvellement en cours" if remaining < 45 else "Fenêtre de renégociation ouverte"
 
@@ -601,7 +616,9 @@ class ChurnRadarService:
 
             # --- SOURCE 1 : COMPARATEUR (Score supérieur du pair de référence) ---
             try:
-                peers = EnterpriseComparisonService.get_sector_peers_by_sizing(ent)
+                from .enterprise_comparison_service import comparison_scope
+                with comparison_scope(user):
+                    peers = EnterpriseComparisonService.get_sector_peers_by_sizing(ent)
                 my_scores = EnterpriseComparisonService._compute_enterprise_scores(ent)
                 my_overall = my_scores.get('overall_score', 0)
                 higher_peers = [
@@ -750,7 +767,7 @@ class ChurnRadarService:
                 continue
 
             # Inactivité >= 14 jours et pas de prochain RDV
-            if a.days_without_action >= 14 and a.next_action_at is None:
+            if (a.days_without_action is not None and a.days_without_action >= 14) and a.next_action_at is None:
                 last_date_str = a.last_action_at.strftime("%d/%m/%Y") if a.last_action_at else "01/09/2026"
                 contact_stakeholder = ent.contact_name or ent.contact_role or "Direction Générale"
                 rec_action = a.retention_plan.get("action") if a.retention_plan else "Planifier un appel d'introduction et audit télécoms"
@@ -780,7 +797,7 @@ class ChurnRadarService:
             return {"error": f"Entreprise #{enterprise_id} introuvable"}
 
         assessment = getattr(enterprise, 'churn_assessment', None)
-        if not assessment:
+        if not assessment or assessment.rules_version != 'risk.p0.v1':
             assessment = cls.refresh_account_assessment(enterprise, use_ai=False)
 
         return {

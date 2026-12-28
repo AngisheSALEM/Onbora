@@ -7,6 +7,9 @@ def build_account_context(enterprise):
     from accounts.models import DynamicsImportedRecord
     from sales.models import AccountProjection
 
+    from sales.services.data_policy import admitted_offers, is_operational
+    if not is_operational(enterprise):
+        return {'facts': [], 'gaps': ['Informations du compte à vérifier'], 'fingerprint': 'excluded', 'research': {}, 'text': ''}
     imported = getattr(enterprise, 'seed_import', None)
     payload = imported.payload if imported else {}
     refs = [{'evidence_id': 10000 + i, 'url': source.get('url', ''),
@@ -39,7 +42,7 @@ def build_account_context(enterprise):
                          ('projection', projection.raw_crm_payload if projection else {})]:
         for key in ('description', 'activity', 'business_description'):
             add(origin + ':' + key, 'Description CRM', data.get(key))
-    offers = list(enterprise.installed_offers.all())
+    offers = admitted_offers(enterprise)
     for offer in offers:
         parts = [offer.installed_offer_name, offer.get_contract_status_display()]
         if offer.bandwidth_mbps is not None:

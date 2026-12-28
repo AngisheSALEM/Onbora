@@ -39,7 +39,7 @@ def extract_json_payload(raw_text: str) -> Dict[str, Any]:
     try:
         return json.loads(cleaned)
     except json.JSONDecodeError as exc:
-        logger.error("Impossible d'extraire un JSON valide depuis la reponse LLM. Extrait : %s", text[:300])
+        logger.warning("Invalid provider JSON; content omitted")
         raise exc
 
 
@@ -74,7 +74,10 @@ class BaseAIEngine:
                 self._client = None
 
     def call_gemini_json(self, prompt: str, system_instruction: str = "") -> Optional[Dict[str, Any]]:
+        from .execution_audit import begin_run, finish_run
+        token = begin_run(type(self).__name__, self.model_name)
         if not self._client:
+            finish_run(token, 'degraded', self.model_name, 'provider_unavailable')
             self.last_inference_status = {'status': 'unavailable', 'model': self.model_name}
             return None
         try:
@@ -95,13 +98,18 @@ class BaseAIEngine:
             if response and response.text:
                 payload = extract_json_payload(response.text)
                 actual_model = getattr(response, 'model_version', None) or self.model_name
-                self.last_inference_status = {'status': 'generated', 'model': actual_model}
-                return payload if isinstance(payload, dict) else None
+                if not isinstance(payload, dict):
+                    raise ValueError('invalid_json_object')
+                finish_run(token, 'completed', actual_model)
+                self.last_inference_status = {'status': 'generated', 'model': actual_model, 'run_id': str(token[0])}
+                return payload
+            finish_run(token, 'degraded', self.model_name, 'empty_response')
             self.last_inference_status = {'status': 'empty_response', 'model': self.model_name}
         except Exception as exc:
+            finish_run(token, 'degraded', self.model_name, getattr(exc, 'code', None) or 'provider_or_contract_error')
             self.last_inference_status = {'status': 'failed', 'model': self.model_name,
                                           'code': getattr(exc, 'code', None)}
-            logger.warning("[BaseAIEngine] Erreur globale Gemini (%s), bascule sur le fallback local.", exc)
+            logger.warning("[BaseAIEngine] Provider unavailable; bounded local fallback")
             return None
         return None
 

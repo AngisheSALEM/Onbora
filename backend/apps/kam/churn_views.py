@@ -10,6 +10,7 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 
 from .services.churn_radar_service import ChurnRadarService
+from apps.ai_core.access import visible_enterprises
 from .services.display_priority import display_priorities, prioritize_rows
 from accounts.permissions import IsKAMOrAdmin
 
@@ -74,7 +75,7 @@ class AccountRadarDetailView(APIView):
 
     def get(self, request, enterprise_id: int):
         from sales.models import Enterprise
-        enterprise = Enterprise.objects.filter(id=enterprise_id, assigned_kam=request.user).first()
+        enterprise = visible_enterprises(request.user).filter(id=enterprise_id).first()
         if not enterprise:
             return Response({"error": "Entreprise introuvable ou non assignée"}, status=status.HTTP_404_NOT_FOUND)
         detail = ChurnRadarService.get_account_radar_detail(enterprise_id)
@@ -91,7 +92,7 @@ class ChurnRadarRecalculateView(APIView):
 
         if enterprise_id:
             from sales.models import Enterprise
-            ent = Enterprise.objects.filter(id=enterprise_id, assigned_kam=request.user).first()
+            ent = visible_enterprises(request.user).filter(id=enterprise_id).first()
             if not ent:
                 return Response({"error": "Entreprise introuvable ou non assignée"}, status=status.HTTP_404_NOT_FOUND)
             assessment = ChurnRadarService.refresh_account_assessment(ent, use_ai=use_ai)

@@ -23,7 +23,8 @@ def resolve_subject(user, message, previous):
     words = set(normalized_context(message).split())
     candidates = [word for word in words if len(word) >= 4]
     normalized = ' ' + normalized_context(message) + ' '
-    leads, accounts = visible_leads(user), Enterprise.objects.filter(assigned_kam=user)
+    from ..access import visible_enterprises
+    leads, accounts = visible_leads(user), visible_enterprises(user)
     matching = {}
     if candidates:
         query = Q()

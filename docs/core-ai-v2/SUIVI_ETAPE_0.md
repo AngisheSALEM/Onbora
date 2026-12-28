@@ -77,3 +77,11 @@ Si un registre de suppression externe est configuré, fournir son chemin réel a
 | G0-09 — exploitation cible | Lanceur effectif, versions déployées, coûts/quotas et fournisseur à confirmer ; environnement Analysis local à reconstruire ou valider séparément |
 
 Les 1 394 tests et la restauration locale ne suffisent pas à valider ces derniers points. L'étape 1 ne démarre pas sur la base d'un G0 déclaré complet par anticipation.
+
+## 5. Complément du 28 décembre — entrée limitée dans les corrections P0
+
+L'utilisateur a ensuite demandé explicitement de poursuivre l'étape 0 puis de réaliser l'étape 1. La décision [CADRAGE_P0](CADRAGE_P0.md) précise les contrats effectivement vérifiables et les limites d'exécution. Les corrections de confiance et d'accès ont été réalisées dans le dépôt et sur bases de test/copies isolées, sans déclarer G0 globalement franchi. Le corpus indépendant, la conservation et la configuration d'exploitation restent ouverts ; ils ne peuvent être remplacés par les tests logiciels.
+
+Preuves supplémentaires : sept migrations nouvelles passent l'application, le retour aux migrations d'origine et une seconde application. Les comptages applicatifs sont préservés, les deux fichiers sources et le registre Analysis restent inchangés. [Rapport sur copies](recovery-p0.json). Le contrat Research V2 et le dépôt Analysis ne sont pas modifiés. Les services locaux testés sur les ports 8000/8001 ne répondent pas : l'intégration avec un serveur Analysis actif reste explicitement bloquée.
+
+Le [bilan de l'étape 1](ETAPE_1_RESULTATS.md) distingue la livraison des correctifs P0 et la validation d'une V2 exploitable. Aucune étape 2 ni bascule de production n'est effectuée dans ce lot.

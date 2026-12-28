@@ -24,19 +24,8 @@ class B2BLeadScoringEngine(BaseAIEngine):
     """
 
     def evaluate(self, input_data: LeadScoringInput) -> LeadScoringOutput:
-        catalog_offers = build_catalog_context_prompt(
-            catalog_context=input_data.orange_catalog_context,
-            query=f"{input_data.company_name} {input_data.sector}",
-        )
-        user_prompt = build_lead_scoring_user_prompt(input_data, catalog_offers)
-
-        ai_res = self.call_gemini_json(user_prompt, system_instruction=LEAD_SCORING_SYSTEM_PROMPT)
-        if ai_res:
-            try:
-                return LeadScoringOutput.model_validate(ai_res)
-            except Exception as exc:
-                logger.warning("[LeadScoring] Erreur validation schema Pydantic (%s), bascule fallback.", exc)
-
+        # Numeric priority is computed by rules, never supplied by the writer model.
+        self.last_inference_status = {'status': 'not_requested', 'method': 'rules', 'policy_version': 'priority.p0.v1'}
         return self._build_fallback(input_data)
 
     def _build_fallback(self, input_data: LeadScoringInput) -> LeadScoringOutput:
@@ -46,7 +35,7 @@ class B2BLeadScoringEngine(BaseAIEngine):
             return "".join(c for c in unicodedata.normalize("NFKD", value or "")
                            if not unicodedata.combining(c)).lower()
 
-        score = 20
+        score = 0
         drivers = []
         def add(points, factor):
             nonlocal score
@@ -70,13 +59,15 @@ class B2BLeadScoringEngine(BaseAIEngine):
             add(min(15, sites * 3), f"Compte déclaré multisite ({sites} sites)")
         score = max(0, min(100, score))
         if score >= 70:
-            tier, probability = ScoringTier.TIER_1_PRIORITY, ConversionProbability.HIGH
+            tier = ScoringTier.TIER_1_PRIORITY
         elif score >= 40:
-            tier, probability = ScoringTier.TIER_2_MEDIUM, ConversionProbability.MEDIUM
+            tier = ScoringTier.TIER_2_MEDIUM
         else:
-            tier, probability = ScoringTier.TIER_3_NURTURING, ConversionProbability.LOW
+            tier = ScoringTier.TIER_3_NURTURING
+        if not drivers:
+            tier, score = ScoringTier.UNQUALIFIED, None
         return LeadScoringOutput(
-            lead_score=score, scoring_tier=tier, conversion_probability=probability,
+            lead_score=score, scoring_tier=tier, conversion_probability=None,
             score_drivers=drivers,
             recommended_sales_angle="Qualifier les usages, contraintes et services déjà installés avant de proposer une offre.",
             next_immediate_action="Confirmer le budget, le décideur et les besoins lors d'un entretien de découverte.")

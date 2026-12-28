@@ -242,6 +242,7 @@ class CompanyResearchJob(models.Model):
     lease_expires_at = models.DateTimeField(null=True, blank=True)
     applied_at = models.DateTimeField(null=True, blank=True)
     application_status = models.CharField(max_length=40, blank=True)
+    application_diagnostics = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -249,3 +250,28 @@ class CompanyResearchJob(models.Model):
         ordering = ["-created_at"]
         constraints = [models.UniqueConstraint(fields=["owner", "idempotency_key"],
                                                name="unique_company_research_request")]
+
+
+class AIRun(models.Model):
+    """Minimal execution ledger. Never persist prompts, audio or provider bodies."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    purpose = models.CharField(max_length=100)
+    correlation_id = models.CharField(max_length=40, blank=True, db_index=True)
+    model_name = models.CharField(max_length=160, blank=True)
+    policy_version = models.CharField(max_length=40, default='p0.v1')
+    status = models.CharField(max_length=24, default='started', db_index=True)
+    error_code = models.CharField(max_length=80, blank=True)
+    latency_ms = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    completed_at = models.DateTimeField(null=True)
+
+
+class CommercialEvent(models.Model):
+    """Idempotent minimal business journal, extended by the later CRM lot."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    event_key = models.CharField(max_length=180, unique=True)
+    event_type = models.CharField(max_length=60, db_index=True)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    enterprise = models.ForeignKey('sales.Enterprise', on_delete=models.SET_NULL, null=True)
+    source_ref = models.CharField(max_length=160)
+    occurred_at = models.DateTimeField(default=timezone.now)

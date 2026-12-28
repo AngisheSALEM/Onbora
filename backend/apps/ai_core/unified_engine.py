@@ -126,6 +126,7 @@ class UnifiedCoreAIEngine:
         from .company_analysis.account_context import build_account_context, enrich_brief
         context = build_account_context(enterprise)
         res = enrich_brief(analysis_brief, context, self.base_engine if use_ai else None)
+        res.update(dossier_revision=context["fingerprint"], revision_scheme="content-sha256.v1", policy_version="admission.p0.v1")
         real_needs, predicted_needs = self._extract_real_and_predicted_needs(enterprise)
         res.update(real_needs=real_needs, predicted_needs=predicted_needs)
         overview = res["ai_summary"]["overview"]["text"]
@@ -436,13 +437,8 @@ class UnifiedCoreAIEngine:
 
     def evaluate_lead_scoring(self, enterprise: Any) -> dict:
         rev = float(getattr(enterprise, 'annual_revenue', 0) or 0)
-        telecom_budget = float(getattr(enterprise, 'telecom_budget_monthly', 0) or (rev * 0.015 / 12 if rev > 0 else 2500.0))
-        budget_label = getattr(enterprise, 'budget_status', '') or 'Non précisé'
-        if budget_label != 'Non précisé':
-            budget_str = f"{budget_label} (Budget mensuel estimé : {telecom_budget:,.0f} USD, CA annuel : {rev:,.0f} USD)"
-        else:
-            budget_str = f"CA annuel : {rev:,.0f} USD, Budget télécom mensuel estimé : {telecom_budget:,.0f} USD"
-
+        telecom_budget = (float(enterprise.telecom_budget_monthly) if getattr(enterprise, 'telecom_budget_monthly', None) is not None else None)
+        budget_str = getattr(enterprise, 'budget_status', '') or 'Non précisé'
         # Échéance du contrat concurrent
         contract_end = getattr(enterprise, 'contract_end_date', None)
         if contract_end:
@@ -460,15 +456,15 @@ class UnifiedCoreAIEngine:
         raw_notes = self._extract_enterprise_notes(enterprise)
         curr_op = getattr(enterprise, 'current_operator', 'Non renseigné') or 'Non renseigné'
         curr_conn = getattr(enterprise, 'current_connectivity', 'N/A') or 'N/A'
-        pain = getattr(enterprise, 'pain_level', 'Modéré') or 'Modéré'
-        incidents = getattr(enterprise, 'incident_count', 0) or 0
+        pain = getattr(enterprise, 'pain_level', None) or 'Non renseigné'
+        incidents = getattr(enterprise, 'incident_count', None)
 
         extended_notes = f"{raw_notes}\n[Contexte Télécoms] Opérateur actuel : {curr_op} ({curr_conn}). Niveau de frustration : {pain}. Incidents non résolus : {incidents}."
 
         inp = LeadScoringInput(
             company_name=enterprise.name,
             sector=getattr(enterprise, 'sector', 'Services B2B') or "Services B2B",
-            locations_count=getattr(enterprise, 'site_count', 1) or 1,
+            locations_count=getattr(enterprise, 'site_count', None),
             budget_status=budget_str,
             pain_level=pain,
             competitor_contract_expiry=expiry_str,
@@ -492,7 +488,9 @@ class UnifiedCoreAIEngine:
                 "positive": d.get("type", "POSITIVE") == "POSITIVE",
             })
         res["score_drivers"] = formatted_drivers
-        res["estimated_mrr_usd"] = round(telecom_budget, 2)
+        res["estimated_mrr_usd"] = None
+        res["conversion_probability"] = None
+        res["policy_version"] = "priority.p0.v1"
         res["recommended_approach"] = res.get("recommended_sales_angle", "")
         return res
 
@@ -501,17 +499,17 @@ class UnifiedCoreAIEngine:
     # -------------------------------------------------------------------------
     def analyze_churn_radar(self, enterprise: Any) -> dict:
         rev = float(getattr(enterprise, 'annual_revenue', 0) or 0)
-        telecom_budget = float(getattr(enterprise, 'telecom_budget_monthly', 0) or (rev * 0.015 / 12 if rev > 0 else 2500.0))
+        telecom_budget = (float(enterprise.telecom_budget_monthly) if getattr(enterprise, 'telecom_budget_monthly', None) is not None else None)
         contract_end = getattr(enterprise, 'contract_end_date', None)
         contract_end_str = contract_end.strftime('%Y-%m-%d') if contract_end else None
 
-        incidents = getattr(enterprise, 'incident_count', 0) or 0
-        curr_op = getattr(enterprise, 'current_operator', 'Orange') or 'Orange'
-        curr_conn = getattr(enterprise, 'current_connectivity', 'Fibre Pro') or 'Fibre Pro'
-        pain = getattr(enterprise, 'pain_level', 'Modéré') or 'Modéré'
+        incidents = getattr(enterprise, 'incident_count', None)
+        curr_op = getattr(enterprise, 'current_operator', '') or 'Non renseigné'
+        curr_conn = getattr(enterprise, 'current_connectivity', '') or ''
+        pain = getattr(enterprise, 'pain_level', None) or 'Non renseigné'
 
         # Services actuels
-        services = [curr_conn]
+        services = [curr_conn] if curr_conn else []
         conv_offer = getattr(enterprise, 'converted_offer', None)
         if conv_offer and conv_offer not in services:
             services.append(conv_offer)
@@ -533,7 +531,8 @@ class UnifiedCoreAIEngine:
         res["enterprise_id"] = enterprise.id
         res["enterprise_name"] = enterprise.name
         res["sector"] = getattr(enterprise, 'sector', 'Grand Compte') or "Grand Compte"
-        res["at_stake_monthly_revenue_usd"] = round(telecom_budget, 2)
+        res["at_stake_monthly_revenue_usd"] = None
+        res["policy_version"] = "risk.p0.v1"
         res["signals_detected"] = res.get("churn_reasons", [])
         retention = res.get("retention_plan", {})
         res["retention_action_plan"] = {

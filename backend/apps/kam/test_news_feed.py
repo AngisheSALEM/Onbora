@@ -48,7 +48,7 @@ class B2BNewsFeedServiceTestCase(TestCase):
         self.assertGreater(feed_data["counters"]["web_discovery"], 0)
         self.assertIn("strong_signals", feed_data["counters"])
         self.assertIn("weak_signals", feed_data["counters"])
-        self.assertGreater(feed_data["counters"]["strong_signals"], 0)
+        self.assertEqual(feed_data["counters"]["strong_signals"], 0)
         self.assertGreater(feed_data["counters"]["weak_signals"], 0)
 
     def test_feed_filtering_by_type_and_signal(self):
@@ -64,6 +64,9 @@ class B2BNewsFeedServiceTestCase(TestCase):
         for item in web_feed["items"]:
             self.assertTrue(item.is_web_discovery)
 
+        # Filtering is tested with an explicitly recorded strength, not a positive default.
+        B2BNewsFeedItem.objects.create(enterprise=self.enterprise, title='Signal explicite',
+                                      signal_strength='STRONG', signal_score=80)
         # Filter by Strong signals
         strong_feed = B2BNewsFeedService.get_feed(self.kam_user, signal_strength='STRONG')
         self.assertGreater(len(strong_feed["items"]), 0)
@@ -83,7 +86,7 @@ class B2BNewsFeedServiceTestCase(TestCase):
         other_kam = User.objects.create_user(username='other_badge_kam', role='KAM')
         B2BNewsFeedItem.objects.create(title='Lead visible', is_web_discovery=True, signal_strength='WEAK')
         B2BNewsFeedItem.objects.bulk_create([
-            B2BNewsFeedItem(title=f'Signal {index}', enterprise=self.enterprise) for index in range(12)
+            B2BNewsFeedItem(title=f'Signal {index}', enterprise=self.enterprise, signal_strength='STRONG', signal_score=80) for index in range(12)
         ])
         self.assertEqual(self.client.get(url).json(), {'leads': 1, 'portfolio': 12, 'notifications': 12})
 
@@ -97,7 +100,7 @@ class B2BNewsFeedServiceTestCase(TestCase):
         self.assertEqual(self.client.get(url).json(), {'leads': 0, 'portfolio': 0, 'notifications': 0})
 
         B2BNewsFeedItem.objects.create(
-            title='Lead ajouté avec une source ancienne', is_web_discovery=True,
+            title='Lead ajouté avec une source ancienne', is_web_discovery=True, signal_strength='STRONG', signal_score=80,
             published_at=timezone.now() - timedelta(days=5),
         )
         self.assertEqual(self.client.get(url).json(), {'leads': 1, 'portfolio': 0, 'notifications': 1})
@@ -217,9 +220,9 @@ class B2BNewsFeedServiceTestCase(TestCase):
             summary="Interruption des flux SCADA pendant 8 heures à Kolwezi",
             category="INCIDENT"
         )
-        self.assertEqual(res_incident["signal_strength"], "STRONG")
-        self.assertGreaterEqual(res_incident["signal_score"], 80)
-        self.assertIn("concurrent", res_incident["signal_rationale"].lower())
+        self.assertEqual(res_incident["signal_strength"], "WEAK")
+        self.assertLess(res_incident["signal_score"], 70)
+        self.assertIn("vérifier", res_incident["signal_rationale"].lower())
 
         # 2. Strong signal: expansion & nouvelles agences
         res_expansion = commercial_signal_scorer.score_news(
@@ -227,8 +230,8 @@ class B2BNewsFeedServiceTestCase(TestCase):
             summary="Extension du réseau commercial et recrutement",
             category="EXPANSION"
         )
-        self.assertEqual(res_expansion["signal_strength"], "STRONG")
-        self.assertGreaterEqual(res_expansion["signal_score"], 75)
+        self.assertEqual(res_expansion["signal_strength"], "WEAK")
+        self.assertLess(res_expansion["signal_score"], 70)
 
         # 3. Weak signal: RSE & vœux
         res_weak = commercial_signal_scorer.score_news(
@@ -238,7 +241,7 @@ class B2BNewsFeedServiceTestCase(TestCase):
         )
         self.assertEqual(res_weak["signal_strength"], "WEAK")
         self.assertLess(res_weak["signal_score"], 70)
-        self.assertIn("faible", res_weak["signal_rationale"].lower())
+        self.assertIn("aucun déclencheur", res_weak["signal_rationale"].lower())
 
     def test_search_and_category_filter(self):
         NewsFeedFixtures.seed_sample_news(self.kam_user)

@@ -29,13 +29,11 @@ class SeedKamComparisonTests(TestCase):
         with patch.object(EnterpriseComparisonService, 'get_sector_peers_by_sizing', return_value=[]):
             result = EnterpriseComparisonService.compare(self.a.pk, self.b.pk)
 
-        self.assertIsNotNone(result['score_diff'])
-        self.assertGreater(result['overall_score_b'], result['overall_score_a'])
-        rows = {row['dimension_id']: row for row in result['radar']}
-        self.assertEqual((rows['connectivity']['raw_val_a'], rows['connectivity']['raw_val_b']), (100, 200))
-        self.assertEqual((rows['equipment']['unit_val_a'], rows['equipment']['unit_val_b']), ('6 SIM', '18 SIM'))
-        self.assertTrue(result['meta_a']['has_infrastructure_data'])
-        self.assertTrue(result['meta_b']['has_infrastructure_data'])
+        self.assertIsNone(result['score_diff'])
+        self.assertIsNone(result['overall_score_a'])
+        self.assertIsNone(result['overall_score_b'])
+        self.assertFalse(result['meta_a']['has_infrastructure_data'])
+        self.assertFalse(result['meta_b']['has_infrastructure_data'])
 
         real = EnterpriseInstalledOffer.objects.create(enterprise=self.a, installed_offer_name='Contrat CRM')
         self.seed(remove=True)

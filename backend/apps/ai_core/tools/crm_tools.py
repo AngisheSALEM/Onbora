@@ -16,14 +16,15 @@ def search_catalog_tool(query: str, limit: int = 4) -> List[Dict[str, Any]]:
     return rag.search(query, limit=limit)
 
 
-def get_enterprise_profile_tool(company_name: str) -> Dict[str, Any]:
+def get_enterprise_profile_tool(company_name: str, *, user=None) -> Dict[str, Any]:
     """
     Interroge l'ORM Django pour extraire la fiche CRM réelle de l'entreprise :
     secteur, opérateur actuel, chiffre d'affaires, contact et niveau de douleur.
     """
     try:
-        from sales.models import Enterprise
-        ent = Enterprise.objects.filter(name__icontains=company_name).first()
+        from ..access import visible_enterprises
+        matches = list(visible_enterprises(user).filter(name__iexact=company_name)[:2])
+        ent = matches[0] if len(matches) == 1 else None
         if not ent:
             return {"status": "not_found", "message": f"Aucun compte trouvé pour {company_name}"}
 
@@ -34,8 +35,8 @@ def get_enterprise_profile_tool(company_name: str) -> Dict[str, Any]:
             "sector": ent.sector,
             "current_operator": ent.current_operator,
             "current_connectivity": ent.current_connectivity,
-            "annual_revenue": float(ent.annual_revenue or 0),
-            "site_count": ent.site_count or 1,
+            "annual_revenue": float(ent.annual_revenue) if ent.annual_revenue is not None else None,
+            "site_count": ent.site_count,
             "contact_name": ent.contact_name,
             "contact_role": ent.contact_role,
             "pain_level": ent.pain_level,
@@ -43,17 +44,18 @@ def get_enterprise_profile_tool(company_name: str) -> Dict[str, Any]:
         }
     except Exception as exc:
         logger.error("[Tools] Erreur interrogation Enterprise : %s", exc)
-        return {"status": "error", "error": str(exc)}
+        return {"status": "error", "error": "profile_unavailable"}
 
 
-def get_recent_tickets_and_notes_tool(company_name: str) -> Dict[str, Any]:
+def get_recent_tickets_and_notes_tool(company_name: str, *, user=None) -> Dict[str, Any]:
     """
     Extrait l'historique récent des comptes-rendus de visite KAM et des retours terrain
     depuis PostgreSQL pour enrichir l'analyse pré-call ou la rétention.
     """
     try:
-        from sales.models import Enterprise
-        ent = Enterprise.objects.filter(name__icontains=company_name).first()
+        from ..access import visible_enterprises
+        matches = list(visible_enterprises(user).filter(name__iexact=company_name)[:2])
+        ent = matches[0] if len(matches) == 1 else None
         if not ent:
             return {"status": "not_found", "notes": []}
 
@@ -73,7 +75,7 @@ def get_recent_tickets_and_notes_tool(company_name: str) -> Dict[str, Any]:
         }
     except Exception as exc:
         logger.error("[Tools] Erreur interrogation tickets/notes : %s", exc)
-        return {"status": "error", "error": str(exc)}
+        return {"status": "error", "error": "profile_unavailable"}
 
 
 def request_human_validation_tool(reason: str, required_action: str) -> Dict[str, Any]:

@@ -29,6 +29,7 @@ class KAMReadPerformanceTests(TestCase):
                 with CaptureQueriesContext(connection) as captured:
                     result = ChurnRadarService.get_portfolio_summary(self.user)
         self.assertFalse(any(query['sql'].lstrip().upper().startswith(('INSERT', 'UPDATE', 'DELETE')) for query in captured))
+        self.last_queries = [query['sql'] for query in captured]
         return result, len(captured)
 
     def test_summary_query_count_does_not_grow_with_accounts(self):
@@ -38,7 +39,7 @@ class KAMReadPerformanceTests(TestCase):
         second, second_queries = self.read_summary()
         self.assertEqual(first['summary_cards']['b2b_accounts']['count'], 1)
         self.assertEqual(second['summary_cards']['b2b_accounts']['count'], 20)
-        self.assertEqual(first_queries, second_queries)
+        self.assertEqual(first_queries, second_queries, self.last_queries)
         self.assertEqual(second_queries, 10)
         self.assertFalse(ChurnRadarAssessment.objects.exists())
         self.assertFalse(ChurnRadarSnapshot.objects.exists())
@@ -99,7 +100,7 @@ class KAMReadPerformanceTests(TestCase):
         account.save(update_fields=['current_connectivity', 'incident_count'])
         peer = Enterprise.objects.create(name='Sector reference', sector='Banque & Finance',
                                          current_connectivity='Fibre dédiée VPN firewall cloud backup SD-WAN',
-                                         employee_count=10, site_count=1)
+                                         employee_count=10, site_count=1, assigned_kam=self.user)
         for enterprise, bandwidth in [(account, 20), (peer, 300)]:
             EnterpriseInstalledOffer.objects.create(
                 enterprise=enterprise, installed_offer_name='Accès Internet',

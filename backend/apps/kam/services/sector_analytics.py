@@ -12,8 +12,8 @@ from sales.models import Enterprise, EnterpriseInstalledOffer
 
 
 def sector_accounts(user):
-    accounts = Enterprise.objects.exclude(Q(sector='') | Q(sector__isnull=True))
-    return accounts.filter(assigned_kam=user) if user.role == 'KAM' else accounts
+    from apps.ai_core.access import visible_enterprises
+    return visible_enterprises(user).exclude(Q(sector='') | Q(sector__isnull=True))
 
 
 @transaction.atomic
@@ -137,6 +137,8 @@ def sector_overview(user, sector, city, days, offer, account_search=''):
               'active': len(active[label]), 'terminated': len(ended[label]), 'upsells': len(upgrades[label])}
              for label, count in sorted(account_counts.items())]
     return {
+        'data_status': 'available' if installed.exists() or any(counts.values()) else 'insufficient_data',
+        'as_of': timezone.now().isoformat(), 'period_days': days,
         'sectors': sectors, 'cities': cities, 'catalog': catalog, 'company_count': sum(account_counts.values()),
         'accounts': list(accounts.filter(name__icontains=account_search).order_by('name', 'pk').values('id', 'name')[:100]),
         'chart': chart, 'offers': sorted(offers, key=lambda row: (-row['views'], -row['not_adopted'], row['name'])),

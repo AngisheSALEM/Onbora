@@ -82,7 +82,7 @@ class CommercialSignalScorerEngine(BaseAIEngine):
         self,
         title: str,
         summary: str,
-        category: str = "EXPANSION",
+        category: str = "UNKNOWN",
         company_name: str = "",
         sector: str = "",
         location: str = "",
@@ -92,53 +92,9 @@ class CommercialSignalScorerEngine(BaseAIEngine):
         """
         Analyse une actualité et calcule son intensité de signal commercial (STRONG ou WEAK).
         """
-        self.last_signal_method = "rules"
-        # Si use_ai est activé et client Gemini prêt, tentative d'évaluation LLM
-        if use_ai and self._client:
-            user_prompt = f"""Analyse cette actualité d'entreprise :
-Entreprise : {company_name or 'Entreprise B2B'}
-Secteur : {sector or 'Général'}
-Localisation : {location or 'RDC'}
-Catégorie déclarée : {category}
-Nouveau Lead Web : {'Oui' if is_web_discovery else 'Non (portefeuille)'}
-
-Titre : {title}
-Résumé : {summary}
-"""
-            ai_res = self.call_gemini_json(user_prompt, system_instruction=COMMERCIAL_SIGNAL_SYSTEM_PROMPT)
-            if ai_res and isinstance(ai_res, dict) and "signal_strength" in ai_res:
-                try:
-                    strength = str(ai_res.get("signal_strength", "STRONG")).upper()
-                    if strength not in ("STRONG", "WEAK"):
-                        strength = "STRONG" if ai_res.get("signal_score", 70) >= 70 else "WEAK"
-                    required = ("signal_rationale", "commercial_angle", "recommended_action", "recommended_offer")
-                    if any(not isinstance(ai_res.get(key), str) or not ai_res[key].strip() for key in required):
-                        raise ValueError("incomplete_signal_analysis")
-                    score = int(ai_res.get("signal_score", 75))
-                    score = max(5, min(100, score))
-                    strength = "STRONG" if score >= 70 else "WEAK"
-                    self.last_signal_method = "ai"
-                    return {
-                        "signal_strength": strength,
-                        "signal_score": score,
-                        "signal_rationale": str(ai_res.get("signal_rationale", "")).strip(),
-                        "commercial_angle": str(ai_res.get("commercial_angle", "")).strip(),
-                        "recommended_action": str(ai_res.get("recommended_action", "")).strip(),
-                        "recommended_offer": str(ai_res.get("recommended_offer", "")).strip(),
-                    }
-                except Exception as exc:
-                    logger.warning("[CommercialSignalScorer] Erreur parsing résultat Gemini (%s), fallback heuristique.", exc)
-
-        # Moteur heuristique déterministe haute fidélité Onbora Core AI
-        return self._heuristic_score(
-            title=title,
-            summary=summary,
-            category=category,
-            company_name=company_name,
-            sector=sector,
-            location=location,
-            is_web_discovery=is_web_discovery
-        )
+        self.last_signal_method = 'rules'
+        self.last_inference_status = {'status': 'not_requested', 'policy_version': 'signal.p0.v1'}
+        return self._heuristic_score(title, summary, category, company_name, sector, location, is_web_discovery)
 
     def _heuristic_score(
         self,
@@ -150,59 +106,14 @@ Résumé : {summary}
         location: str,
         is_web_discovery: bool
     ) -> Dict[str, Any]:
-        full_text = f"{title} {summary} {sector} {category}".lower()
-
-        # Score de départ selon la catégorie
-        base_scores = {
-            "INCIDENT": 88,       # Insatisfaction concurrent = opportunité d'urgence
-            "NEW_ACCOUNT": 82,   # Nouveau compte sans contrat en cours
-            "EXPANSION": 80,     # Nouvelles implantations / agences
-            "TECH_PROJECT": 78,  # Projets SI / télécoms
-            "FINANCE": 75,       # Levées de fonds / liquidités
-            "MANAGEMENT": 72,    # Changement de DSI / gouvernance
-        }
-        score = base_scores.get(category.upper(), 65)
-
-        strong_matches = [kw for kw in self.STRONG_KEYWORDS if kw in full_text]
-        weak_matches = [kw for kw in self.WEAK_KEYWORDS if kw in full_text]
-
-        # Ajustements
-        score += min(len(strong_matches) * 5, 20)
-        score -= min(len(weak_matches) * 15, 45)
-
-        # Nouveaux leads détectés sur le net avec signaux d'infrastructure
-        if is_web_discovery and len(strong_matches) > 0:
-            score += 5
-
-        # Normalisation du score entre 10 et 98
-        score = max(15, min(98, score))
-
-        if score >= 70:
-            strength = "STRONG"
-            if "incident" in full_text or "coupure" in full_text or "panne" in full_text:
-                rationale = "Signal fort critique : dysfonctionnement chez le concurrent favorisant une bascule de secours immédiate."
-            elif is_web_discovery:
-                rationale = "Signal fort : nouvelle entité commerciale avec besoins de connectivité et télécoms de départ."
-            elif any(w in full_text for w in ["agence", "expansion", "ouverture", "usine", "mine"]):
-                rationale = "Signal fort : extension physique et opérationnelle nécessitant une interconnexion réseau multi-sites."
-            elif any(w in full_text for w in ["dsi", "direction technique", "gouvernance"]):
-                rationale = "Signal fort : prise de fonction d'un nouveau décideur IT prompt à réévaluer les contrats télécoms."
-            elif "levée de fonds" in full_text or "financement" in full_text or "million" in full_text:
-                rationale = "Signal fort : injection de capital dédiée au déploiement de solutions technologiques."
-            else:
-                rationale = "Signal fort : projet d'envergure avec opportunité directe de positionnement commercial."
-        else:
-            strength = "WEAK"
-            if len(weak_matches) > 0:
-                rationale = f"Signal faible : communication de notoriété ou RSE ({weak_matches[0]}) sans projet télécoms identifié à court terme."
-            else:
-                rationale = "Signal faible : information de veille institutionnelle sans urgence commerciale démontrée."
-
-        return {
-            "signal_strength": strength,
-            "signal_score": score,
-            "signal_rationale": rationale,
-        }
+        # Category, sector, registration and financing alone do not establish a need.
+        full_text = f"{title} {summary}".lower()
+        trigger = re.search(r"(?:ouverture|ouvre|inaugur|nouve(?:au|aux)).{0,60}(?:agence|site|usine)|"
+                            r"(?:appel d.offres|déploiement|migration).{0,80}(?:réseau|fibre|cloud|sd.wan)|"
+                            r"(?:panne|coupure|interruption).{0,60}(?:réseau|internet|connectivité)", full_text)
+        return {'signal_strength': 'WEAK', 'signal_score': 40 if trigger else 0,
+                'signal_rationale': 'Événement à vérifier ; besoin et éligibilité à qualifier.' if trigger else
+                                    'Aucun déclencheur commercial établi dans cette information.'}
 
 
 # Singleton d'exécution Core AI

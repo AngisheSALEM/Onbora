@@ -12,7 +12,7 @@ interface ChurnAlert {
   sector: string;
   churn_risk_level: 'CRITICAL' | 'HIGH' | 'MEDIUM';
   churn_score: number;
-  at_stake_monthly_revenue_usd: number;
+  at_stake_monthly_revenue_usd: number | null;
   signals_detected: string[];
   retention_action_plan: {
     urgency: string;
@@ -27,8 +27,8 @@ interface UpsellOpportunity {
   enterprise_name: string;
   sector: string;
   target_solution: string;
-  confidence_score: number;
-  potential_additional_mrr_usd: number;
+  confidence_score: number | null;
+  potential_additional_mrr_usd: number | null;
   trigger_event: string;
   value_proposition: string;
 }
@@ -37,7 +37,7 @@ interface RadarData {
   critical_churn_count: number;
   high_churn_count: number;
   churn_alerts: ChurnAlert[];
-  total_upsell_potential_mrr: number;
+  total_upsell_potential_mrr: number | null;
   upsell_opportunities: UpsellOpportunity[];
 }
 
@@ -54,7 +54,14 @@ export default function KamChurnRadarView() {
   const PAGE_SIZE = 5;
 
   useEffect(() => {
-    fetchRadar();
+    const controller = new AbortController();
+    fetchAPI('/api/kam/churn-radar/', { signal: controller.signal })
+      .then(data => { if (!controller.signal.aborted) setRadarData(data); })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Chargement indisponible. Réessayez.');
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
   }, []);
 
   const fetchRadar = async () => {
@@ -74,7 +81,7 @@ export default function KamChurnRadarView() {
   const copyRetentionPlan = (alert: ChurnAlert) => {
     const text = `PLAN DE RÉTENTION D'URGENCE — ${alert.enterprise_name}
 Urgence : ${alert.retention_action_plan.urgency}
-Chiffre en jeu : ${alert.at_stake_monthly_revenue_usd} USD/mois
+Chiffre en jeu : ${alert.at_stake_monthly_revenue_usd == null ? 'Non renseigné' : `${alert.at_stake_monthly_revenue_usd} USD/mois`}
 
 Signaux détectés :
 ${alert.signals_detected.map(s => `- ${s}`).join('\n')}
@@ -165,7 +172,7 @@ Argumentaire :
             <span>Opportunités de Vente additionnelle ({radarData?.upsell_opportunities.length || 0})</span>
             {radarData && (
               <span className="px-2 py-0.5 rounded-full bg-zinc-500/10 text-zinc-600 dark:text-zinc-300 text-[10px] font-extrabold">
-                +{(radarData.total_upsell_potential_mrr || 0).toLocaleString('fr-FR')} $/mois
+                {radarData.total_upsell_potential_mrr == null ? 'Non renseigné' : `${radarData.total_upsell_potential_mrr.toLocaleString('fr-FR')} $/mois`}
               </span>
             )}
           </button>
@@ -217,7 +224,7 @@ Argumentaire :
                           </span>
                         </div>
                         <span className="text-[11px] text-[#6E6C67] dark:text-[#A1A1AA]">
-                          Secteur : {alert.sector} • En jeu : <strong className="text-zinc-900 dark:text-white">~{alert.at_stake_monthly_revenue_usd} $/mois</strong>
+                          Secteur : {alert.sector} • En jeu : <strong className="text-zinc-900 dark:text-white">{alert.at_stake_monthly_revenue_usd == null ? 'Non renseigné' : `${alert.at_stake_monthly_revenue_usd} $/mois`}</strong>
                         </span>
                       </div>
                     </div>
@@ -302,7 +309,7 @@ Argumentaire :
                         {opp.sector}
                       </span>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-zinc-500/10 text-zinc-600 dark:text-zinc-300">
-                        Confiance {opp.confidence_score}%
+                        {opp.confidence_score == null ? 'À qualifier' : `Indice ${opp.confidence_score}`}
                       </span>
                     </div>
 
@@ -325,7 +332,7 @@ Argumentaire :
                       Gain MRR Estimé
                     </span>
                     <span className="text-base font-extrabold text-zinc-600 dark:text-zinc-300">
-                      +{opp.potential_additional_mrr_usd.toLocaleString('fr-FR')} $/mois
+                      {opp.potential_additional_mrr_usd == null ? 'À chiffrer' : `${opp.potential_additional_mrr_usd.toLocaleString('fr-FR')} $/mois`}
                     </span>
                   </div>
                 </div>

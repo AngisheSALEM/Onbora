@@ -11,7 +11,11 @@ interface KamExecutiveBriefingModalProps {
   onLaunchMeetingMode: (visit: StrategicVisit) => void;
 }
 
-export default function KamExecutiveBriefingModal({
+export default function KamExecutiveBriefingModal(props: KamExecutiveBriefingModalProps) {
+  return props.isOpen && props.visit ? <KamExecutiveBriefingContent key={props.visit.id} {...props} /> : null;
+}
+
+function KamExecutiveBriefingContent({
   visit,
   isOpen,
   onClose,
@@ -21,16 +25,11 @@ export default function KamExecutiveBriefingModal({
   const [activeSubTab, setActiveSubTab] = useState<'360' | 'meddic' | 'playbook' | 'contracts'>('360');
 
   useEffect(() => {
-    let timer: NodeJS.Timeout;
-    if (isOpen) {
-      timer = setInterval(() => {
-        setPrepSeconds((prev) => prev + 1);
-      }, 1000);
-    } else {
-      setPrepSeconds(0);
-    }
+    const timer = setInterval(() => {
+      setPrepSeconds((prev) => prev + 1);
+    }, 1000);
     return () => clearInterval(timer);
-  }, [isOpen]);
+  }, []);
 
   if (!isOpen || !visit) return null;
 
@@ -114,14 +113,14 @@ export default function KamExecutiveBriefingModal({
             <div className="px-4 py-2 bg-[#1A1A22] rounded-2xl text-center">
               <span className="block text-[10px] uppercase font-semibold text-zinc-500">MRR Orange</span>
               <span className="text-sm font-mono font-extrabold text-white">
-                {briefing.orange_relationship.mrr_current.toLocaleString()} €
+                {briefing.orange_relationship.mrr_current?.toLocaleString() ?? 'Non renseigné'} €
               </span>
             </div>
 
             <div className="px-4 py-2 bg-[#1A1A22] rounded-2xl text-center">
               <span className="block text-[10px] uppercase font-semibold text-zinc-500">Part Portefeuille</span>
               <span className="text-sm font-mono font-extrabold text-blue-400">
-                {briefing.orange_relationship.wallet_share_percentage}%
+                {briefing.orange_relationship.wallet_share_percentage == null ? 'Non renseigné' : `${briefing.orange_relationship.wallet_share_percentage}%`}
               </span>
             </div>
 
@@ -205,7 +204,7 @@ export default function KamExecutiveBriefingModal({
               <div className="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-[#1C1C24] text-xs">
                 <div>
                   <span className="text-zinc-500 block text-[10px]">Effectif</span>
-                  <span className="font-semibold text-white">{briefing.firmographics.headcount.toLocaleString()} employés</span>
+                  <span className="font-semibold text-white">{briefing.firmographics.headcount?.toLocaleString() ?? 'Non renseigné'} employés</span>
                 </div>
                 <div>
                   <span className="text-zinc-500 block text-[10px]">Chiffre d&apos;Affaires</span>

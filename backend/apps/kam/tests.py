@@ -267,7 +267,7 @@ class KamAppointmentPurposeTests(APITestCase):
             scheduled_at=timezone.now() + timedelta(days=2),
         )
         self.client.force_authenticate(user=self.other_kam)
-        self.assertEqual(self.suggest().status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.suggest().status_code, status.HTTP_404_NOT_FOUND)
         self.assertEqual(self.client.get(reverse('kam-appointment-preparation', kwargs={'pk': appointment.id})).status_code, status.HTTP_403_FORBIDDEN)
 
     def test_vocal_meeting_bant_qualification_with_decision_maker_and_timeline(self):

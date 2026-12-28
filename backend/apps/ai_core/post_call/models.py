@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from typing import List, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class ClientFollowupEmail(BaseModel):
@@ -17,12 +17,17 @@ class KeyContact(BaseModel):
 
 class CRMPayload(BaseModel):
     deal_stage: str = Field("QUALIFIED_OPPORTUNITY")
-    probability: int = Field(70, ge=0, le=100)
+    probability: None = None
     estimated_mrr_usd: Optional[float] = None
     identified_products: List[str] = Field(default_factory=list)
     next_step: str = Field(...)
     next_followup_date: str = Field(...)
     key_contacts: List[KeyContact] = Field(default_factory=list)
+
+    @field_validator('probability', 'estimated_mrr_usd', mode='before')
+    @classmethod
+    def uncalibrated_forecasts(cls, value):
+        return None
 
 
 class ActionTask(BaseModel):

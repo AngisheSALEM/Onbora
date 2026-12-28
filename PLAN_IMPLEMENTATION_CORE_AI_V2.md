@@ -1,6 +1,6 @@
 # Plan d'implémentation Core AI V2 — Onbora
 
-Statut : plan validé explicitement par l'utilisateur le 27 décembre 2026 ; étape 0 en cours, G0 non franchi. Étapes 1–10 à faire.
+Statut au 28 décembre 2026 : plan validé ; étape 0 documentée avec réserves G0 encore ouvertes ; correctifs de l'étape 1 implémentés et vérifiés localement. Étapes 2–10 non engagées. Voir [le bilan de l'étape 1](docs/core-ai-v2/ETAPE_1_RESULTATS.md) pour les preuves et limites.
 
 Cadrage précisé le 28 décembre 2026 : un seul MSP par instance, code commun et déploiement standardisé par MSP. L'assistant est désigné par l'utilisateur pour les validations techniques, métier et d'exploitation sur les preuves disponibles. Suivi courant : `docs/core-ai-v2/SUIVI_ETAPE_0.md`.
 

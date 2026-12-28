@@ -11,166 +11,49 @@ from sales.services.account_origin import account_origin
 
 
 def _extract_pains(ent: Enterprise) -> list:
-    pains = []
-    if ent.ai_hypotheses and isinstance(ent.ai_hypotheses, list):
-        for h in ent.ai_hypotheses:
-            if isinstance(h, dict):
-                pains.append({
-                    "hypothesis": h.get("hypothesis") or h.get("title") or "Besoin d'interconnexion réseau haut débit sécurisée",
-                    "trigger_evidence": h.get("evidence") or h.get("context_evidence") or f"Activité multi-sites ({ent.site_count} agences) sur lien {ent.current_operator}.",
-                    "discovery_angle": h.get("angle") or h.get("discovery_angle") or "Audit de latence et de bande passante aux heures de pointe"
-                })
-            elif isinstance(h, str):
-                pains.append({
-                    "hypothesis": h,
-                    "trigger_evidence": f"Contrat d'infrastructure actuellement opéré par {ent.current_operator}.",
-                    "discovery_angle": "Comment gérez-vous la continuité d'activité lors des coupures de fibre ?"
-                })
-    if not pains:
-        pains = [
-            {
-                "hypothesis": f"Instabilité et saturation du lien {ent.current_connectivity} opéré par {ent.current_operator}",
-                "trigger_evidence": f"Périmètre de {ent.site_count} agences nécessitant une haute disponibilité (99.9%).",
-                "discovery_angle": "Quel est l'impact financier d'une interruption de service de 2 heures sur vos opérations ?"
-            },
-            {
-                "hypothesis": "Besoin de souveraineté des données, cybersécurité et téléphonie unifiée Cloud",
-                "trigger_evidence": f"Effectif de {ent.employee_count} collaborateurs avec interconnexion du siège.",
-                "discovery_angle": "Vos applications de gestion (ERP, messagerie) sont-elles hébergées en local ou dans un Cloud sécurisé ?"
-            }
-        ]
-    return pains
+    return []
 
 
 def _extract_opportunities(ent: Enterprise, revenue_val: float) -> list:
-    return [
-        {
-            "solution_category": ent.recommended_solution or "Fibre Dédiée Très Haut Débit + SD-WAN Managé",
-            "value_proposition": ent.ai_tailored_pitch or f"Lien optique symétrique avec bascule automatique 4G/Satellite sans interruption pour {ent.name}.",
-            "potential_mrr": round(revenue_val * 0.006, 2)
-        }
-    ]
+    return []
 
 
-def _build_stakeholders(ent: Enterprise, primary_contact_name: str, primary_contact_role: str) -> list:
-    return [
-        {
-            "id": f"stk-{ent.id}-1",
-            "full_name": primary_contact_name,
-            "job_title": primary_contact_role,
-            "role_in_decision": "ECONOMIC_BUYER",
-            "influence_level": "HIGH",
-            "stance_towards_orange": "POSITIVE" if ent.conversion_status == 'CONVERTED' else "NEUTRAL",
-            "last_contacted_date": ent.assigned_at.strftime('%Y-%m-%d') if ent.assigned_at else None,
-            "last_contacted_by": ent.assigned_kam.get_full_name() if ent.assigned_kam else "KAM Office",
-            "key_notes": f"Décideur joignable au {ent.contact_phone or 'N/A'} ({ent.contact_email or 'email non renseigné'}). Priorité stratégique sur la continuité de service et la réactivité du support."
-        },
-        {
-            "id": f"stk-{ent.id}-2",
-            "full_name": "Directeur des Systèmes d'Information (DSI)",
-            "job_title": "Responsable Infrastructure & IT",
-            "role_in_decision": "TECHNICAL_BUYER",
-            "influence_level": "MEDIUM",
-            "stance_towards_orange": "POSITIVE",
-            "last_contacted_date": None,
-            "last_contacted_by": None,
-            "key_notes": "Sensible aux SLAs de disponibilité réseau (99.9%) et à la sécurité périmétrique."
-        }
-    ]
-
-
-def _build_briefing_payload(ent: Enterprise, rev_str: str, wallet_share: float, mrr: float, revenue_val: float, primary_contact_name: str, primary_contact_role: str, pains: list, opportunities: list) -> dict:
+def _build_briefing_payload(ent, rev_str, wallet_share, mrr, revenue_val,
+                            primary_contact_name, primary_contact_role, pains, opportunities):
+    from sales.services.data_policy import admitted_offers
+    offers = admitted_offers(ent)
+    contact = [{'id': f'contact-{ent.pk}', 'full_name': ent.contact_name,
+                'job_title': ent.contact_role or 'Non renseigné', 'role_in_decision': 'UNKNOWN',
+                'influence_level': 'UNKNOWN', 'stance_towards_orange': 'UNKNOWN',
+                'last_contacted_date': None, 'last_contacted_by': None, 'key_notes': ''}] if ent.contact_name else []
     return {
-        "account_id": str(ent.id),
-        "account_name": ent.name,
-        "account_origin": account_origin(ent),
-        "industry": ent.sector or "Services & Entreprise",
-        "growth_stage": "CONGLOMERATE" if ent.segment == 'GRAND_COMPTE' else "SCALING",
-        "firmographics": {
-            "headcount": ent.employee_count or 25,
-            "estimated_annual_revenue": rev_str,
-            "locations_count": ent.site_count or 1,
-            "countries": ["RDC"],
-            "business_model_summary": f"Acteur de référence ({ent.get_segment_display()}) basé à {ent.commune or ent.city}. {ent.employee_count} collaborateurs répartis sur {ent.site_count} implantations raccordées."
-        },
-        "orange_relationship": {
-            "client_status": "PARTIAL_CLIENT" if ent.conversion_status == 'CONVERTED' else "NON_CLIENT",
-            "wallet_share_percentage": wallet_share,
-            "mrr_current": mrr,
-            "total_telecom_cloud_budget": float(ent.telecom_budget_monthly * 12) if ent.telecom_budget_monthly else round(revenue_val * 0.015, 2),
-            "active_contracts": [
-                {
-                    "service_name": f"Lien {ent.current_connectivity or 'Fibre'} ({ent.current_operator or 'Opérateur tiers'})",
-                    "end_date": ent.contract_end_date.strftime('%d/%m/%Y') if ent.contract_end_date else "31/12/2026",
-                    "is_renewal_imminent": bool(ent.contract_end_date and (ent.contract_end_date - timezone.now().date()).days <= 120),
-                    "sla_status": "CRITICAL" if (ent.incident_count or 0) >= 4 else ("WARNING" if ent.current_operator != 'Orange' else "HEALTHY"),
-                    "monthly_value": float(ent.telecom_budget_monthly) if ent.telecom_budget_monthly else round(mrr * 0.8, 2)
-                }
-            ],
-            "recent_incidents_count_30d": ent.incident_count if ent.incident_count is not None else (1 if ent.current_operator != 'Orange' else 0),
-            "critical_incidents_summary": f"{ent.incident_count} incident(s) de coupure ou de saturation relevés sur le lien {ent.current_operator}." if (ent.incident_count or 0) > 0 else f"Lien d'accès {ent.current_operator} sans dégradation majeure.",
-            "last_interactions_summary": [
-                f"Compte affecté au portefeuille KAM le {ent.assigned_at.strftime('%d/%m/%Y') if ent.assigned_at else 'récemment'}."
-            ],
-            "open_commitments": []
-        },
-        "stakeholders_mapping": _build_stakeholders(ent, primary_contact_name, primary_contact_role),
-        "missing_stakeholders_alert": ["Responsable Achats / DAF non encore audité"] if ent.conversion_status != 'CONVERTED' else [],
-        "trigger_signals": [
-            {
-                "id": f"sig-{ent.id}-1",
-                "category": "EXPANSION",
-                "title": f"Plan de modernisation réseau chez {ent.name}",
-                "description": f"Audit de migration d'infrastructure télécoms actuellement sous contrat {ent.current_operator}.",
-                "source": "CRM Onbora & Intelligence Télécoms",
-                "date": timezone.now().strftime('%d/%m/%Y'),
-                "is_urgent": True if ent.conversion_status == 'PROSPECT' else False
-            }
-        ],
-        "technical_environment": {
-            "current_competitors": [ent.current_operator] if ent.current_operator else ["Opérateur tiers"],
-            "installed_cloud_telecom_stack": [ent.current_connectivity or "Fibre Dédiée", "Réseau Local LAN", "Microsoft 365"],
-            "known_constraints": ["Disponibilité garantie 99.8%", "Facturation en USD"],
-            "cybersecurity_compliance_needs": ["Protection anti-DDoS", "Conformité ARPTC RDC"]
-        },
-        "ai_hypotheses_and_playbook": {
-            "pain_hypotheses": pains,
-            "orange_opportunities": opportunities
-        },
-        "visit_strategy": {
-            "primary_objective": f"Convertir le raccordement télécoms de {ent.name} vers l'infrastructure Onbora",
-            "ideal_outcome": "Validation de la proposition commerciale et signature du bon de commande.",
-            "suggested_agenda": [
-                f"1. Diagnostic des incidents sur le lien {ent.current_operator} actuel (10 min)",
-                f"2. Démonstration de la solution {ent.recommended_solution or 'Fibre Dédiée Pro'} (15 min)",
-                "3. Chiffrage budgétaire et planification du raccordement (15 min)",
-                "4. Accord et contractualisation (5 min)"
-            ],
-            "traps_to_avoid": [
-                f"Ne pas dénigrer {ent.current_operator} : insister sur notre engagement de rétablissement en moins de 2 heures.",
-                "Obtenir la validation du DAF avant d'arrêter l'architecture technique finale."
-            ]
-        },
-        "installed_offers": [
-            {
-                "id": o.id,
-                "is_demo": o.is_demo,
-                "name": o.installed_offer_name,
-                "category": o.category or "CONNECTIVITY",
-                "provider": o.provider,
-                "provider_label": o.get_provider_display(),
-                "contract_status": o.contract_status,
-                "contract_status_label": o.get_contract_status_display(),
-                "installation_date": o.installation_date.strftime('%d/%m/%Y') if o.installation_date else None,
-                "contract_end_date": o.contract_end_date.strftime('%d/%m/%Y') if o.contract_end_date else None,
-                "monthly_cost_mrr": float(o.monthly_cost_mrr) if o.monthly_cost_mrr is not None else None,
-                "bandwidth_mbps": o.bandwidth_mbps,
-                "active_licenses_count": o.active_licenses_count,
-                "unresolved_tickets_count": o.unresolved_tickets_count,
-                "technical_equipment": o.technical_equipment,
-            }
-            for o in getattr(ent, 'installed_offers', []).all()
-        ] if hasattr(ent, 'installed_offers') else [],
+        'account_id': str(ent.pk), 'account_name': ent.name, 'account_origin': account_origin(ent),
+        'industry': ent.sector or 'Non renseigné', 'growth_stage': 'UNKNOWN',
+        'firmographics': {'headcount': ent.employee_count, 'estimated_annual_revenue': rev_str,
+            'locations_count': ent.site_count, 'countries': [],
+            'business_model_summary': ent.sector or 'Activité à renseigner'},
+        'orange_relationship': {'client_status': 'UNKNOWN', 'wallet_share_percentage': None,
+            'mrr_current': None, 'total_telecom_cloud_budget': None, 'active_contracts': [],
+            'recent_incidents_count_30d': None, 'critical_incidents_summary': '',
+            'last_interactions_summary': [], 'open_commitments': []},
+        'stakeholders_mapping': contact, 'missing_stakeholders_alert': [], 'trigger_signals': [],
+        'technical_environment': {'current_competitors': [],
+            'installed_cloud_telecom_stack': [o.installed_offer_name for o in offers],
+            'known_constraints': [], 'cybersecurity_compliance_needs': []},
+        'ai_hypotheses_and_playbook': {'pain_hypotheses': [], 'orange_opportunities': []},
+        'visit_strategy': {'primary_objective': 'Confirmer les usages, contraintes et priorités du client.',
+            'ideal_outcome': 'Convenir de la prochaine action avec le client.',
+            'suggested_agenda': ['Vérifier le contexte du compte', 'Identifier les besoins exprimés',
+                                 'Définir la prochaine étape'], 'traps_to_avoid': []},
+        'installed_offers': [{'id': o.pk, 'name': o.installed_offer_name, 'category': o.category,
+            'provider': o.provider, 'provider_label': o.get_provider_display(),
+            'contract_status': o.contract_status, 'contract_status_label': o.get_contract_status_display(),
+            'installation_date': o.installation_date.isoformat() if o.installation_date else None,
+            'contract_end_date': o.contract_end_date.isoformat() if o.contract_end_date else None,
+            'monthly_cost_mrr': float(o.monthly_cost_mrr) if o.monthly_cost_mrr is not None else None,
+            'bandwidth_mbps': o.bandwidth_mbps, 'active_licenses_count': o.active_licenses_count,
+            'unresolved_tickets_count': o.unresolved_tickets_count, 'technical_equipment': o.technical_equipment}
+            for o in offers],
     }
 
 
@@ -183,17 +66,16 @@ def serialize_enterprise_to_kam_visit(ent: Enterprise) -> dict:
     revenue_val = float(ent.annual_revenue or 0)
     converted_amt = float(ent.converted_amount or 0)
 
-    if converted_amt > 0:
-        mrr = round(converted_amt / 12, 2)
-        wallet_share = 100.0 if ent.conversion_status == 'CONVERTED' else 50.0
-    else:
-        mrr = round(revenue_val * 0.004, 2)
-        wallet_share = 30.0 if ent.current_operator == 'Orange' else 0.0
+    mrr = None
+    wallet_share = None
 
     if revenue_val >= 1_000_000:
         rev_str = f"{revenue_val / 1_000_000:.1f}M $ USD"
     else:
         rev_str = f"{int(revenue_val):,} $ USD".replace(',', ' ')
+
+    if ent.annual_revenue is None:
+        rev_str = 'Non renseigné'
 
     primary_contact_name = ent.contact_name or "Direction Générale"
     primary_contact_role = ent.contact_role or "Décideur Exécutif"

@@ -2,14 +2,14 @@
 
 export interface AccountRadarDetail {
   enterprise_id: number;
-  health_score: number;
+  health_score: number | null;
   churn_risk_score: number;
   risk_level: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
   priority_level: string;
   risk_reasons: string[];
   retention_plan: { urgency?: string; action?: string; email_draft?: string } | null;
   upsell_opportunities: { solution?: string; trigger?: string; estimated_value?: string; talking_point?: string }[];
-  days_without_action: number;
+  days_without_action: number | null;
   renewal_days: number | null;
   next_action_at: string | null;
 }
@@ -24,11 +24,11 @@ export default function KamAccountSignalsSheet({ data, kind }: { data: AccountRa
               <h2 className="text-xl font-bold tracking-tight">Risques de churn</h2>
               <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">{data.risk_level === 'CRITICAL' ? 'Risque critique' : data.risk_level === 'HIGH' ? 'Risque élevé' : 'Compte sous surveillance'} · Priorité {data.priority_level}</p>
             </div>
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">Santé du compte <strong className="ml-2 text-xl tabular-nums text-zinc-900 dark:text-white">{data.health_score}/100</strong></p>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">Santé du compte <strong className="ml-2 text-xl tabular-nums text-zinc-900 dark:text-white">{data.health_score == null ? 'Non renseigné' : `${data.health_score}/100`}</strong></p>
           </div>
           <dl className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-6 text-sm">
             <div><dt className="text-zinc-500 dark:text-zinc-400">Risque de churn</dt><dd className="mt-1 font-semibold tabular-nums">{data.churn_risk_score}/100</dd></div>
-            <div><dt className="text-zinc-500 dark:text-zinc-400">Sans interaction</dt><dd className="mt-1 font-semibold">{data.days_without_action} jours</dd></div>
+            <div><dt className="text-zinc-500 dark:text-zinc-400">Sans interaction</dt><dd className="mt-1 font-semibold">{data.days_without_action == null ? 'Non renseigné' : `${data.days_without_action} jours`}</dd></div>
             <div><dt className="text-zinc-500 dark:text-zinc-400">Échéance du contrat</dt><dd className="mt-1 font-semibold">{data.renewal_days === null ? 'Non renseignée' : data.renewal_days < 0 ? `Dépassée de ${Math.abs(data.renewal_days)} jours` : `Dans ${data.renewal_days} jours`}</dd></div>
           </dl>
           <h3 className="mt-10 text-sm font-semibold">Signaux détectés</h3>

@@ -343,8 +343,9 @@ class EvidenceTests(TestCase):
         second = engine._build_fallback(LeadScoringInput(company_name="B", budget_status="Non précisé"))
         self.assertEqual(first.lead_score, second.lead_score)
         confirmed = engine._build_fallback(LeadScoringInput(company_name="A", budget_status="Confirmé"))
-        self.assertGreater(confirmed.lead_score, first.lead_score)
-        self.assertNotEqual(first.conversion_probability.value, "HIGH")
+        self.assertIsNone(first.lead_score)
+        self.assertGreater(confirmed.lead_score, 0)
+        self.assertIsNone(first.conversion_probability)
 
     @patch("apps.ai_core.company_analysis.sync_service.ChurnRadarService")
     def test_sync_does_not_invent_strong_score_or_evidence(self, churn):
