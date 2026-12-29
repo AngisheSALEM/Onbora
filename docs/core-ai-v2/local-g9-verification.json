@@ -1,0 +1,22 @@
+{
+  "scope": "local_sqlite_only",
+  "migration": "0017_coresurfacemetric_corerollout_pilotfeedback_and_more",
+  "private_backup_verified": true,
+  "historical_table_counts_preserved": true,
+  "pending_migrations": 0,
+  "schema_drift": false,
+  "runtime": {
+    "schema_version": "runtime.g9.v1",
+    "ready": true,
+    "reasons": [],
+    "pending_migrations": 0,
+    "environment": "local"
+  },
+  "pilot_approval_created": false,
+  "pilot_feedback_fabricated": false,
+  "strict_acquisition_enabled": true,
+  "external_network_calls": 0,
+  "worker_started": false,
+  "render_deployment_started": false,
+  "production_gate_passed": false
+}

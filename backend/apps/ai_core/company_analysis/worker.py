@@ -10,12 +10,16 @@ from ..models import CompanyResearchJob, ResearchIngestionAttempt
 from ..dossier.service import DossierConflict
 from .http_client import ResearchError, ResearchHTTPClient
 from .jobs import ACTIVE
+from ..services.core_rollout import effect_cohort, require_effect, RolloutUnavailable
 
 
 def claim_research():
     now = timezone.now()
     eligible = Q(state__in=ACTIVE, next_poll_at__lte=now) & (
         Q(lease_expires_at__isnull=True) | Q(lease_expires_at__lt=now))
+    cohort=effect_cohort('acquisition')
+    if cohort is not None:
+        eligible &= Q(enterprise_id__in=cohort)
     for pk in CompanyResearchJob.objects.filter(eligible).order_by("next_poll_at").values_list("pk", flat=True)[:20]:
         token = uuid.uuid4()
         if CompanyResearchJob.objects.filter(eligible, pk=pk).update(
@@ -44,6 +48,7 @@ def process_next_research(client=None):
         from ..access import visible_enterprises
         if not job.owner.is_active or not visible_enterprises(job.owner).filter(pk=job.enterprise_id).exists():
             raise ResearchError("research_access_revoked")
+        require_effect(job.enterprise_id,'acquisition')
         client = client or ResearchHTTPClient()
         if job.ingestion_phase == 'local':
             from .ingestion import apply_completed_research
@@ -74,6 +79,9 @@ def process_next_research(client=None):
                 next_poll_at=timezone.now() + timedelta(seconds=delay), error_count=0,
                 error_code=(data.get("error") or {}).get("code", ""),
                 lease_token=None, lease_expires_at=None, updated_at=timezone.now())
+    except RolloutUnavailable:
+        owned.update(state='queued',error_code='rollout_paused',next_poll_at=timezone.now()+timedelta(seconds=30),
+            lease_token=None,lease_expires_at=None)
     except ResearchError as exc:
         retries = job.error_count + 1
         owned.update(state=job.state if exc.retryable and retries < 3 else "failed",

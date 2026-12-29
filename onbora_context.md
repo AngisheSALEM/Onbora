@@ -589,3 +589,13 @@ Accord explicite : « Oui j’accepte, ajoute ces résultats à notre historique
 - **Preuves admises** : 1 552 tests backend et 24 tests Flutter réussis ; typage, build Web et audits validés. Sur copie, deux tentatives de livraison ont produit une seule note distante ; migrations 0014–0015 inversées et réappliquées. Sources inchangées pendant les exercices ; migrations appliquées ensuite à la SQLite locale après sauvegardes séparées.
 - **Limites admises** : aucun échange externe réel, worker démarré ou déploiement de production ; token d’activation non configuré et réception fermée. Corpus indépendant et exploitation réelle restent à valider. Restauration Analysis réussie en 64,053 s avec budget explicite de 180 s.
 - **Suite autorisée** : étape 8, convergence veille/radar/comparatif/analytics et présentation des résultats ; aucune bascule en production de l’étape 9 autorisée par cette demande.
+
+### Résultats de l’étape 8 — admission validée par l’utilisateur
+
+Accord explicite : « Oui j’accepte, ajoute ces résultats à notre historique et passe à l’étape 9. Reviens vers moi quand tu as terminé avec les résultats. »
+
+- **Lot admis** : `c223719` sur `dev`, projections V2 communes, incidents racines dédupliqués, veille durable par compte avec budgets/reprise, notifications après commit, comparatif vérifié et agrégats canoniques anonymisés ; écran `/kam/intelligence` et contrats V1 conservés pour la transition.
+- **Preuves admises** : 1 588 tests backend, dont 36 nouveaux tests G8, et 25 tests Flutter réussis ; typage/build Web, contrats et audits validés. Sur copie : 1 341 dossiers lus en sept requêtes, 121 comptes de portefeuille inscrits sans plafond global ni doublon ; aucun job de collecte démarré et couverture récente à 0 %, sans valeur positive inventée.
+- **Migration admise** : 0016 appliquée/inversée/réappliquée sur copies, puis appliquée à la SQLite locale après sauvegarde privée ; cinq surfaces authentifiées répondant 200 sans créer de données G8, volumes historiques conservés et transport strict maintenu.
+- **Limites admises** : aucun déploiement de production ni worker continu ; précision indépendante, revue KAM, charge et coûts réels non établis. Les résultats sur copie ne constituent pas un pilote de production.
+- **Suite autorisée** : étape 9, préparation et vérification du pilote, comparaison V1/V2, bascule conditionnée aux gates, surveillance et retour arrière. Après avoir indiqué AWS, l’utilisateur remplace ce choix : « j’ai changé d’avis on va aller sur render ». Render est donc la nouvelle cible ; aucune preuve de déploiement actif sur cette cible n’est présumée. Accompagnement demandé : LOW. Aucun passage automatique à l’étape 10.

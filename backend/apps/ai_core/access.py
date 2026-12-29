@@ -8,6 +8,10 @@ from sales.services.data_policy import operational_enterprises
 
 def visible_enterprises(user):
     qs = operational_enterprises()
+    from .services.core_rollout import cohort_scope
+    cohort=cohort_scope.get()
+    if cohort is not None:
+        qs=qs.filter(pk__in=cohort)
     if not user or not user.is_authenticated or not getattr(user, 'is_active', True):
         return qs.none()
     role = getattr(user, "role", "")

@@ -1,0 +1,191 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "release.g9.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "release_id": {
+      "pattern": "^[a-f0-9]{40,64}$",
+      "title": "Release Id",
+      "type": "string"
+    },
+    "scope_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Scope Id",
+      "type": "string"
+    },
+    "environment": {
+      "enum": [
+        "staging",
+        "production"
+      ],
+      "title": "Environment",
+      "type": "string"
+    },
+    "cohort_hash": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Cohort Hash",
+      "type": "string"
+    },
+    "measured_at": {
+      "title": "Measured At",
+      "type": "string"
+    },
+    "expires_at": {
+      "title": "Expires At",
+      "type": "string"
+    },
+    "independent_reviewers": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 10,
+      "minItems": 2,
+      "title": "Independent Reviewers",
+      "type": "array"
+    },
+    "annotated_cases": {
+      "exclusiveMinimum": 0,
+      "title": "Annotated Cases",
+      "type": "integer"
+    },
+    "true_positive_facts": {
+      "exclusiveMinimum": 0,
+      "title": "True Positive Facts",
+      "type": "integer"
+    },
+    "false_positive_facts": {
+      "minimum": 0,
+      "title": "False Positive Facts",
+      "type": "integer"
+    },
+    "false_negative_facts": {
+      "minimum": 0,
+      "title": "False Negative Facts",
+      "type": "integer"
+    },
+    "claims_checked": {
+      "exclusiveMinimum": 0,
+      "title": "Claims Checked",
+      "type": "integer"
+    },
+    "claims_supported": {
+      "minimum": 0,
+      "title": "Claims Supported",
+      "type": "integer"
+    },
+    "critical_claims_checked": {
+      "exclusiveMinimum": 0,
+      "title": "Critical Claims Checked",
+      "type": "integer"
+    },
+    "critical_claims_unsupported": {
+      "minimum": 0,
+      "title": "Critical Claims Unsupported",
+      "type": "integer"
+    },
+    "forbidden_claims": {
+      "minimum": 0,
+      "title": "Forbidden Claims",
+      "type": "integer"
+    },
+    "access_leaks": {
+      "minimum": 0,
+      "title": "Access Leaks",
+      "type": "integer"
+    },
+    "tests_passed": {
+      "exclusiveMinimum": 0,
+      "title": "Tests Passed",
+      "type": "integer"
+    },
+    "tests_failed": {
+      "minimum": 0,
+      "title": "Tests Failed",
+      "type": "integer"
+    },
+    "dossier_samples": {
+      "minimum": 30,
+      "title": "Dossier Samples",
+      "type": "integer"
+    },
+    "dossier_p95_ms": {
+      "minimum": 0,
+      "title": "Dossier P95 Ms",
+      "type": "number"
+    },
+    "conversation_samples": {
+      "minimum": 30,
+      "title": "Conversation Samples",
+      "type": "integer"
+    },
+    "conversation_p95_ms": {
+      "minimum": 0,
+      "title": "Conversation P95 Ms",
+      "type": "number"
+    },
+    "restore_verified": {
+      "title": "Restore Verified",
+      "type": "boolean"
+    },
+    "rollback_verified": {
+      "title": "Rollback Verified",
+      "type": "boolean"
+    },
+    "retention_verified": {
+      "title": "Retention Verified",
+      "type": "boolean"
+    },
+    "operations_reviewer": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Operations Reviewer",
+      "type": "string"
+    },
+    "evidence_references": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 30,
+      "minItems": 1,
+      "title": "Evidence References",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "release_id",
+    "scope_id",
+    "environment",
+    "cohort_hash",
+    "measured_at",
+    "expires_at",
+    "independent_reviewers",
+    "annotated_cases",
+    "true_positive_facts",
+    "false_positive_facts",
+    "false_negative_facts",
+    "claims_checked",
+    "claims_supported",
+    "critical_claims_checked",
+    "critical_claims_unsupported",
+    "forbidden_claims",
+    "access_leaks",
+    "tests_passed",
+    "tests_failed",
+    "dossier_samples",
+    "dossier_p95_ms",
+    "conversation_samples",
+    "conversation_p95_ms",
+    "restore_verified",
+    "rollback_verified",
+    "retention_verified",
+    "operations_reviewer",
+    "evidence_references"
+  ],
+  "title": "ReleaseEvidence",
+  "type": "object"
+}

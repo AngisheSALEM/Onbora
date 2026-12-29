@@ -1,0 +1,45 @@
+{
+  "measured_at_utc": "2026-12-29T00:04:11.148386+00:00",
+  "scope": "local_isolated_copies_only",
+  "private_work_directory": "backend/tmp/g0-recovery-c47f2124a5f7441d826751b614b44bb8",
+  "source_database_bytes_unchanged": {
+    "onbora": true,
+    "analysis": true
+  },
+  "source_deletion_ledger_unchanged": true,
+  "python_runtime": "3.14.6",
+  "network": "non_loopback_connections_blocked",
+  "onbora": {
+    "migration_history_consistent": true,
+    "pending_migrations_before": [
+      "0017_coresurfacemetric_corerollout_pilotfeedback_and_more"
+    ],
+    "migrate_check_and_model_drift_check": "passed",
+    "rollback_and_second_forward": "passed",
+    "table_counts_preserved_after_restore_and_migrate": true,
+    "new_tables": [
+      "ai_core_corerollout",
+      "ai_core_coresurfacemetric",
+      "ai_core_pilotfeedback",
+      "ai_core_rollouttransition",
+      "ai_core_shadowcomparison"
+    ]
+  },
+  "analysis": {
+    "migration_history_consistent": true,
+    "pending_migrations_before": [],
+    "application_backup_restore": "passed",
+    "deletion_after_backup_not_resurrected": true,
+    "deletion_replay_idempotent": true,
+    "restored_admission_and_collection_closed": true,
+    "restore_marker_cleared_after_checks": true,
+    "authenticated_api_read_on_restored_copy": true,
+    "duration_seconds": 79.926
+  },
+  "analysis_timeout_seconds": 180,
+  "limitations": [
+    "No production restore, server or worker launched.",
+    "The deletion exercise modifies only isolated copies.",
+    "Application concurrency and cloud recovery are not established by this exercise."
+  ]
+}

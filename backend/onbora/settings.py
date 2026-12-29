@@ -35,7 +35,8 @@ CRM_CREDENTIALS_KEY = os.getenv('CRM_CREDENTIALS_KEY', '')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'True') == 'True'
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = [host.strip() for host in os.getenv('DJANGO_ALLOWED_HOSTS',
+    '*' if DEBUG else os.getenv('RENDER_EXTERNAL_HOSTNAME','')).split(',') if host.strip()]
 
 
 # Application definition
@@ -208,10 +209,15 @@ STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'static'
 
 MEDIA_URL = 'media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_ROOT = Path(os.getenv('MEDIA_ROOT', str(BASE_DIR / 'media')))
 
 # CORS
-CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOW_ALL_ORIGINS = DEBUG
+CORS_ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv('CORS_ALLOWED_ORIGINS','').split(',') if origin.strip()]
+CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in os.getenv('CSRF_TRUSTED_ORIGINS','').split(',') if origin.strip()]
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO','https')
 CORS_ALLOW_HEADERS = [
     'accept',
     'accept-encoding',
@@ -271,5 +277,9 @@ ONBORA_RESEARCH_API_TOKEN = os.getenv('ONBORA_RESEARCH_API_TOKEN', '')
 ONBORA_RESEARCH_COUNTRY_CODE = os.getenv('ONBORA_RESEARCH_COUNTRY_CODE', 'CD')
 ONBORA_RESEARCH_ACQUISITION_ENABLED = os.getenv('ONBORA_RESEARCH_ACQUISITION_ENABLED', 'False') == 'True'
 ONBORA_ACTIVATION_WEBHOOK_TOKEN = os.getenv('ONBORA_ACTIVATION_WEBHOOK_TOKEN','')
+ONBORA_CORE_ENVIRONMENT = os.getenv('ONBORA_CORE_ENVIRONMENT', 'local' if DEBUG else 'production')
+ONBORA_CORE_RELEASE_ID = os.getenv('ONBORA_CORE_RELEASE_ID', os.getenv('RENDER_GIT_COMMIT',''))
+ONBORA_CORE_V2_ENABLED = os.getenv('ONBORA_CORE_V2_ENABLED', 'True' if DEBUG else 'False') == 'True'
+ONBORA_CORE_PERSISTENT_ROOT = os.getenv('ONBORA_CORE_PERSISTENT_ROOT','')
 
 

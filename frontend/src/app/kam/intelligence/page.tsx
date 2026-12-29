@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { fetchAPI } from '@/lib/api';
 import { Icons } from '@/components/shared/Icons';
 import { SkeletonBox } from '@/components/shared/SkeletonLoader';
+import PilotFeedbackForm from '@/components/kam/PilotFeedbackForm';
 
 type Radar = { risk_level: string; action: string; days_without_action: number | null; incident_roots: number | null };
 type Account = { id: number; name: string; radar: Radar };
@@ -33,19 +34,28 @@ export default function IntelligencePage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [scheduling, setScheduling] = useState(false);
+  const [canSchedule, setCanSchedule] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
     const query = new URLSearchParams({ offset: String(offset) });
     if (account) query.set('enterprise_id', account);
     if (tab === 'comparison' && !account) return () => controller.abort();
-    fetchAPI(`/api/kam/intelligence/${tab}/?${query}`, { signal: controller.signal })
+    fetchAPI('/api/kam/intelligence/availability/', { signal: controller.signal })
+      .then((availability: { enabled: boolean; can_schedule: boolean }) => {
+        if (controller.signal.aborted) return;
+        setCanSchedule(availability.can_schedule);
+        if (!availability.enabled) throw new Error('rollout_unavailable');
+        return fetchAPI(`/api/kam/intelligence/${tab}/?${query}`, { signal: controller.signal });
+      })
       .then((result: Projection) => {
         if (controller.signal.aborted) return;
         setData(result);
         if (tab === 'portfolio') setAccounts(result.accounts ?? []);
       })
-      .catch(() => { if (!controller.signal.aborted) setError('La lecture des données a échoué. Réessayez dans un instant.'); })
+      .catch((failure: unknown) => { if (!controller.signal.aborted) setError(failure instanceof Error && failure.message === 'rollout_unavailable'
+        ? 'Ce suivi n’est pas encore ouvert à votre portefeuille. Consultez votre administrateur.'
+        : 'La lecture des données a échoué. Réessayez dans un instant.'); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [tab, account, offset, revision]);
@@ -83,7 +93,7 @@ export default function IntelligencePage() {
         </select>
         {!accounts.length && <span className="text-[13px]">Consultez le radar pour sélectionner les comptes visibles.</span>}
       </label>}
-      {tab === 'watch' && <button disabled={scheduling} onClick={startWatch}
+      {tab === 'watch' && canSchedule && <button disabled={scheduling} onClick={startWatch}
         className="min-h-11 rounded-full bg-[#4F6CE8] px-5 text-[14px] text-white disabled:opacity-50">Planifier les comptes dus</button>}
       {notice && <p role="status" className="text-[14px] leading-[22px]">{notice}</p>}
       <section aria-live="polite" aria-busy={loading || scheduling} className="space-y-5">
@@ -99,6 +109,7 @@ export default function IntelligencePage() {
             {tab === 'portfolio' && <DataTable columns={['Compte', 'Risque observé', 'Incidents racines', 'Action prioritaire']}
               rows={(data?.accounts ?? []).map(item => [item.name, item.radar.risk_level === 'UNKNOWN' ? 'À établir' : item.radar.risk_level,
                 display(item.radar.incident_roots), item.radar.action])} />}
+            {tab === 'portfolio' && !!data?.accounts?.length && <PilotFeedbackForm accounts={data.accounts} />}
             {tab === 'watch' && data?.coverage && <>
               <p className="text-[14px] leading-[22px]">{data.coverage.tracked} / {data.coverage.eligible} comptes suivis · {data.coverage.due} dus · {data.coverage.dead_letter} en échec à reprendre.</p>
               <p className="text-[13px]">Couverture réussie sur 24 h : {data.coverage.coverage_last_24h == null ? 'Non établie' : `${Math.round(data.coverage.coverage_last_24h * 100)} %`}.</p>

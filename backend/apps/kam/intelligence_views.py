@@ -3,6 +3,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from apps.ai_core.services.rollout_views import ControlledCoreView
 from accounts.permissions import IsKAMOrAdmin
 from apps.ai_core.access import visible_enterprises
 from apps.ai_core.models import AccountWatch, WatchNotification
@@ -28,7 +29,7 @@ def filters(request):
     return value.validated_data
 
 
-class IntelligenceSectorView(APIView):
+class IntelligenceSectorView(ControlledCoreView):
     permission_classes = [IsKAMOrAdmin]
 
     def get(self, request):
@@ -36,7 +37,7 @@ class IntelligenceSectorView(APIView):
         return Response(overview(request.user, int(data['days']), data.get('sector'), data.get('service_id')))
 
 
-class IntelligenceComparisonView(APIView):
+class IntelligenceComparisonView(ControlledCoreView):
     permission_classes = [IsKAMOrAdmin]
 
     def get(self, request):
@@ -46,7 +47,7 @@ class IntelligenceComparisonView(APIView):
         return Response(compare(request.user, data['enterprise_id'], data.get('peer_id')))
 
 
-class IntelligenceRadarView(APIView):
+class IntelligenceRadarView(ControlledCoreView):
     permission_classes = [IsKAMOrAdmin]
 
     def get(self, request, enterprise_id):
@@ -56,7 +57,7 @@ class IntelligenceRadarView(APIView):
         return Response(radar_for(request.user, enterprise_id, persist=True))
 
 
-class IntelligencePortfolioView(APIView):
+class IntelligencePortfolioView(ControlledCoreView):
     permission_classes = [IsKAMOrAdmin]
 
     def get(self, request):
@@ -69,7 +70,7 @@ class IntelligencePortfolioView(APIView):
             'accounts': [{'id': pk, 'name': item['account'].name, 'radar': evaluate(item)} for pk,item in rows.items()]})
 
 
-class IntelligenceWatchView(APIView):
+class IntelligenceWatchView(ControlledCoreView):
     permission_classes = [IsKAMOrAdmin]
 
     def get(self, request):
@@ -92,7 +93,7 @@ class IntelligenceWatchView(APIView):
         return Response(schedule(request.user, data.validated_data.get('enterprise_id')), status=202)
 
 
-class IntelligenceWatchRetryView(APIView):
+class IntelligenceWatchRetryView(ControlledCoreView):
     permission_classes = [IsKAMOrAdmin]
 
     def post(self, request, enterprise_id):

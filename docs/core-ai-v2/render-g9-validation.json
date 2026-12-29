@@ -1,0 +1,14 @@
+{
+  "schema_url": "https://render.com/schema/render.yaml.json",
+  "schema_sha256": "1ff837a3f299dfad22b07f7023690f34772236bdfd6ccdb5fa05f082ea436652",
+  "files_validated": [
+    "render.yaml",
+    "deploy/render-production.yaml"
+  ],
+  "blueprint_sha256": {
+    "render.yaml": "6c33346f80648043e89b7df2169693d0a128c50d007cd14eb8d92825615fc73b",
+    "deploy/render-production.yaml": "f0998164fc2b3dc4fae81c8c7e0b656a62981245f2b101dab5c8a45290c5fc74"
+  },
+  "passed": true,
+  "remote_resources_created": 0
+}

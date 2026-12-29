@@ -434,6 +434,75 @@ class WatchNotification(models.Model):
     accepted_facts = models.PositiveIntegerField(default=0)
 
 
+class CoreRollout(models.Model):
+    scope_id = models.CharField(max_length=128, primary_key=True)
+    mode = models.CharField(max_length=16, default='off')
+    generation = models.PositiveIntegerField(default=0)
+    release_id = models.CharField(max_length=64, blank=True)
+    cohort = models.JSONField(default=list)
+    evidence = models.JSONField(default=dict)
+    allow_acquisition = models.BooleanField(default=False)
+    allow_exchange = models.BooleanField(default=False)
+    changed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    changed_at = models.DateTimeField(auto_now=True)
+
+
+class RolloutTransition(models.Model):
+    scope_id = models.CharField(max_length=128)
+    generation = models.PositiveIntegerField()
+    release_id = models.CharField(max_length=64, blank=True)
+    previous_mode = models.CharField(max_length=16)
+    mode = models.CharField(max_length=16)
+    cohort_hash = models.CharField(max_length=64)
+    evidence_hash = models.CharField(max_length=64)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['scope_id','generation'], name='unique_core_rollout_generation')]
+
+    def save(self,*args,**kwargs):
+        if not self._state.adding:
+            from django.core.exceptions import ValidationError
+            raise ValidationError('immutable_rollout_transition')
+        return super().save(*args,**kwargs)
+
+
+class CoreSurfaceMetric(models.Model):
+    scope_id = models.CharField(max_length=128)
+    release_id = models.CharField(max_length=64,blank=True)
+    surface = models.CharField(max_length=40)
+    generation = models.PositiveIntegerField(default=0)
+    latency_ms = models.PositiveIntegerField()
+    status_code = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+
+class PilotFeedback(models.Model):
+    scope_id = models.CharField(max_length=128)
+    release_id = models.CharField(max_length=64,blank=True)
+    enterprise = models.ForeignKey('sales.Enterprise', on_delete=models.CASCADE)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    generation = models.PositiveIntegerField()
+    usefulness = models.PositiveSmallIntegerField()
+    preparation_seconds = models.PositiveIntegerField(null=True)
+    disposition = models.CharField(max_length=16)
+    reason_code = models.CharField(max_length=40, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class ShadowComparison(models.Model):
+    enterprise = models.ForeignKey('sales.Enterprise',on_delete=models.CASCADE)
+    release_id = models.CharField(max_length=64)
+    fingerprint = models.CharField(max_length=64)
+    dossier_version = models.PositiveIntegerField(default=0)
+    categories = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints=[models.UniqueConstraint(fields=['enterprise','release_id','fingerprint'],name='unique_shadow_comparison')]
+
+
 # Account-level persistence is distinct from legacy conversation snapshots.
 from .dossier.models import (DossierHead, DossierDocument, DossierPassage, DossierRecord,
     DossierSnapshot, DossierOfferVersion, DossierOfferAlias, DossierDecision)  # noqa: E402, F401

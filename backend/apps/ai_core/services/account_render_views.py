@@ -3,9 +3,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.exceptions import ValidationError
 from .account_render import render_account
+from .rollout_views import ControlledCoreView
 
 
-class AccountRenderView(APIView):
+class AccountRenderView(ControlledCoreView):
     permission_classes=[IsAuthenticated]
 
     def get(self,request,enterprise_id):
@@ -17,7 +18,7 @@ class AccountRenderView(APIView):
             use_model=request.data.get('use_model') is True),headers={'Cache-Control':'private, no-store'})
 
 
-class AccountRenderPdfView(APIView):
+class AccountRenderPdfView(ControlledCoreView):
     permission_classes=[IsAuthenticated]
 
     def get(self,request,enterprise_id):

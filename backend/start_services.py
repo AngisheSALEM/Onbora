@@ -1,4 +1,4 @@
-"""Run the HTTP server and persistent AI worker in the existing Render service."""
+"""HTTP-only supervisor. External-effect workers are explicit operator processes."""
 import os
 from pathlib import Path
 import signal
@@ -18,15 +18,19 @@ def main():
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     try:
-        commands = [
-            [sys.executable, "-m", "uvicorn", "onbora.asgi:application", "--host", "0.0.0.0",
-             "--port", os.getenv("PORT", "8000"), "--ws-max-size", "4096"],
-            [sys.executable, "manage.py", "run_ai_jobs"],
-            [sys.executable, "manage.py", "run_company_research", "--loop"],
-            [sys.executable, "manage.py", "run_dynamics_imports"],
-            [sys.executable, "manage.py", "run_lead_image_search", "--loop"],
-            [sys.executable, "manage.py", "run_lead_offer_analysis", "--loop"],
-        ]
+        bootstrap=os.getenv('ONBORA_CORE_BOOTSTRAP_ONLY','False')=='True'
+        if bootstrap:
+            commands=[[sys.executable,'bootstrap_http.py']]
+        else:
+            subprocess.run([sys.executable,'manage.py','check_core_runtime'],
+                cwd=Path(__file__).resolve().parent,check=True)
+            commands=[[sys.executable, "-m", "uvicorn", "onbora.asgi:application", "--host", "0.0.0.0",
+                "--port", os.getenv("PORT", "8000"), "--ws-max-size", "4096"]]
+        if not bootstrap and os.getenv('ONBORA_CORE_WORKER_ENABLED','False')=='True':
+            operator=os.getenv('ONBORA_CORE_WORKER_USER_ID','')
+            if not operator.isdecimal() or int(operator)<1:
+                raise ValueError('An explicit Core worker operator is required')
+            commands.append([sys.executable,'manage.py','run_core_background','--user-id',operator,'--loop'])
         for command in commands:
             processes.append(subprocess.Popen(command, cwd=Path(__file__).resolve().parent))
         while not stopping:

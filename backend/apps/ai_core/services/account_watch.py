@@ -29,7 +29,12 @@ def synchronize(user):
 
 
 def schedule(user, enterprise_id=None, limit=3):
-    accounts = synchronize(user)
+    from .core_rollout import permitted_cohort,cohort_scope
+    token=cohort_scope.set(permitted_cohort(effect='acquisition'))
+    try:
+        accounts = synchronize(user)
+    finally:
+        cohort_scope.reset(token)
     if enterprise_id is not None:
         if type(enterprise_id) is not int or not accounts.filter(pk=enterprise_id).exists():
             raise NotFound('Compte de veille introuvable.')
@@ -75,8 +80,8 @@ def schedule(user, enterprise_id=None, limit=3):
                 row.save(update_fields=['delay_reason'])
                 # Other owners may have free slots; their accounts must remain eligible.
                 continue
-            except ValidationError:
-                row.state, row.delay_reason = 'dead_letter', 'invalid_identity'
+            except (ValidationError,NotFound) as error:
+                row.state, row.delay_reason = 'dead_letter', 'owner_access_revoked' if isinstance(error,NotFound) else 'invalid_identity'
                 row.save(update_fields=['state', 'delay_reason'])
                 invalid += 1
                 continue

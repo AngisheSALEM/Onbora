@@ -1,4 +1,5 @@
 from django.urls import path
+from apps.ai_core.services.rollout_views import RolloutAvailabilityView, PilotFeedbackView
 from .intelligence_views import (IntelligenceSectorView, IntelligenceComparisonView, IntelligenceRadarView,
     IntelligencePortfolioView, IntelligenceWatchView, IntelligenceWatchRetryView)
 from .account_activity_views import AccountActivityView, AccountActionDetailView
@@ -52,6 +53,8 @@ from .services.news_feed_views import (
 
 
 urlpatterns = [
+    path('intelligence/availability/', RolloutAvailabilityView.as_view()),
+    path('intelligence/feedback/', PilotFeedbackView.as_view()),
     path('intelligence/sector/', IntelligenceSectorView.as_view()),
     path('intelligence/comparison/', IntelligenceComparisonView.as_view()),
     path('intelligence/radar/<int:enterprise_id>/', IntelligenceRadarView.as_view()),

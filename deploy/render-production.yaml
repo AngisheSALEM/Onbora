@@ -1,0 +1,64 @@
+# Review-only production blueprint. Apply manually after the G9 checks.
+# DATABASE_URL uses the existing durable PostgreSQL service; no database is provisioned here.
+services:
+  - type: web
+    name: onbora-core-production
+    runtime: python
+    branch: dev
+    plan: starter
+    autoDeployTrigger: "off"
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --no-input
+    startCommand: python start_services.py
+    healthCheckPath: /api/
+    disk:
+      name: onbora-retention
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: DJANGO_ALLOWED_HOSTS
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: ONBORA_CORE_INSTANCE_ID
+        sync: false
+      - key: ONBORA_CORE_ENVIRONMENT
+        value: production
+      - key: ONBORA_CORE_V2_ENABLED
+        value: "False"
+      - key: ONBORA_CORE_BOOTSTRAP_ONLY
+        value: "True"
+      - key: ONBORA_CORE_WORKER_ENABLED
+        value: "False"
+      - key: ONBORA_CORE_PERSISTENT_ROOT
+        value: /var/data
+      - key: MEDIA_ROOT
+        value: /var/data/media
+      - key: ONBORA_DOSSIER_WITHDRAWAL_LEDGER
+        value: /var/data/privacy/dossier-withdrawals.jsonl
+      - key: ONBORA_RESEARCH_ACQUISITION_ENABLED
+        value: "True"
+      - key: ONBORA_ANALYSIS_URL
+        sync: false
+      - key: ONBORA_RESEARCH_API_TOKEN
+        sync: false
+  - type: web
+    name: onbora-web-production
+    runtime: node
+    branch: dev
+    plan: starter
+    autoDeployTrigger: "off"
+    rootDir: frontend
+    buildCommand: npm ci && node scripts/check_runtime_env.mjs && npm run build
+    startCommand: npm run start -- --hostname 0.0.0.0 --port $PORT
+    envVars:
+      - key: NEXT_PUBLIC_API_URL
+        sync: false

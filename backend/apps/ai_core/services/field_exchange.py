@@ -8,13 +8,18 @@ from ..models import FieldExchange
 from ..access import require_visible_enterprise
 from ..dossier.service import get_dossier
 from .field_review import load_review
+from .core_rollout import effect_cohort, require_effect, RolloutUnavailable
 
 
 def process_exchange(client=None):
     now=timezone.now(); token=uuid.uuid4()
+    cohort=effect_cohort('exchange')
     with transaction.atomic():
-        row=FieldExchange.objects.select_for_update().filter(
-            Q(state='pending',next_attempt_at__lte=now)|Q(state='processing',lease_until__lte=now)).order_by('next_attempt_at').first()
+        candidates=FieldExchange.objects.select_for_update().filter(
+            Q(state='pending',next_attempt_at__lte=now)|Q(state='processing',lease_until__lte=now))
+        if cohort is not None:
+            candidates=candidates.filter(review__enterprise_id__in=cohort)
+        row=candidates.order_by('next_attempt_at').first()
         if not row: return False
         row.state='processing'; row.attempts+=1; row.lease_token=token; row.lease_until=now+timedelta(seconds=120)
         row.save(update_fields=['state','attempts','lease_token','lease_until'])
@@ -29,10 +34,14 @@ def process_exchange(client=None):
         # Source withdrawal or a dossier change cancels the previously reviewed payload.
         dossier=get_dossier(review.enterprise_id,principal=row.actor)
         if dossier['version']!=review.result['dossier_version']: raise PermissionError()
+        require_effect(review.enterprise_id,'exchange')
         if client is None:
             from accounts.dynamics_service import DynamicsConnectionService
             client=DynamicsConnectionService.client()
         client.sync_review_activity(str(row.pk),row.payload)
+    except RolloutUnavailable:
+        state,error,delay='pending','rollout_paused',60
+        row.attempts=max(0,row.attempts-1)
     except Exception as exc:
         code=getattr(exc,'status_code',getattr(exc,'code',None))
         permanent=isinstance(exc,PermissionError) or code in (400,401,403,404,410,422)
@@ -41,7 +50,7 @@ def process_exchange(client=None):
         delay=max(delay,min(300,max(1,getattr(exc,'retry_after',1))))
     with transaction.atomic():
         changed=FieldExchange.objects.filter(pk=row.pk,lease_token=token,state='processing').update(
-            state=state,last_error=error,lease_until=None,lease_token=None,
+            state=state,last_error=error,attempts=row.attempts,lease_until=None,lease_token=None,
             next_attempt_at=timezone.now()+timedelta(seconds=delay),
             completed_at=timezone.now() if state=='succeeded' else None)
         if changed and state=='succeeded':

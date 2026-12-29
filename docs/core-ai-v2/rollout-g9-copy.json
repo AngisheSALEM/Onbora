@@ -1,0 +1,71 @@
+{
+  "scope": "isolated_copy_only",
+  "accounts": 1341,
+  "parallel_dossier_and_index_replay_idempotent": true,
+  "shadow": {
+    "schema_version": "shadow.g9.v1",
+    "accounts": 1341,
+    "categories": {
+      "legacy_positive_without_canonical_coverage": 1008,
+      "risk_policy_divergence": 1008,
+      "no_classification_divergence": 333
+    },
+    "business_effects": 0,
+    "provider_calls": 0,
+    "requires_business_review": true
+  },
+  "shadow_replay_idempotent": true,
+  "unproven_pilot_blocked": true,
+  "off_blocks_reads_and_new_effects": true,
+  "legacy_business_table_data_preserved": true,
+  "dossier_read_samples": 30,
+  "dossier_read_p95_ms": 6.484,
+  "deterministic_copilot_samples": 30,
+  "deterministic_copilot_http_p95_ms": 71.755,
+  "real_provider_conversation_p95_ms": null,
+  "monitoring": {
+    "schema_version": "monitoring.g9.v1",
+    "window_hours": 24,
+    "generation": 2,
+    "surfaces": {
+      "AccountRenderView": {
+        "errors": 0,
+        "samples": 30,
+        "p95_ms": 65,
+        "error_rate": 0.0
+      },
+      "IntelligencePortfolioView": {
+        "errors": 1,
+        "samples": 1,
+        "p95_ms": 1,
+        "error_rate": 1.0
+      }
+    },
+    "feedback": {
+      "count": 0,
+      "usefulness_mean": null,
+      "preparation_seconds_mean": null,
+      "corrections": 0,
+      "rejections": 0
+    },
+    "alerts": [
+      "surface_errors_detected"
+    ]
+  },
+  "production_gate_passed": false,
+  "missing_evidence": [
+    "independent_annotations",
+    "actual_kam_pilot",
+    "production_load",
+    "remote_runtime_verification"
+  ],
+  "external_network_calls": 0,
+  "provider_calls": 0,
+  "duration_seconds": 142.947,
+  "source_database_bytes_unchanged": true,
+  "source_application_tables_unchanged": true,
+  "source_changed_tables": [],
+  "source_connection_mode": "read_only",
+  "code_fingerprint": "2bff366089a91a723c703fd1008d8d5923d053e5e8ab9a1b783fdd0a155c920e",
+  "source_withdrawal_ledger_unchanged": true
+}

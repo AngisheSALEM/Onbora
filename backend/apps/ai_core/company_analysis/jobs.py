@@ -52,6 +52,8 @@ def request_payload(enterprise, operation="research", baseline=None, fields=None
 def enqueue_research(user, enterprise, key=None, operation="research", baseline_id=None, fields=None, question=None):
     from ..access import require_visible_enterprise
     require_visible_enterprise(user, enterprise.pk)
+    from ..services.core_rollout import require_effect
+    require_effect(enterprise.pk,'acquisition')
     if operation not in ("research", "enrich", "refresh"):
         raise ValidationError("Opération de recherche invalide.")
     key = key or str(uuid.uuid4())
