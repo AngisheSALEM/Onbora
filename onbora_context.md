@@ -609,3 +609,13 @@ Accord explicite : « Oui j’accepte, ajoute ces résultats à notre historique
 - **Migration admise** : 0017 vérifiée sur copies et appliquée localement après sauvegarde privée, sans dérive ni migration en attente. Aucun pilote, avis KAM, worker continu, ressource ou déploiement Render créé artificiellement.
 - **Réserves maintenues** : G9 reste bloqué ; dernière connexion Render non authentifiée, corpus indépendant non arbitré, pilote KAM et exploitation réelle non établis. L’admission du lot technique ne vaut pas validation d’une bascule de production.
 - **Suite autorisée** : étape 10, indépendante du calendrier V2, définition de la cible et des fenêtres, dataset temporel, baselines et évaluation statistique. Publication de toute probabilité conditionnée à des preuves distinctes ; `conversion_probability` reste `null` tant que ces conditions ne sont pas satisfaites.
+
+### Résultats de l’étape 10 — admission validée par l’utilisateur
+
+Accord explicite : « Oui j’accepte, ajoute ces résultats à notre historique et continue pour lever les réserves restantes de G9 et G10. Reviens vers moi quand tu as terminé avec les résultats. »
+
+- **Lot admis** : `a1d8c62` sur `dev`, protocole de prédiction à 90 jours, dataset temporel sourcé G2/G5/G7, partitions chronologiques purgées et comptes séparés, baselines fréquence/logistique, calibration, incertitude, dérive et vérification des artefacts privés. Aucun chargement de modèle dans les réponses métier.
+- **Preuves admises** : 1 664 tests backend réussis, dont 41 nouveaux tests G10 ; contrats et audits validés, aucune migration ni dérive de schéma. Aucun changement ni nouvelle exécution Web/mobile pour ce lot backend.
+- **Audit admis** : copie en lecture seule de 1 341 comptes, aucun événement commercial canonique ni revue terrain, partitions vides ; aucun entraînement métier ou gain statistique établi. Rejeu identique, sources et registre des retraits inchangés.
+- **Réserves maintenues** : G10 bloqué faute d’historique mature et de validation métier/statistique distincte ; toutes les probabilités restent `null`. G9 conserve ses réserves d’accès Render, d’annotation indépendante, de pilote KAM et d’exploitation réelle. Aucun déploiement ou apprentissage automatique autorisé par une preuve absente.
+- **Suite autorisée** : poursuivre la levée des réserves G9/G10 sur preuves réelles, sans fabriquer de revues, d’issues ou de résultats et sans contourner les jalons de mise en production.

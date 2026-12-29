@@ -1,0 +1,32 @@
+{
+  "schema_version": "review.readiness.g9.v1",
+  "cases": 180,
+  "pack_hash": "4147c06f1d01ce4b9375f3d450f6ebf20c202958d3bb3597e27f0ceb6f2b9f9a",
+  "pack_integrity_verified": true,
+  "splits": {
+    "development": 138,
+    "test": 42
+  },
+  "facts_to_check": 95,
+  "declared_annotations": {
+    "annotation_a": 0,
+    "annotation_b": 0,
+    "adjudication": 0
+  },
+  "independent_review_completed": false,
+  "production_gate_passed": false,
+  "reasons": [
+    "independent_review_and_adjudication_required",
+    "current_release_evaluation_required"
+  ],
+  "worksheet_hashes": {
+    "annotation_a.template.jsonl": "6049a83719ec2f2b2603df4d7e99a5e7cde2ad60f05f6a5f8880620ce78a32f4",
+    "annotation_b.template.jsonl": "6049a83719ec2f2b2603df4d7e99a5e7cde2ad60f05f6a5f8880620ce78a32f4"
+  },
+  "worksheets_per_reviewer": 180,
+  "reviewers_assigned": false,
+  "annotations_created": 0,
+  "source_text_copied": false,
+  "private_directory": "backend/private/core-ai-review-g9-20261229",
+  "source_pack_unchanged": true
+}

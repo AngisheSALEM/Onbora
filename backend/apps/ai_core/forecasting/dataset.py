@@ -10,6 +10,7 @@ from ..models import CommercialEvent,FieldReview,QualificationDecision
 from ..dossier.models import DossierSnapshot,DossierRecord
 from ..dossier.validation import digest
 from ..dossier.withdrawals import withdrawals
+from ..dossier.policies import MAX_SOURCE_RETENTION_DAYS
 from ..contracts.commercial_g5 import CommercialDecisionPayload
 from ..services.intelligence_sources import validate_snapshots
 from .features import extract_features
@@ -57,6 +58,8 @@ def build_dataset(user,protocol):
                 review.document.content_hash!=digest(review.document.content) or review.document.expires_at<=timezone.now() or
                 (event.enterprise_id,review.document.source_key) in withdrawn):
             return None,'source_unavailable_or_withdrawn'
+        if (review.document.expires_at-review.document.captured_at).total_seconds()>MAX_SOURCE_RETENTION_DAYS*86400:
+            return None,'source_retention_policy_mismatch'
         if event.data.get('speaker') not in (('customer','seller') if event.event_type=='proposal' else ('customer',)):
             return None,'unconfirmed_event_speaker'
         key=(event.enterprise_id,review.result.get('dossier_version'))

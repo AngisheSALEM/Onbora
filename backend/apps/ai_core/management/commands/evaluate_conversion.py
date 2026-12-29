@@ -10,6 +10,7 @@ from apps.ai_core.forecasting.protocol import ForecastProtocol
 from apps.ai_core.forecasting.dataset import build_dataset
 from apps.ai_core.forecasting.evaluation import evaluate
 from apps.ai_core.forecasting.monitoring import check_artifact,drift
+from apps.ai_core.dossier.validation import digest
 
 
 def inspect_private_candidate(folder,dataset,protocol):
@@ -22,6 +23,9 @@ def inspect_private_candidate(folder,dataset,protocol):
         if not path.is_relative_to(root) or path.stat().st_size>20_000_000:
             raise ValueError('invalid_artifact')
         artifacts[name]=json.loads(path.read_text(encoding='utf-8'))
+    reference=artifacts['dataset.json']
+    if reference['data_hash']!=digest(reference['rows']) or reference['data_hash']!=artifacts['candidate.json']['data_hash']:
+        raise ValueError('reference_dataset_integrity_mismatch')
     result=check_artifact(artifacts['candidate.json'],artifacts['evaluation.json'],dataset,protocol)
     result['feature_drift']=drift(artifacts['dataset.json']['rows'],dataset['rows'])
     return result

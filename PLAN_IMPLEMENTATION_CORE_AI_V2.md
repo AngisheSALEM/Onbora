@@ -4,6 +4,8 @@ Statut au 29 décembre 2026 : étapes 1–8 livrées localement et résultats te
 
 Cadrage précisé le 28 décembre 2026 : un seul MSP par instance, code commun et déploiement standardisé par MSP. L'assistant est désigné par l'utilisateur pour les validations techniques, métier et d'exploitation sur les preuves disponibles. Suivi courant : `docs/core-ai-v2/SUIVI_ETAPE_0.md`.
 
+Reprise des réserves du 29 décembre : résultats de l’étape 10 admis dans l’historique. Corpus intact et grilles indépendantes préparées, mais annotations et pilote réel absents ; plugin Render encore non authentifié après vérification. Un blocage structurel G10 est identifié et contrôlé : conservation de 90 jours incompatible avec l’horizon et les fenêtres du protocole V1. Aucune prolongation implicite ni réduction de la cible ; dispositif longitudinal autorisé à définir. G9/G10 restent bloqués. Voir [les résultats et interventions nécessaires](docs/core-ai-v2/RESERVES_G9_G10_SUIVI.md).
+
 Référence fonctionnelle : `C:/Users/Salem/Downloads/ONBORA_CORE_AI_V2_WORKFLOW (7).md`, version 1.0 datée du 27 décembre 2026. Les références A01–A16, W01–W10 et les sections mentionnées ci-dessous renvoient à ce document.
 
 Ce plan transforme la spécification en lots exécutables. Le document joint constitue une entrée de conception, pas une autorisation de déploiement, de changement d'infrastructure ou d'action sur les systèmes externes. Ses chiffres d'audit sont historiques et devront être remesurés. Les références normatives ne valent pas certification et ne sont pas vérifiées dans ce travail de planification.

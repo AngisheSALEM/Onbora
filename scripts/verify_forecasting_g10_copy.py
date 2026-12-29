@@ -1,10 +1,14 @@
 """Read-only G10 audit on a coherent SQLite copy; no backfill, labels or training."""
-import hashlib,json,os,shutil,sqlite3,subprocess,sys,uuid
+import argparse,hashlib,json,os,shutil,sqlite3,subprocess,sys,uuid
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root/'backend'))
 from onbora import settings as local_settings
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--output',type=Path,default=root/'docs/core-ai-v2/forecasting-g10-copy.json')
+options=parser.parse_args()
+assert not options.output.exists(),'A fresh report path is required; accepted evidence must not be overwritten'
 
 
 def file_hash(path):
@@ -53,6 +57,7 @@ from apps.ai_core.forecasting.protocol import ForecastProtocol
 from apps.ai_core.forecasting.dataset import build_dataset
 from apps.ai_core.forecasting.evaluation import evaluate
 from apps.ai_core.models import FieldReview,CommercialEvent
+from apps.ai_core.services.core_operations import runtime_checks,operational_metrics
 from pathlib import Path
 connection.ensure_connection()
 with connection.cursor() as cursor: cursor.execute('PRAGMA query_only=ON')
@@ -65,6 +70,7 @@ assert bundle is None and report['conversion_probability'] is None and not repor
 report.update(scope='isolated_read_only_copy',accounts_in_scope=visible_enterprises(actor).count(),
     journal_events=CommercialEvent.objects.count(),field_reviews=FieldReview.objects.count(),
     database_queries=len(queries),replay_identical=True,training_performed=False,
+    runtime=runtime_checks(),operations=operational_metrics(),
     external_network_calls=0,provider_calls=0,production_deployment=False)
 print(json.dumps(report,ensure_ascii=False,allow_nan=False))
 '''
@@ -76,5 +82,6 @@ after=(file_hash(source),logical_hash(source),file_hash(ledger) if ledger.exists
 report.update(source_file_unchanged=before[0]==after[0],source_logical_unchanged=before[1]==after[1],
     withdrawal_ledger_unchanged=before[2]==after[2],copy_unchanged=copy_before==logical_hash(work/'copy.sqlite3'))
 assert report['source_logical_unchanged'] and report['withdrawal_ledger_unchanged'] and report['copy_unchanged']
-(root/'docs/core-ai-v2/forecasting-g10-copy.json').write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
+with options.output.open('x',encoding='utf-8') as handle:
+    handle.write(json.dumps(report,indent=2,ensure_ascii=False)+'\n')
 print(json.dumps(report,ensure_ascii=False))

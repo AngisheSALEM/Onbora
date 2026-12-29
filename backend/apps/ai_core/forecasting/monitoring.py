@@ -1,6 +1,7 @@
 """Offline drift and artifact revocation checks. No path enables serving."""
 from .protocol import FEATURES
 from ..dossier.validation import digest
+from .readiness import protocol_readiness
 
 
 def drift(reference,current):
@@ -28,4 +29,5 @@ def check_artifact(bundle,report,current_dataset,protocol):
     if bundle.get('scope_id')!=current_dataset['scope_id']: reasons.append('scope_mismatch')
     if bundle.get('protocol_hash')!=digest(protocol.model_dump()): reasons.append('protocol_changed')
     if not report.get('statistical_candidate_passed'): reasons.append('statistical_gate_not_passed')
+    reasons.extend(protocol_readiness(protocol)['reasons'])
     return {'artifact_current':not reasons,'reasons':reasons,'serving_allowed':False,'conversion_probability':None}

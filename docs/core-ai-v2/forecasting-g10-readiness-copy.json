@@ -1,0 +1,108 @@
+{
+  "schema_version": "forecast.evaluation.g10.v1",
+  "protocol_hash": "c3d04d451a245728126087f9c2541b1dc4c34b14b898091904377721c0ab7e06",
+  "data_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "dataset": {
+    "events_in_scope": 0,
+    "raw_proposal_events": 0,
+    "known_proposals": 0,
+    "rows": 0,
+    "compensated_proposals": 0,
+    "positive": 0,
+    "negative": 0,
+    "censored": 0,
+    "states": {},
+    "rejected": {},
+    "undated_events": 0
+  },
+  "partitions": {
+    "train": {
+      "rows": 0,
+      "positive": 0,
+      "negative": 0,
+      "groups": 0
+    },
+    "validation": {
+      "rows": 0,
+      "positive": 0,
+      "negative": 0,
+      "groups": 0
+    },
+    "calibration": {
+      "rows": 0,
+      "positive": 0,
+      "negative": 0,
+      "groups": 0
+    },
+    "test": {
+      "rows": 0,
+      "positive": 0,
+      "negative": 0,
+      "groups": 0
+    }
+  },
+  "purged": {},
+  "status": "insufficient_data",
+  "reasons": [
+    "horizon_reaches_source_retention",
+    "training_window_exceeds_source_retention",
+    "train_both_classes_missing",
+    "validation_both_classes_missing",
+    "calibration_both_classes_missing",
+    "test_both_classes_missing",
+    "audit_only_fit_not_requested"
+  ],
+  "statistical_candidate_passed": false,
+  "production_gate_passed": false,
+  "conversion_probability": null,
+  "serving_allowed": false,
+  "requires_distinct_business_statistical_validation": true,
+  "metrics": null,
+  "candidate_hash": null,
+  "protocol_readiness": {
+    "compatible": false,
+    "reasons": [
+      "horizon_reaches_source_retention",
+      "training_window_exceeds_source_retention"
+    ],
+    "source_retention_days": 90,
+    "minimum_training_source_age_days": 1001.0,
+    "automatic_retention_extension": false,
+    "requires_data_retention_design_review": true
+  },
+  "scope": "isolated_read_only_copy",
+  "accounts_in_scope": 1341,
+  "journal_events": 0,
+  "field_reviews": 0,
+  "database_queries": 5,
+  "replay_identical": true,
+  "training_performed": false,
+  "runtime": {
+    "schema_version": "runtime.g9.v1",
+    "ready": true,
+    "reasons": [],
+    "pending_migrations": 0,
+    "environment": "local"
+  },
+  "operations": {
+    "schema_version": "monitoring.g9.v1",
+    "window_hours": 24,
+    "generation": 0,
+    "surfaces": {},
+    "feedback": {
+      "count": 0,
+      "usefulness_mean": null,
+      "preparation_seconds_mean": null,
+      "corrections": 0,
+      "rejections": 0
+    },
+    "alerts": []
+  },
+  "external_network_calls": 0,
+  "provider_calls": 0,
+  "production_deployment": false,
+  "source_file_unchanged": true,
+  "source_logical_unchanged": true,
+  "withdrawal_ledger_unchanged": true,
+  "copy_unchanged": true
+}

@@ -66,7 +66,9 @@ def register_document(enterprise_id, principal, *, expected_version, source_key,
             return prior
         now = captured_at or timezone.now()
         # A technical maximum, not a legal retention determination.
-        expires_at = min(expires_at or now + timedelta(days=90), now + timedelta(days=90))
+        from .policies import MAX_SOURCE_RETENTION_DAYS
+        limit=now+timedelta(days=MAX_SOURCE_RETENTION_DAYS)
+        expires_at = min(expires_at or limit, limit)
         return DossierDocument.objects.create(enterprise_id=enterprise_id, source_key=source_key,
             version=prior.version + 1 if prior else 1, content=content, content_hash=signature,
             origin=origin, access_status=access_status, uri=uri, source_group=source_group,

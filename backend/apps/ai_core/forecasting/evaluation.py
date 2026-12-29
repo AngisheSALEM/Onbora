@@ -4,6 +4,7 @@ from .protocol import FEATURES,instant
 from .models import prior,fit_logistic,predict,fit_calibrator,calibrate
 from .statistics import metrics,paired_bootstrap
 from .monitoring import drift
+from .readiness import protocol_readiness
 
 
 def temporal_split(rows,protocol):
@@ -41,7 +42,9 @@ def evaluate(dataset,protocol,*,fit=False):
         'data_hash':dataset['data_hash'],'dataset':dataset['summary'],'partitions':summary,'purged':purged,
         'status':'insufficient_data','reasons':[],'statistical_candidate_passed':False,
         'production_gate_passed':False,'conversion_probability':None,'serving_allowed':False,
-        'requires_distinct_business_statistical_validation':True,'metrics':None,'candidate_hash':None}
+        'requires_distinct_business_statistical_validation':True,'metrics':None,'candidate_hash':None,
+        'protocol_readiness':protocol_readiness(protocol)}
+    report['reasons'].extend(report['protocol_readiness']['reasons'])
     for key,rows in partitions.items():
         if {r['label'] for r in rows}!={0,1}: report['reasons'].append(key+'_both_classes_missing')
     if not fit: report['reasons'].append('audit_only_fit_not_requested')

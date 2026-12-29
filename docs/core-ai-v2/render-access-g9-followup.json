@@ -1,0 +1,17 @@
+{
+  "provider": "Render",
+  "checked_at_utc": "2026-12-29T15:46:21Z",
+  "plugin_tools_available": true,
+  "authenticated": false,
+  "error_code": "USER_NOT_LOGGED_IN",
+  "checks_this_followup": 2,
+  "workspace_verified": false,
+  "services_inspected": 0,
+  "local_cli_available": false,
+  "local_api_key_environment_present": false,
+  "resource_mutations": 0,
+  "deployments_triggered": 0,
+  "secrets_exposed": false,
+  "production_gate_passed": false,
+  "required_action": "Complete browser authentication for the existing Render plugin, then identify the intended workspace."
+}

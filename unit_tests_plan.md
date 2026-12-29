@@ -1,5 +1,14 @@
 # Plan de Tests Unitaires — Onbora
 
+### Reprise des réserves G9/G10 — 29 décembre 2026
+
+- **56 tests ciblés réussis en 3,474 s** : 48 tests de prévision et 8 de préparation des revues. Quinze nouveaux tests par rapport au lot `a1d8c62`. Le protocole à 90 jours est refusé avant apprentissage ; réduire seulement l’horizon ne rend pas admissible une fenêtre d’entraînement trop ancienne. Une durée de source incohérente dépassant 90 jours et une référence de dérive altérée sont rejetées. Les anciens tests de journal utilisent maintenant des captures/expirations compatibles et un horizon court explicitement réservé aux tests ; aucune validation de la cible métier à 90 jours n’en est déduite.
+- Revue : empreinte et effectifs du corpus, doublons de cas/faits, fuite de groupe entre développement et test, sortie privée nouvelle, texte non recopié, champs laissés à `null`, corpus déjà annoté refusé comme référence aveugle. Aucune indépendance ou précision n’est déclarée à partir de fichiers préparés.
+- **Suite complète : 1 679 tests backend réussis en 49,397 s**, bases isolées et réseau externe fermé. Aucune migration ni dérive des modèles ; contrats G2/Research et douze contrôles structurels validés. Audits complets : **522 fichiers Python** et **375 fichiers UI**, sans anomalie détectée. Aucun nouveau build Web ou test Flutter pour ce lot sans changement d’interface.
+- Nouvel audit de copie en lecture seule : 1 341 comptes, 0 événement, 0 revue, aucune migration en attente localement, génération 0, aucun avis KAM ni échantillon de surface. Empreintes source/copie/registre conservées. Incompatibilité du protocole explicitée : source d’entraînement admissible la plus récente âgée d’au moins 1 001 jours, contre 90 jours de conservation.
+- Corpus privé : 180 cas intacts, 138 développement/42 test, 95 faits proposés, aucune annotation A/B ou arbitrage. Deux grilles de 180 lignes préparées sans réponse préremplie, sans citation ; aucune livraison à des tiers.
+- Render : plugin interrogé deux fois, toujours `USER_NOT_LOGGED_IN` ; aucun service inspecté ou ressource créée. Les preuves locales ne sont pas promues en validations G9/G10. Voir `RESERVES_G9_G10_SUIVI.md`, `review-readiness-g9.json`, `forecasting-g10-readiness-copy.json`, `render-access-g9-followup.json`.
+
 ### Core AI V2 — étape 10, prédiction conditionnelle (29 décembre 2026)
 
 - `apps.ai_core.test_forecasting_g10` : **41 nouveaux tests réussis** en 1,984 s. Protocole strict, dates conscientes du fuseau, coupure future et fenêtres incohérentes rejetées, vecteur fixe et indicateurs d’inconnues ; Brier/log loss/AP vérifiés sur valeurs connues, ex aequo, classes absentes, non-finis et incertitude de Wilson.
