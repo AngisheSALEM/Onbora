@@ -1,0 +1,63 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "forecast.collection.g10.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "purpose": {
+      "const": "offline_conversion_evaluation",
+      "title": "Purpose",
+      "type": "string"
+    },
+    "retention_days": {
+      "const": 540,
+      "title": "Retention Days",
+      "type": "integer"
+    },
+    "horizon_days": {
+      "const": 90,
+      "title": "Horizon Days",
+      "type": "integer"
+    },
+    "partition_days": {
+      "const": 120,
+      "title": "Partition Days",
+      "type": "integer"
+    },
+    "raw_text_retention_days": {
+      "const": 90,
+      "title": "Raw Text Retention Days",
+      "type": "integer"
+    },
+    "raw_text_stored": {
+      "const": false,
+      "title": "Raw Text Stored",
+      "type": "boolean"
+    },
+    "automatic_training": {
+      "const": false,
+      "title": "Automatic Training",
+      "type": "boolean"
+    },
+    "serving_allowed": {
+      "const": false,
+      "title": "Serving Allowed",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "schema_version",
+    "purpose",
+    "retention_days",
+    "horizon_days",
+    "partition_days",
+    "raw_text_retention_days",
+    "raw_text_stored",
+    "automatic_training",
+    "serving_allowed"
+  ],
+  "title": "CollectionSpec",
+  "type": "object"
+}

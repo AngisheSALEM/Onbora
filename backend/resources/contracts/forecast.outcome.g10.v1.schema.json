@@ -1,0 +1,41 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "forecast.outcome.g10.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "label": {
+      "enum": [
+        0,
+        1
+      ],
+      "title": "Label",
+      "type": "integer"
+    },
+    "review_id": {
+      "title": "Review Id",
+      "type": "string"
+    },
+    "decision_hash": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Decision Hash",
+      "type": "string"
+    },
+    "document_hash": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Document Hash",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "label",
+    "review_id",
+    "decision_hash",
+    "document_hash"
+  ],
+  "title": "OutcomePayload",
+  "type": "object"
+}

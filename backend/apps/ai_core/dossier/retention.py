@@ -4,22 +4,28 @@ from .models import DossierHead, DossierDocument, DossierPassage, DossierRecord,
 from .service import mutation, publish_dossier
 
 
-def retire_document(document_id, principal, *, expected_version):
+def retire_document(document_id, principal, *, expected_version, reason='withdrawal'):
     from ..models import AIVectorDocument
     from ..models import RetrievalIndexRevision
     from ..models import QualificationDecision
     from sales.models import Enterprise
     doc = DossierDocument.objects.get(pk=document_id)
+    if reason=='expiry' and doc.expires_at>timezone.now():
+        from .validation import require
+        require(False,'cannot_expire_current_source')
     with mutation(doc.enterprise_id, principal, expected_version) as head:
         from .withdrawals import record_withdrawal
         # Durable intent precedes mutation. A failed transaction stays unreadable
         # through the ledger until replay completes; a failed ledger write aborts.
-        record_withdrawal(doc.enterprise_id, doc.source_key)
+        record_withdrawal(doc.enterprise_id, doc.source_key,reason=reason)
+        if reason=='withdrawal':
+            from ..forecasting.longitudinal import erase_withdrawn
+            erase_withdrawn({(doc.enterprise_id,doc.source_key):reason})
         if doc.erased:
             return {'version': head.version, 'source_key': doc.source_key, 'erased': True}
         from ..services.field_retention import related_sources,redact_reviews
         source_keys,review_ids=related_sources(doc)
-        for key in sorted(source_keys): record_withdrawal(doc.enterprise_id,key)
+        for key in sorted(source_keys): record_withdrawal(doc.enterprise_id,key,reason=reason)
         redact_reviews(review_ids,doc.enterprise_id)
         DossierHead.objects.filter(pk=doc.enterprise_id).update(privacy_generation=head.generation)
         ids = {str(pk) for pk in DossierPassage.objects.filter(document__enterprise_id=doc.enterprise_id,
@@ -66,5 +72,5 @@ def expire_documents(principal, *, limit=100, dry_run=True):
         for document_id in ids:
             doc = DossierDocument.objects.get(pk=document_id)
             head = DossierHead.objects.get(pk=doc.enterprise_id)
-            retire_document(document_id, principal, expected_version=head.version)
+            retire_document(document_id, principal, expected_version=head.version,reason='expiry')
     return {'expired_documents': len(ids), 'dry_run': dry_run}

@@ -34,6 +34,10 @@ def evaluate(dataset,protocol,*,fit=False):
     from ..dossier.validation import digest
     if dataset['protocol_hash']!=digest(protocol.model_dump()) or dataset['data_hash']!=digest(dataset['rows']):
         raise ValueError('dataset_or_protocol_fingerprint_mismatch')
+    if getattr(protocol,'data_source',None)=='prospective_attestations':
+        if (dataset.get('schema_version')!='forecast.longitudinal.dataset.g10.v1'
+                or dataset.get('collection_policy_hash')!=protocol.collection_policy_hash):
+            raise ValueError('longitudinal_dataset_required')
     partitions,purged=temporal_split(dataset['rows'],protocol)
     summary={key:{'rows':len(rows),'positive':sum(r['label']==1 for r in rows),
         'negative':sum(r['label']==0 for r in rows),'groups':len({r['account_group'] for r in rows})}
@@ -45,6 +49,7 @@ def evaluate(dataset,protocol,*,fit=False):
         'requires_distinct_business_statistical_validation':True,'metrics':None,'candidate_hash':None,
         'protocol_readiness':protocol_readiness(protocol)}
     report['reasons'].extend(report['protocol_readiness']['reasons'])
+    if dataset['summary'].get('rejected'): report['reasons'].append('source_selection_requires_separate_review')
     for key,rows in partitions.items():
         if {r['label'] for r in rows}!={0,1}: report['reasons'].append(key+'_both_classes_missing')
     if not fit: report['reasons'].append('audit_only_fit_not_requested')

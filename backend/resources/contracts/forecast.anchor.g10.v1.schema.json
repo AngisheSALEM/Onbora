@@ -1,0 +1,53 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "forecast.anchor.g10.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "features": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": "Features",
+      "type": "object"
+    },
+    "review_id": {
+      "title": "Review Id",
+      "type": "string"
+    },
+    "snapshot_hash": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Snapshot Hash",
+      "type": "string"
+    },
+    "decision_hash": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Decision Hash",
+      "type": "string"
+    },
+    "document_hash": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Document Hash",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "features",
+    "review_id",
+    "snapshot_hash",
+    "decision_hash",
+    "document_hash"
+  ],
+  "title": "AnchorPayload",
+  "type": "object"
+}

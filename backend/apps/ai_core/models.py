@@ -506,3 +506,4 @@ class ShadowComparison(models.Model):
 # Account-level persistence is distinct from legacy conversation snapshots.
 from .dossier.models import (DossierHead, DossierDocument, DossierPassage, DossierRecord,
     DossierSnapshot, DossierOfferVersion, DossierOfferAlias, DossierDecision)  # noqa: E402, F401
+from .forecasting.persistence import ForecastCollectionPolicy,ForecastAnchor,ForecastOutcome  # noqa: E402, F401

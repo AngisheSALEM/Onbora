@@ -37,6 +37,8 @@ def validate_review(review_id,user,*,revision,expected_version,proposed,reviewed
                 review.state='validated' if decision=='approve' else 'rejected'
                 review.reviewed_by=user; review.reviewed_at=timezone.now(); review.acceptance_hash=signature; review.result=result
                 review.save(update_fields=['state','reviewed_by','reviewed_at','acceptance_hash','result'])
+                from ..forecasting.longitudinal import capture_validated_review
+                capture_validated_review(review,user)
                 return result
     except DossierError:
         raise ValidationError('Les preuves ou les valeurs ne permettent pas cette validation.') from None

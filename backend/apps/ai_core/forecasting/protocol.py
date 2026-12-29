@@ -47,3 +47,11 @@ class ForecastProtocol(BaseModel):
     def windows(self):
         boundaries=[instant(getattr(self,key)) for key in ('train_start','train_end','validation_end','calibration_end','test_end')]
         return list(zip(('train','validation','calibration','test'),boundaries,boundaries[1:]))
+
+
+class LongitudinalProtocol(ForecastProtocol):
+    schema_version: Literal['forecast.longitudinal.protocol.g10.v1']
+    data_source: Literal['prospective_attestations']
+    collection_policy_hash: str = Field(pattern=r'^[a-f0-9]{64}$')
+    retention_days: Literal[540]
+    horizon_days: Literal[90] = 90

@@ -4,6 +4,8 @@ Date : 29 décembre 2026. Statut : protocole technique proposé avant toute mesu
 
 **Revue complémentaire G9/G10 : protocole V1 incompatible avec la conservation actuelle.** Un horizon complet de 90 jours atteint déjà l’expiration maximale des preuves, et les fenêtres exigeraient des sources d’entraînement d’au moins 1 001 jours à la coupure. `protocol_readiness` refuse désormais ce protocole avant tout entraînement, même si un fichier contient des labels. La cible n’est pas raccourcie et la conservation n’est pas prolongée automatiquement. Un dispositif longitudinal autorisé et un nouveau calendrier restent à définir ; voir [le suivi des réserves](RESERVES_G9_G10_SUIVI.md).
 
+**Préparation suivante :** un [chemin longitudinal distinct](DISPOSITIF_LONGITUDINAL_G10.md) est désormais livré avec collecte désactivée, données structurées sous politique à approuver, calendrier fixé à cette approbation et contrôles de retrait. Il n’autorise pas ce protocole V1 à rouvrir des textes expirés. Pour cette nouvelle source, les exports individuels privés sont refusés ; aucune copie durable d’un modèle n’est publiée par ce lot.
+
 ## Cible et population
 
 Unité d’analyse : première proposition canonique revue par compte dans les fenêtres du protocole, pour un seul MSP par instance. L’ancrage est la disponibilité enregistrée de sa validation : maximum entre ingestion de l’événement, revue humaine, capture du document parent, création du snapshot et création de la décision G5. Un compte déjà terminal est exclu. Une ancienne proposition importée tardivement n’est jamais présentée comme connue avant son ingestion. Les horodatages ne prouvent pas à eux seuls l’heure exacte du commit ou l’exhaustivité de l’alimentation du CRM.

@@ -6,7 +6,8 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand,CommandError
 from rest_framework.exceptions import PermissionDenied
-from apps.ai_core.forecasting.protocol import ForecastProtocol
+from apps.ai_core.forecasting.protocol import ForecastProtocol,LongitudinalProtocol
+from apps.ai_core.forecasting.longitudinal_dataset import build_longitudinal_dataset
 from apps.ai_core.forecasting.dataset import build_dataset
 from apps.ai_core.forecasting.evaluation import evaluate
 from apps.ai_core.forecasting.monitoring import check_artifact,drift
@@ -40,12 +41,17 @@ class Command(BaseCommand):
         parser.add_argument('--fit',action='store_true')
         parser.add_argument('--export-private',action='store_true')
         parser.add_argument('--check-candidate',type=Path)
+        parser.add_argument('--longitudinal',action='store_true')
 
     def handle(self,*args,**options):
+        if options['longitudinal'] and options['export_private']:
+            raise CommandError('Exports individuels longitudinaux désactivés ; conservation et retrait restent gérés en base.')
         try:
-            protocol=ForecastProtocol.model_validate_json(options['protocol'].read_text(encoding='utf-8'))
+            contract=LongitudinalProtocol if options['longitudinal'] else ForecastProtocol
+            protocol=contract.model_validate_json(options['protocol'].read_text(encoding='utf-8'))
             user=get_user_model().objects.get(pk=options['user_id'],is_active=True)
-            dataset=build_dataset(user,protocol)
+            builder=build_longitudinal_dataset if options['longitudinal'] else build_dataset
+            dataset=builder(user,protocol)
             report,bundle=evaluate(dataset,protocol,fit=options['fit'])
             if options['check_candidate']:
                 report['artifact_check']=inspect_private_candidate(options['check_candidate'],dataset,protocol)

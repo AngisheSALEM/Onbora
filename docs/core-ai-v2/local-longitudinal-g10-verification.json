@@ -1,0 +1,24 @@
+{
+  "scope": "local_sqlite_schema_only",
+  "migration": "0018_forecastcollectionpolicy_forecastanchor_and_more",
+  "private_backup_verified": true,
+  "business_table_hashes_preserved": true,
+  "raw_sqlite_driver_comparison": true,
+  "initial_mixed_driver_comparison_replaced": true,
+  "runtime": {
+    "schema_version": "runtime.g9.v1",
+    "ready": true,
+    "reasons": [],
+    "pending_migrations": 0,
+    "environment": "local"
+  },
+  "collection_enabled": false,
+  "approved_policies": 0,
+  "anchors": 0,
+  "outcomes": 0,
+  "training_performed": false,
+  "external_network_calls": 0,
+  "production_deployment": false,
+  "conversion_probability": null,
+  "withdrawal_ledger_unchanged": true
+}

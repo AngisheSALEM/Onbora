@@ -1,0 +1,11 @@
+{
+  "schema_version": "forecast.collection.g10.v1",
+  "purpose": "offline_conversion_evaluation",
+  "retention_days": 540,
+  "horizon_days": 90,
+  "partition_days": 120,
+  "raw_text_retention_days": 90,
+  "raw_text_stored": false,
+  "automatic_training": false,
+  "serving_allowed": false
+}

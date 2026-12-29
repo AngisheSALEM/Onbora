@@ -1,0 +1,123 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "forecast.longitudinal.protocol.g10.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "target": {
+      "const": "documented_win_within_horizon_of_reviewed_proposal",
+      "title": "Target",
+      "type": "string"
+    },
+    "horizon_days": {
+      "const": 90,
+      "default": 90,
+      "title": "Horizon Days",
+      "type": "integer"
+    },
+    "train_start": {
+      "title": "Train Start",
+      "type": "string"
+    },
+    "train_end": {
+      "title": "Train End",
+      "type": "string"
+    },
+    "validation_end": {
+      "title": "Validation End",
+      "type": "string"
+    },
+    "calibration_end": {
+      "title": "Calibration End",
+      "type": "string"
+    },
+    "test_end": {
+      "title": "Test End",
+      "type": "string"
+    },
+    "audit_cutoff": {
+      "title": "Audit Cutoff",
+      "type": "string"
+    },
+    "account_disjoint": {
+      "const": true,
+      "default": true,
+      "title": "Account Disjoint",
+      "type": "boolean"
+    },
+    "bootstrap_repetitions": {
+      "default": 1000,
+      "maximum": 5000,
+      "minimum": 200,
+      "title": "Bootstrap Repetitions",
+      "type": "integer"
+    },
+    "seed": {
+      "default": 1729,
+      "maximum": 4294967295,
+      "minimum": 0,
+      "title": "Seed",
+      "type": "integer"
+    },
+    "max_ece": {
+      "default": 0.1,
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "title": "Max Ece",
+      "type": "number"
+    },
+    "max_calibration_interval_width": {
+      "default": 0.2,
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "title": "Max Calibration Interval Width",
+      "type": "number"
+    },
+    "minimum_bootstrap_class_coverage": {
+      "default": 0.95,
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "title": "Minimum Bootstrap Class Coverage",
+      "type": "number"
+    },
+    "max_feature_drift": {
+      "default": 0.2,
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "title": "Max Feature Drift",
+      "type": "number"
+    },
+    "data_source": {
+      "const": "prospective_attestations",
+      "title": "Data Source",
+      "type": "string"
+    },
+    "collection_policy_hash": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Collection Policy Hash",
+      "type": "string"
+    },
+    "retention_days": {
+      "const": 540,
+      "title": "Retention Days",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema_version",
+    "target",
+    "train_start",
+    "train_end",
+    "validation_end",
+    "calibration_end",
+    "test_end",
+    "audit_cutoff",
+    "data_source",
+    "collection_policy_hash",
+    "retention_days"
+  ],
+  "title": "LongitudinalProtocol",
+  "type": "object"
+}

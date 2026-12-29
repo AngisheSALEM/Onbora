@@ -619,3 +619,12 @@ Accord explicite : « Oui j’accepte, ajoute ces résultats à notre historique
 - **Audit admis** : copie en lecture seule de 1 341 comptes, aucun événement commercial canonique ni revue terrain, partitions vides ; aucun entraînement métier ou gain statistique établi. Rejeu identique, sources et registre des retraits inchangés.
 - **Réserves maintenues** : G10 bloqué faute d’historique mature et de validation métier/statistique distincte ; toutes les probabilités restent `null`. G9 conserve ses réserves d’accès Render, d’annotation indépendante, de pilote KAM et d’exploitation réelle. Aucun déploiement ou apprentissage automatique autorisé par une preuve absente.
 - **Suite autorisée** : poursuivre la levée des réserves G9/G10 sur preuves réelles, sans fabriquer de revues, d’issues ou de résultats et sans contourner les jalons de mise en production.
+
+### Reprise des réserves G9/G10 — admission validée par l’utilisateur
+
+Accord explicite : « Oui j’accepte, ajoute ces résultats à notre historique et prépare le dispositif de données longitudinales pour débloquer G10. Continue aussi à lever les réserves de G9 et reviens avec les résultats. »
+
+- **Lot admis** : `684f839` sur `dev`, contrôle explicite de l’incompatibilité entre conservation de 90 jours, maturité et fenêtres G10 ; contrôle de l’intégrité du dataset de référence ; préparation de deux grilles privées indépendantes à partir du corpus intact.
+- **Preuves admises** : 1 679 tests backend réussis, dont 56 ciblés G10/revues ; contrats, schéma et audits validés. Copie locale de 1 341 comptes sans événement ni revue canonique, aucune migration en attente, sources et registre inchangés.
+- **Réserves admises** : G9 reste bloqué, plugin Render présent mais non authentifié, relectures et pilote KAM réels absents. G10 exige un dispositif longitudinal autorisé et un nouveau calendrier compatible ; aucun entraînement, conservation prolongée ou résultat inventé. Probabilités toujours `null`.
+- **Suite autorisée** : préparer le dispositif longitudinal G10 et poursuivre les preuves G9. La préparation ne vaut ni activation d’une nouvelle conservation, ni validation statistique, ni autorisation de bascule sans preuves.

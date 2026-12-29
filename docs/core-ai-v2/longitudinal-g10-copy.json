@@ -1,0 +1,32 @@
+{
+  "scope": "isolated_copy_only",
+  "migration": "0018_forecastcollectionpolicy_forecastanchor_and_more",
+  "applied_reversed_reapplied": true,
+  "legacy_business_tables_preserved": true,
+  "foreign_keys_valid": true,
+  "schema_drift": false,
+  "accounts": 1341,
+  "collection": {
+    "schema_version": "forecast.collection.status.g10.v1",
+    "collection_switch": false,
+    "approved_policies": 0,
+    "anchors": 0,
+    "outcomes": 0,
+    "purged_objects": 0,
+    "serving_allowed": false,
+    "conversion_probability": null
+  },
+  "runtime": {
+    "schema_version": "runtime.g9.v1",
+    "ready": true,
+    "reasons": [],
+    "pending_migrations": 0,
+    "environment": "local"
+  },
+  "training_performed": false,
+  "external_network_calls": 0,
+  "production_gate_passed": false,
+  "source_file_unchanged": true,
+  "source_logical_unchanged": true,
+  "withdrawal_ledger_unchanged": true
+}

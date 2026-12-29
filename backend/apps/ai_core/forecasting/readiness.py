@@ -8,10 +8,11 @@ def protocol_readiness(protocol):
     # Source capture is no later than the anchor; its age can only be greater.
     minimum_age=(instant(protocol.audit_cutoff)-instant(protocol.train_end)).total_seconds()/86400+protocol.horizon_days
     reasons=[]
-    if protocol.horizon_days>=MAX_SOURCE_RETENTION_DAYS:
+    retention=getattr(protocol,'retention_days',MAX_SOURCE_RETENTION_DAYS)
+    if protocol.horizon_days>=retention:
         reasons.append('horizon_reaches_source_retention')
-    if minimum_age>=MAX_SOURCE_RETENTION_DAYS:
+    if minimum_age>=retention:
         reasons.append('training_window_exceeds_source_retention')
-    return {'compatible':not reasons,'reasons':reasons,'source_retention_days':MAX_SOURCE_RETENTION_DAYS,
+    return {'compatible':not reasons,'reasons':reasons,'source_retention_days':retention,
         'minimum_training_source_age_days':minimum_age,'automatic_retention_extension':False,
         'requires_data_retention_design_review':bool(reasons)}

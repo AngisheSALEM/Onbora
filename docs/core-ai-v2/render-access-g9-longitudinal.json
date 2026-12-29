@@ -1,0 +1,12 @@
+{
+  "provider": "Render",
+  "last_checked_at_utc": "2026-12-29T16:10:04Z",
+  "plugin_tools_available": true,
+  "authenticated": false,
+  "error_code": "USER_NOT_LOGGED_IN",
+  "workspace_verified": false,
+  "services_inspected": 0,
+  "resource_mutations": 0,
+  "deployments_triggered": 0,
+  "production_gate_passed": false
+}
