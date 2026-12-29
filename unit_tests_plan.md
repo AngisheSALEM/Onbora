@@ -1,5 +1,15 @@
 # Plan de Tests Unitaires — Onbora
 
+### Core AI V2 — étape 10, prédiction conditionnelle (29 décembre 2026)
+
+- `apps.ai_core.test_forecasting_g10` : **41 nouveaux tests réussis** en 1,984 s. Protocole strict, dates conscientes du fuseau, coupure future et fenêtres incohérentes rejetées, vecteur fixe et indicateurs d’inconnues ; Brier/log loss/AP vérifiés sur valeurs connues, ex aequo, classes absentes, non-finis et incertitude de Wilson.
+- Bootstrap apparié par compte reproductible ; gain non prouvé avec un seul groupe. Fréquence lissée, logistique et calibration monotone ; quatre partitions, purge des comptes/propositions répétées, première proposition censurée non remplacée par un succès, horizons traversant les bornes et labels connus tardivement exclus. Essai complet isolé gardant la publication fermée.
+- Parcours G7 avec véritables appels de préparation/validation : proposition ouverte censurée, perte explicitement reliée, gain signé sans fuite du closing, issue tardive/antérieure, absence de liaison, preuve non vérifiée, compensation, retrait du parent même sans observations, décision corrompue et validation après coupure. Requêtes groupées en nombre constant sur plusieurs événements.
+- CLI réservée aux administrateurs actifs, audit sans apprentissage, export privé sans citation, absence de candidat faute de données, contrôle du chemin privé et invalidation après retrait des sources. Dérive incluant les inconnues et empreintes liées au protocole/instance/population ; aucun chargement du modèle dans les réponses métier.
+- **Suite complète : 1 664 tests backend réussis en 46,971 s**, réseau externe bloqué et bases dédiées. Contrats G2/Research/G5/G6/G7/G9 et douze contrôles structurels vérifiés ; aucune migration ou dérive de modèles. Audits complets : 518 fichiers Python backend, 375 fichiers UI, aucune anomalie détectée. Aucun changement ni nouvelle exécution Web/Flutter dans ce lot backend.
+- Copie locale en lecture seule : **1 341 comptes**, **0 événement canonique et 0 revue terrain**, partitions vides, **aucun entraînement métier**. Cinq requêtes sur cette copie vide de journal, rejeu identique, copie et sources conservées par empreinte, registre des retraits inchangé, aucun réseau. Voir `forecasting-g10-copy.json` et `ETAPE_10_RESULTATS.md`.
+- **G10 non franchi**, métriques réelles inconnues, aucune probabilité publiée. Seuils du protocole et exploitation prédictive soumis à validation métier/statistique distincte. Aucun pilote de production, déploiement ou apprentissage automatique ; G9 conserve ses réserves indépendantes.
+
 ### Core AI V2 — étape 9, préparation du pilote et retour arrière (29 décembre 2026)
 
 - `apps.ai_core.test_rollout_g9` : **31 tests**, contrôle par instance/version/cohorte, défaut fermé hors local, générations concurrentes refusées, preuve expirée/incomplète ou autre version/environnement rejetée, dénominateurs inconnus/non-finis et précision calculée avec rappel/intervalles ; zéro fuite ou assertion interdite tolérée. Passage général conditionné à 24 h de pilote et une revue KAM distincte de l’opérateur.

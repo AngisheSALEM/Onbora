@@ -599,3 +599,13 @@ Accord explicite : « Oui j’accepte, ajoute ces résultats à notre historique
 - **Migration admise** : 0016 appliquée/inversée/réappliquée sur copies, puis appliquée à la SQLite locale après sauvegarde privée ; cinq surfaces authentifiées répondant 200 sans créer de données G8, volumes historiques conservés et transport strict maintenu.
 - **Limites admises** : aucun déploiement de production ni worker continu ; précision indépendante, revue KAM, charge et coûts réels non établis. Les résultats sur copie ne constituent pas un pilote de production.
 - **Suite autorisée** : étape 9, préparation et vérification du pilote, comparaison V1/V2, bascule conditionnée aux gates, surveillance et retour arrière. Après avoir indiqué AWS, l’utilisateur remplace ce choix : « j’ai changé d’avis on va aller sur render ». Render est donc la nouvelle cible ; aucune preuve de déploiement actif sur cette cible n’est présumée. Accompagnement demandé : LOW. Aucun passage automatique à l’étape 10.
+
+### Résultats de l’étape 9 — admission validée par l’utilisateur
+
+Accord explicite : « Oui j’accepte, ajoute ces résultats à notre historique et passe à l’étape 10. Reviens vers moi quand tu as terminé avec les résultats. »
+
+- **Lot admis** : `3a48173` sur `dev`, contrôles de déploiement liés à la version et à la cohorte, permissions distinctes de lecture/acquisition/échange, comparaison V1/V2, surveillance, avis KAM et retour arrière sans suppression ; configuration Render et procédure de mise en service préparées.
+- **Preuves admises** : 1 623 tests backend et 25 tests Flutter réussis, build/typage Web, contrats et audits validés. Sur copie : 1 341 dossiers/index rejoués sans doublon, 1 008 écarts de couverture V1/V2 à revoir et 333 sans divergence de classification ; données historiques et sources conservées, retour à `off` vérifié. Ces écarts ne sont pas autant d’erreurs métier établies.
+- **Migration admise** : 0017 vérifiée sur copies et appliquée localement après sauvegarde privée, sans dérive ni migration en attente. Aucun pilote, avis KAM, worker continu, ressource ou déploiement Render créé artificiellement.
+- **Réserves maintenues** : G9 reste bloqué ; dernière connexion Render non authentifiée, corpus indépendant non arbitré, pilote KAM et exploitation réelle non établis. L’admission du lot technique ne vaut pas validation d’une bascule de production.
+- **Suite autorisée** : étape 10, indépendante du calendrier V2, définition de la cible et des fenêtres, dataset temporel, baselines et évaluation statistique. Publication de toute probabilité conditionnée à des preuves distinctes ; `conversion_probability` reste `null` tant que ces conditions ne sont pas satisfaites.

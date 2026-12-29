@@ -1,0 +1,18 @@
+{
+  "schema_version": "forecast.protocol.g10.v1",
+  "target": "documented_win_within_horizon_of_reviewed_proposal",
+  "horizon_days": 90,
+  "train_start": "2023-01-01T00:00:00Z",
+  "train_end": "2024-07-01T00:00:00Z",
+  "validation_end": "2025-01-01T00:00:00Z",
+  "calibration_end": "2025-07-01T00:00:00Z",
+  "test_end": "2026-12-01T00:00:00Z",
+  "audit_cutoff": "2026-12-29T00:00:00Z",
+  "account_disjoint": true,
+  "bootstrap_repetitions": 1000,
+  "seed": 1729,
+  "max_ece": 0.1,
+  "max_calibration_interval_width": 0.2,
+  "minimum_bootstrap_class_coverage": 0.95,
+  "max_feature_drift": 0.2
+}
