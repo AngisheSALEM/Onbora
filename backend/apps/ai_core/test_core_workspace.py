@@ -98,6 +98,20 @@ class AccountTrackingTests(TestCase):
         account=self.account(sector='Banque',city='Kinshasa')
         self.client.get(f'/api/ai/workspace/{account.pk}/')
         data=self.client.get(f'/api/ai/workspace/{account.pk}/').data
-        self.assertFalse(any(item['documented'] for item in data['qualification']))
+        items={item['label']:item for item in data['information']}
+        self.assertEqual(len(items),data['completeness']['total'])
+        self.assertEqual((items['Secteur']['state'],items['Secteur']['value']),('known','Banque'))
+        self.assertEqual((items['Budget']['state'],items['Budget']['value']),('missing',None))
+        self.assertTrue(items['Budget']['question'])
         self.assertTrue({'Besoin','Budget'}<=set(data['completeness']['missing']))
         self.assertEqual({item['status'] for item in data['profile']},{'declared'})
+
+    def test_sheet_clues_are_to_confirm_and_never_counted_as_known(self):
+        account=self.account(sector='Banque',city='Goma',contact_name='Mme Test',contact_role='DSI',budget_status='En arbitrage')
+        self.client.get(f'/api/ai/workspace/{account.pk}/')
+        data=self.client.get(f'/api/ai/workspace/{account.pk}/').data
+        items={item['label']:item for item in data['information']}
+        self.assertEqual((items['Décideur']['state'],items['Décideur']['value']),('to_confirm','Mme Test · DSI'))
+        self.assertEqual((items['Budget']['state'],items['Budget']['value']),('to_confirm','En arbitrage'))
+        self.assertEqual(data['completeness']['known'],2)
+        self.assertIn('Décideur',data['completeness']['missing'])

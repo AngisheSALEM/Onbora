@@ -115,8 +115,8 @@ class _CoreAccountPanelState extends State<CoreAccountPanel> {
     final public = coreRecords(data['public_information']);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _tracking(context, data),
-      _questions(context, data),
-      if (!widget.compact) _profile(context, data),
+      _information(context, data),
+      if (!widget.compact) _services(context, data),
       if (!widget.compact || public.isNotEmpty) _public(context, public),
       if (!widget.compact) _decision(context, data),
     ]);
@@ -150,27 +150,29 @@ class _CoreAccountPanelState extends State<CoreAccountPanel> {
     ]);
   }
 
-  Widget _questions(BuildContext context, CoreRecord data) {
-    final open = coreRecords(data['qualification']).where((item) => item['documented'] != true);
-    return CoreCard(title: 'Points à compléter', children: [
+  Widget _information(BuildContext context, CoreRecord data) {
+    final rows = coreRecords(data['information']);
+    return CoreCard(title: 'Informations clés', children: [
       CoreCompleteness(value: coreRecord(data['completeness'])),
-      for (final item in open) Padding(padding: const EdgeInsets.only(top: 13), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(item['label'].toString(), style: _text(context, 13, muted: true)),
-        Text(item['question'].toString(), style: _text(context, 14)),
-      ])),
+      for (final group in const [('known', 'Ce que nous savons'), ('to_confirm', 'À confirmer avec le client'), ('missing', 'Ce qu’il reste à trouver')])
+        if (rows.any((item) => item['state'] == group.$1)) ...[
+          const SizedBox(height: 21),
+          Text('${group.$2} (${rows.where((item) => item['state'] == group.$1).length})', style: _text(context, 14, strong: true)),
+          for (final item in rows.where((item) => item['state'] == group.$1)) Padding(padding: const EdgeInsets.only(top: 13), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (item['value'] == null) Text(item['label'].toString(), style: _text(context, 16, strong: true))
+            else ...[
+              Text(item['label'].toString(), style: _text(context, 13, muted: true)),
+              Text(item['value'].toString(), style: _text(context, 16, strong: true)),
+            ],
+            if (group.$1 != 'known') Text('À demander : ${item['question']}', style: _text(context, 13, muted: true)),
+          ])),
+        ],
     ]);
   }
 
-  Widget _profile(BuildContext context, CoreRecord data) {
-    final profile = coreRecords(data['profile']), services = coreRecords(data['installed_services']);
-    return CoreCard(title: 'Profil du compte', hint: 'Informations à confirmer avec le client', children: [
-      if (profile.isEmpty) Text('Aucune information de profil. Complétez la fiche du compte.', style: _text(context, 14)),
-      for (final item in profile) Padding(padding: const EdgeInsets.only(bottom: 8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${item['label']} · ${item['status'] == 'supported' ? 'Étayé' : 'Déclaré'}', style: _text(context, 13, muted: true)),
-        Text(item['value'].toString(), style: _text(context, 16, strong: true)),
-      ])),
-      const SizedBox(height: 8),
-      Text('Services installés', style: _text(context, 14, strong: true)),
+  Widget _services(BuildContext context, CoreRecord data) {
+    final services = coreRecords(data['installed_services']);
+    return CoreCard(title: 'Services installés', children: [
       if (services.isEmpty) Text('Aucun service vérifié. Relevez les équipements lors de la visite.', style: _text(context, 14, muted: true)),
       for (final service in services) Text(service['name'].toString(), style: _text(context, 14)),
     ]);

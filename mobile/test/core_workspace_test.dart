@@ -9,11 +9,12 @@ const tracking = {
 };
 const detail = {
   'next_action': 'Traiter les incidents.', 'tracking': tracking, 'completeness': {'known': 4, 'total': 8, 'missing': ['Budget']},
-  'qualification': [
-    {'label': 'Budget', 'question': 'Quel budget est prévu ?', 'documented': false},
-    {'label': 'Besoin', 'question': 'Quel problème ?', 'documented': true},
+  'information': [
+    {'label': 'Ville', 'question': 'Quelle ville ?', 'state': 'known', 'value': 'Kinshasa'},
+    {'label': 'Décideur', 'question': 'Qui décide ?', 'state': 'to_confirm', 'value': 'Mme Test'},
+    {'label': 'Budget', 'question': 'Quel budget est prévu ?', 'state': 'missing', 'value': null},
   ],
-  'profile': [{'label': 'Ville', 'value': 'Kinshasa', 'status': 'declared'}], 'installed_services': [],
+  'installed_services': [],
   'public_information': [{'text': 'Siège à Limete.', 'identity_confirmed': true, 'sources': [{'title': 'Site officiel', 'url': 'https://example.test'}]}],
   'account': {'decision': {'effective_stage': 'LEAD'}, 'recommendations': []},
 };
@@ -33,8 +34,12 @@ void main() {
     expect(find.text('Critique'), findsOneWidget);
     expect(find.text('Fiche compte · Déclaré'), findsOneWidget);
     expect(find.text('Dépassée de 49 j'), findsOneWidget);
-    expect(find.text('Quel budget est prévu ?'), findsOneWidget);
-    expect(find.text('Quel problème ?'), findsNothing);
+    expect(find.text('Ce que nous savons (1)'), findsOneWidget);
+    expect(find.text('Kinshasa'), findsOneWidget);
+    expect(find.text('Mme Test'), findsOneWidget);
+    expect(find.text('Budget'), findsOneWidget);
+    expect(find.text('À demander : Quel budget est prévu ?'), findsOneWidget);
+    expect(find.textContaining('Quelle ville ?'), findsNothing);
     expect(find.text('Informations publiques à valider'), findsOneWidget);
     expect(find.textContaining('Aucune offre éligible'), findsOneWidget);
     expect(find.textContaining('/100'), findsNothing);

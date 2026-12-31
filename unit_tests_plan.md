@@ -5,6 +5,8 @@
 - 1 719 tests backend réussis avec `ONBORA_RESEARCH_ACQUISITION_ENABLED=false` : niveaux de suivi, échéance dépassée, preuve validée qui relève sans baisser, accord entre portefeuille et radar, filtre inconnu refusé, questions ouvertes sans fausse confirmation. Lecture du portefeuille constante à 15 requêtes.
 - 41 tests Flutter réussis, dont deux nouveaux (dossier, reprise après erreur). Le test du portefeuille Intelligence commerciale est retiré avec cet écran. Build et typage Web réussis, écrans KAM, KAM Office et back-office vérifiés dans un navigateur sans erreur réseau.
 
+- Informations clés d’un compte : les huit points sont listés un par un (connu avec sa valeur, à confirmer avec l’indice de la fiche, à trouver avec sa question) ; un indice n’est jamais compté comme connu. 441 tests Core AI et 41 tests Flutter réussis.
+
 ### Convergence des interfaces Core AI
 
 - 1 717 tests backend réussis en 52,088 s : six nouveaux tests du workspace, accès inter-KAM, pagination, authentification, qualification commune, absence de tarif/probabilité inventés dans le copilote. Deux anciens tests Sales autorisant un compte non affecté deviennent des tests de refus avant création de session.

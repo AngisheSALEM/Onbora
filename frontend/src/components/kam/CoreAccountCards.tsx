@@ -56,29 +56,40 @@ export function TrackingCard({ tracking, action }: { tracking: Tracking; action:
   </section>;
 }
 
-export function QualificationCard({ data }: { data: CoreAccountDetail }) {
-  const open = data.qualification.filter(item => !item.documented);
-  return <CoreCard title="Points à compléter" hint={`${data.completeness.known} informations renseignées sur ${data.completeness.total}`}>
+const shown = (value: string | number | null) => typeof value === 'number' ? value.toLocaleString('fr-FR') : value;
+
+export function InformationCard({ data }: { data: CoreAccountDetail }) {
+  const known = data.information.filter(item => item.state === 'known');
+  const toConfirm = data.information.filter(item => item.state === 'to_confirm');
+  const missing = data.information.filter(item => item.state === 'missing');
+  const count = (rows: unknown[]) => <span className={`ml-2 font-normal tabular-nums ${muted}`}>{rows.length}</span>;
+  return <CoreCard title="Informations clés" hint={`${known.length} connues sur ${data.information.length}`}>
     <CompletenessBar value={data.completeness} />
-    {open.length ? <><h3 className="mt-6 text-[14px] font-semibold">Questions pour le prochain échange</h3>
-      <ul className="mt-3 space-y-4">{open.map(item => <li key={item.field}>
-        <p className={`text-[13px] ${muted}`}>{item.label}</p><p className="text-[14px] leading-[23px]">{item.question}</p>
-      </li>)}</ul></> : <p className="mt-4 text-[14px]">Besoin, budget, décideur et calendrier sont documentés.</p>}
+    <h3 className="mt-6 text-[14px] font-semibold">Ce que nous savons{count(known)}</h3>
+    {known.length ? <dl className="mt-3 grid gap-4 sm:grid-cols-2">{known.map(item => <div key={item.field}>
+      <dt className={`text-[13px] ${muted}`}>{item.label}</dt><dd className="mt-1 text-[16px] font-semibold">{shown(item.value)}</dd>
+    </div>)}</dl> : <p className={`mt-3 text-[14px] ${muted}`}>Aucune information enregistrée pour ce compte.</p>}
+    {toConfirm.length > 0 && <><h3 className="mt-6 text-[14px] font-semibold">À confirmer avec le client{count(toConfirm)}</h3>
+      <dl className="mt-3 grid gap-4 sm:grid-cols-2">{toConfirm.map(item => <div key={item.field}>
+        <dt className={`text-[13px] ${muted}`}>{item.label}, indiqué dans la fiche</dt>
+        <dd className="mt-1 text-[16px] font-semibold">{shown(item.value)}</dd>
+        <dd className={`mt-1 text-[13px] leading-[21px] ${muted}`}>À demander : {item.question}</dd>
+      </div>)}</dl></>}
+    {missing.length > 0 && <><h3 className="mt-6 text-[14px] font-semibold">Ce qu’il reste à trouver{count(missing)}</h3>
+      <dl className="mt-3 grid gap-4 sm:grid-cols-2">{missing.map(item => <div key={item.field}>
+        <dt className="text-[16px] font-semibold">{item.label}</dt>
+        <dd className={`mt-1 text-[13px] leading-[21px] ${muted}`}>À demander : {item.question}</dd>
+      </div>)}</dl></>}
   </CoreCard>;
 }
 
-export function ProfileCard({ data }: { data: CoreAccountDetail }) {
-  return <CoreCard title="Profil du compte" hint="Informations de la fiche, à confirmer avec le client">
-    {data.profile.length ? <dl className="grid gap-4 sm:grid-cols-2">{data.profile.map(item => <div key={item.field}>
-      <dt className={`text-[13px] ${muted}`}>{item.label}</dt>
-      <dd className="mt-1 text-[16px] font-semibold">{typeof item.value === 'number' ? item.value.toLocaleString('fr-FR') : item.value}</dd>
-      <dd className={`text-[13px] ${muted}`}>{item.status === 'supported' ? 'Étayé par une source' : 'Déclaré'}</dd>
-    </div>)}</dl> : <p className="text-[14px]">Aucune information de profil. Complétez la fiche du compte.</p>}
-    <h3 className="mt-6 text-[14px] font-semibold">Services installés</h3>
-    {data.installed_services.length ? <ul className="mt-3 space-y-3">{data.installed_services.map(service => <li key={service.id}>
+export function ServicesCard({ data }: { data: CoreAccountDetail }) {
+  const activity = data.profile.find(item => item.field === 'registry_activity');
+  return <CoreCard title="Services installés" hint={activity ? `Activité au registre : ${activity.value}` : undefined}>
+    {data.installed_services.length ? <ul className="space-y-3">{data.installed_services.map(service => <li key={service.id}>
       <p className="text-[14px] font-medium">{service.name}</p>
       <p className={`text-[13px] ${muted}`}>{[service.provider, service.contract_status === 'ACTIVE' ? 'Contrat actif' : null].filter(Boolean).join(' · ') || 'Contrat à préciser'}</p>
-    </li>)}</ul> : <p className={`mt-3 text-[14px] ${muted}`}>Aucun service vérifié. Relevez les équipements lors de la prochaine visite.</p>}
+    </li>)}</ul> : <p className={`text-[14px] ${muted}`}>Aucun service vérifié. Relevez les équipements lors de la prochaine visite.</p>}
   </CoreCard>;
 }
 

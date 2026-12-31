@@ -18,7 +18,11 @@ from .account_tracking import LEVELS,tracking_for
 
 PROFILE = {'sector':'Secteur','registry_activity':'Activité au registre','city':'Ville',
     'employee_count':'Effectif','site_count':'Nombre de sites'}
-QUALIFICATION = {'need_confirmed':('Besoin','Quel problème prioritaire souhaitez-vous résoudre ?'),
+INFORMATION = {'sector':('Secteur','Quelle est votre activité principale ?'),
+    'city':('Ville','Dans quelle ville se trouve votre siège ?'),
+    'employee_count':('Effectif','Combien de personnes travaillent dans l’entreprise ?'),
+    'site_count':('Nombre de sites','Combien de sites faut-il raccorder ou équiper ?'),
+    'need_confirmed':('Besoin','Quel problème prioritaire souhaitez-vous résoudre ?'),
     'budget_confirmed':('Budget','Quel budget est prévu pour ce projet, et sur quelle période ?'),
     'decision_maker_verified':('Décideur','Qui valide la décision et qui participe au choix ?'),
     'timeline_confirmed':('Calendrier du projet','À quelle date la solution doit-elle être en service ?')}
@@ -30,15 +34,36 @@ FOCUS = {'risk':lambda r:r['tracking']['level'] in ('HIGH','CRITICAL'),
     'review':lambda r:r['to_review']>0, 'incomplete':lambda r:r['completeness']['known']<r['completeness']['total']}
 
 
-def _completeness(dossier):
-    """Count documented discovery items; a declaration documents an item without confirming it."""
+def _leads(enterprise,records):
+    """Clues already on the account sheet: shown to be confirmed, never counted as known."""
+    if enterprise is None: return {}
+    budget=(enterprise.budget_status or '').strip()
+    contact=' · '.join(filter(None,[(enterprise.contact_name or '').strip(),(enterprise.contact_role or '').strip()]))
+    needs=[r['data']['statement'] for r in records if r['kind']=='need' and r['data']['status']=='declared']
+    return {'need_confirmed':needs[0] if needs else '','budget_confirmed':'' if budget=='Non précisé' else budget,
+        'decision_maker_verified':contact if (enterprise.contact_name or '').strip() else ''}
+
+
+def _information(dossier,enterprise=None):
+    """The expected items one by one: known with its value, to confirm with its clue, or missing with its question."""
     records=(dossier or {}).get('records',[])
-    fields={r['data']['field'] for r in records if r['kind']=='observation' and r['data']['status'] in ('declared','supported')}
-    if any(r['kind']=='need' and r['data']['status']=='confirmed' for r in records): fields.add('need_confirmed')
-    labels={'sector':'Secteur','city':'Ville','employee_count':'Effectif','site_count':'Nombre de sites',
-        **{key:label for key,(label,_) in QUALIFICATION.items()}}
-    missing=[label for key,label in labels.items() if key not in fields]
-    return {'known':len(labels)-len(missing),'total':len(labels),'missing':missing}
+    values={r['data']['field']:r['data']['value'] for r in records if r['kind']=='observation'
+        and r['data']['status'] in ('declared','supported')}
+    values.update({'need_confirmed':r['data']['statement'] for r in records if r['kind']=='need' and r['data']['status']=='confirmed'})
+    leads=_leads(enterprise,records); rows=[]
+    for field,(label,question) in INFORMATION.items():
+        value=values.get(field)
+        known=value not in (None,'',False)
+        lead=None if known else leads.get(field) or None
+        rows.append({'field':field,'label':label,'question':question,'value':('Confirmé' if value is True else value) if known else lead,
+            'state':'known' if known else 'to_confirm' if lead else 'missing'})
+    return rows
+
+
+def _completeness(information):
+    """Count known items; a declaration documents an item without confirming it."""
+    missing=[row['label'] for row in information if row['state']!='known']
+    return {'known':len(information)-len(missing),'total':len(information),'missing':missing}
 
 
 def _is_public_statement(record):
@@ -73,7 +98,7 @@ def _rows(user):
             'declared':sum(r['kind']=='observation' and r['data']['status']=='declared' and r['data']['field'] in PROFILE for r in records),
             'to_review':sum(map(_is_public_statement,records)),
             'installed_services':sum(r['kind']=='installed_service' for r in records),
-            'completeness':_completeness(dossier),'tracking':tracked[pk][1],
+            'completeness':_completeness(_information(dossier)),'tracking':tracked[pk][1],
             'sources':len((dossier or {}).get('evidence',[])),'radar':evaluate(item),
             'as_of':(dossier or {}).get('published_at'),'conversion_probability':None})
     allowed=set(visible_enterprises(user).values_list('pk',flat=True))
@@ -122,11 +147,9 @@ def _details(item,bundle):
     records=(item['dossier'] or {}).get('records',[])
     declared={r['data']['field']:r['data'] for r in records if r['kind']=='observation'
         and r['data']['status'] in ('declared','supported')}
-    bant,meddpicc=bundle['decision']['bant'],bundle['decision']['meddpicc']
+    meddpicc=bundle['decision']['meddpicc']
     return {'profile':[{'field':field,'label':label,'value':declared[field]['value'],'status':declared[field]['status']}
             for field,label in PROFILE.items() if field in declared],
-        'qualification':[{'field':field,'label':label,'question':question,'documented':field not in bant['missing']}
-            for field,(label,question) in QUALIFICATION.items()],
         'meddpicc':[{'field':field,'label':label,'documented':field not in meddpicc['missing']} for field,label in MEDDPICC.items()],
         'installed_services':[{'id':r['id'],'name':r['data']['name'],'provider':r['data'].get('provider'),
             'contract_status':r['data'].get('contract_status'),'provenance':r['data'].get('provenance')}
@@ -151,8 +174,9 @@ def account_workspace(enterprise_id,user):
         'observations':anchors.count(),'mature_observations':anchors.filter(recorded_at__lte=timezone.now()-timedelta(days=90)).count(),
         'conversion_probability':None}
     require_visible_enterprise(user,enterprise_id)
+    information=_information(item['dossier'],enterprise)
     return {'schema_version':'workspace.account.v1','account':bundle,'radar':radar,'reviews':reviews,
-        'tracking':tracking,'completeness':_completeness(item['dossier']),**_details(item,bundle),
+        'tracking':tracking,'information':information,'completeness':_completeness(information),**_details(item,bundle),
         'public_information':_public_information(enterprise,item),
         'collection':collection,'next_action':tracking['action'] if tracking['signals'] else (
             'Examiner les offres éligibles et valider la qualification.' if bundle['recommendations'] else

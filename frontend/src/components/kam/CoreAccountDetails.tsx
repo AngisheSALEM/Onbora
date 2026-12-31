@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { fetchAPI } from '@/lib/api';
 import { SkeletonBox } from '@/components/shared/SkeletonLoader';
 import { CanonicalBundleView } from './CanonicalBundleView';
-import { CoreCard, DecisionCard, ProfileCard, PublicInformationCard, QualificationCard, TrackingCard, surface } from './CoreAccountCards';
+import { CoreCard, DecisionCard, ServicesCard, PublicInformationCard, InformationCard, TrackingCard, surface } from './CoreAccountCards';
 import FieldReviewAction from './FieldReviewAction';
 import { frenchDate, type CoreAccountDetail } from './coreWorkspaceTypes';
 
@@ -31,8 +31,8 @@ export default function CoreAccountDetails({ accountId, section = 'all' }: { acc
   return <div className="space-y-4 select-text">
     {section !== 'evidence' && <>
     <TrackingCard tracking={data.tracking} action={data.next_action} />
-    <QualificationCard data={data} />
-    <ProfileCard data={data} />
+    <InformationCard data={data} />
+    <ServicesCard data={data} />
     {data.public_information.length > 0 && <PublicInformationCard data={data} />}
     </>}
     {section !== 'summary' && <>

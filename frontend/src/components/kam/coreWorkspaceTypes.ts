@@ -31,13 +31,18 @@ export interface PublicStatement {
   id: string; text: string; identity_confirmed: boolean;
   sources: { title: string; url: string; collected_at: string | null }[];
 }
+export interface InformationItem {
+  field: string; label: string; question: string;
+  state: 'known' | 'to_confirm' | 'missing';
+  value: string | number | null;
+}
 export interface CoreAccountDetail {
   account: CanonicalAccount;
   next_action: string;
   tracking: Tracking;
   completeness: Completeness;
   profile: { field: string; label: string; value: string | number; status: string }[];
-  qualification: { field: string; label: string; question: string; documented: boolean }[];
+  information: InformationItem[];
   meddpicc: { field: string; label: string; documented: boolean }[];
   installed_services: { id: string; name: string; provider: string | null; contract_status: string | null; provenance: string | null }[];
   public_information: PublicStatement[];
