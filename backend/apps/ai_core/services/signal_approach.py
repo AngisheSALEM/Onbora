@@ -41,7 +41,7 @@ EVENTS=(
      'Un financement peut accélérer des projets internes. Il ne prouve pas un budget pour nos offres.',(),
      'Quels projets ce financement va-t-il accélérer : agences, services numériques, sécurité ?'),
     ('industrial_site','Site industriel ou énergétique',
-     r'complexe minier|societe miniere|hydroelectri|centrale (solaire|electrique)|turbine|producteur independant d electricite|\busine\b',
+     r'\b\d+ mw\b|complexe minier|societe miniere|hydroelectri|centrale (solaire|electrique)|turbine|producteur independant d electricite|\busine\b',
      'Des équipements répartis sur un site peuvent demander un suivi à distance et une liaison fiable.',
      (('essentiel_m2m','Transmettre les mesures des équipements vers un outil de supervision.'),
       ('liaison_specialisee_internet','Donner au site un accès Internet dédié et supervisé.')),
