@@ -1,7 +1,7 @@
 class RecommendedPackageModel {
   final String serviceId;
   final String name;
-  final double monthlyPriceUsd;
+  final double? monthlyPriceUsd;
   final String category;
   final String pitchArgument;
   final String objectionKiller;
@@ -19,9 +19,9 @@ class RecommendedPackageModel {
 
   factory RecommendedPackageModel.fromJson(Map<String, dynamic> json) {
     return RecommendedPackageModel(
-      serviceId: json['service_id'] ?? '',
+      serviceId: json['service_id']?.toString() ?? '',
       name: json['name'] ?? '',
-      monthlyPriceUsd: (json['monthly_price_usd'] as num?)?.toDouble() ?? 0.0,
+      monthlyPriceUsd: (json['monthly_price_usd'] as num?)?.toDouble(),
       category: json['category'] ?? 'Offre Recommandée',
       pitchArgument: json['pitch_argument'] ?? '',
       objectionKiller: json['objection_killer'] ?? '',
@@ -65,8 +65,8 @@ class RecommendedPackageModel {
 class LivePropositionModel {
   final String title;
   final List<RecommendedPackageModel> recommendedPackages;
-  final double estimatedTotalMonthlyUsd;
-  final int closingReadinessScore;
+  final double? estimatedTotalMonthlyUsd;
+  final int? closingReadinessScore;
 
   LivePropositionModel({
     required this.title,
@@ -85,8 +85,8 @@ class LivePropositionModel {
     return LivePropositionModel(
       title: json['title'] ?? 'Proposition Commerciale Orange B2B',
       recommendedPackages: packages,
-      estimatedTotalMonthlyUsd: (json['estimated_total_monthly_usd'] as num?)?.toDouble() ?? 0.0,
-      closingReadinessScore: json['closing_readiness_score'] ?? 80,
+      estimatedTotalMonthlyUsd: (json['estimated_total_monthly_usd'] as num?)?.toDouble(),
+      closingReadinessScore: null,
     );
   }
 

@@ -12,6 +12,7 @@ import '../../../common/screen/widget/skeleton_loader.dart';
 import 'widget/kam_workspace_widgets.dart';
 import 'kam_appointment_screen.dart';
 import 'kam_account_workspace_screen.dart';
+import 'core_portfolio_screen.dart';
 import 'kam_analysis_edit_screen.dart';
 
 enum KamSection {
@@ -386,7 +387,7 @@ class _KamWorkspaceScreenState extends State<KamWorkspaceScreen> {
         'ALL': 'Toutes les priorités',
         'TIER_1_PRIORITY': 'Prioritaires',
         'TIER_2_PROSPECT': 'Prospects',
-        'TIER_3_NURTURING': 'À accompagner',
+        'UNQUALIFIED': 'À qualifier',
       };
     }
     if (![KamSection.accounts, KamSection.visits].contains(widget.section)) {
@@ -455,7 +456,13 @@ class _KamWorkspaceScreenState extends State<KamWorkspaceScreen> {
       itemBuilder: (context, index) {
         if (index == 0) {
           return widget.section == KamSection.accounts
-              ? _portfolio()
+              ? Column(
+                  children: [
+                    CorePortfolioCard(api: repo.api),
+                    _portfolio(),
+                    const SizedBox(height: 16),
+                  ],
+                )
               : const SizedBox.shrink();
         }
         if (index == pageRows.length + 1) {
@@ -509,9 +516,10 @@ class _KamWorkspaceScreenState extends State<KamWorkspaceScreen> {
       final cards = KamRepository.record(
         KamRepository.record(snapshot.data)['summary_cards'],
       );
-      return Wrap(
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
         spacing: 8,
-        runSpacing: 8,
         children: [
           for (final entry in {
             'b2b_accounts': 'Comptes B2B',
@@ -540,6 +548,7 @@ class _KamWorkspaceScreenState extends State<KamWorkspaceScreen> {
               },
             ),
         ],
+        ),
       );
     },
   );

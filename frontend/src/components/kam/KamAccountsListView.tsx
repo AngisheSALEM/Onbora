@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
+import CorePortfolioCard from './CorePortfolioCard';
 import KamAccountsTable from './KamAccountsTable';
 import { fetchAPI } from '@/lib/api';
 import { StrategicVisit } from './kamTypes';
@@ -133,6 +134,7 @@ export default function KamAccountsListView({
   return (
     <div className={`${styles.workspace} flex min-w-0 flex-1 flex-col gap-6 overflow-y-auto bg-background p-5 sm:p-6 lg:p-8`}>
       <h1 className="text-golden-large-title font-bold tracking-tight text-foreground">Portefeuille</h1>
+      <CorePortfolioCard />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <section aria-labelledby="kam-portfolio-accounts" className="relative isolate flex flex-col justify-between gap-8 overflow-hidden rounded-2xl bg-[var(--surface-secondary)] p-6">

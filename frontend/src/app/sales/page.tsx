@@ -5,6 +5,7 @@ import ProtectedRoute from '@/components/shared/ProtectedRoute';
 import { useAuth } from '@/context/AuthContext';
 import { fetchAPI } from '@/lib/api';
 import Logo from '@/components/shared/Logo';
+import CanonicalAccountPanel from '@/components/kam/CanonicalAccountPanel';
 import ThemeToggle from '@/components/shared/ThemeToggle';
 import { Icons } from '@/components/shared/Icons';
 
@@ -362,6 +363,7 @@ export default function SalesDashboard() {
 
         {/* Dashboard Content */}
         <main className="flex-1 w-full mx-auto p-6 md:p-8 flex flex-col justify-center transition-all duration-300 max-w-3xl">
+          {selectedEnterprise && <div className="mb-6"><CanonicalAccountPanel accountId={String(selectedEnterprise.id)} /></div>}
           
           {/* Step 1: Search & targeting */}
           {step === 'search' && (

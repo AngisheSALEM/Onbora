@@ -2,24 +2,21 @@
 Churn Radar & Upsell Business Service
 =====================================
 Domaine : KAM (Portefeuille Grands Comptes & PME)
-Rôle : Moteur de scoring déterministe auditable (health_score 0-100) enrichi par Core AI
-(explicabilité, plan d'action de rétention, catalogue Orange Business).
+Rôle : adaptateur des écrans KAM vers la politique de suivi du Core AI (account_tracking).
+Le score de santé historique (0-100) n'est conservé que comme référence de comparaison V1/V2.
 """
 
 from __future__ import annotations
 
 import logging
-from types import SimpleNamespace
 from datetime import datetime, timedelta
 from typing import Dict, Any, List, Optional
 from django.utils import timezone
-from django.db.models import Q, Prefetch, Count
+from django.db.models import Q, Count
 from django.contrib.auth import get_user_model
 
 from sales.models import Enterprise
 from kam.models import (
-    KamVisitReport,
-    KamAppointment,
     ChurnRadarAssessment,
     ChurnRadarSnapshot,
 )
@@ -359,29 +356,8 @@ class ChurnRadarService:
         Retourne le QuerySet des entreprises assignées à l'utilisateur connecté.
         Chaque utilisateur ne voit que les comptes qui lui sont attribués via assigned_kam.
         """
-        from apps.ai_core.access import visible_enterprises
-        qs = visible_enterprises(user)
-
-        now = timezone.now()
-        return qs.select_related('churn_assessment', 'crm_record').prefetch_related(
-            'installed_offers',
-            Prefetch('kam_visit_reports', queryset=KamVisitReport.objects.only(
-                'enterprise_id', 'created_at', 'executive_summary', 'raw_transcript'
-            ).order_by('-created_at')[:3], to_attr='radar_recent_reports'),
-            Prefetch('kam_appointments', queryset=KamAppointment.objects.only(
-                'enterprise_id', 'scheduled_at'
-            ).filter(scheduled_at__lte=now).order_by('-scheduled_at')[:1], to_attr='radar_past_appointments'),
-            Prefetch('kam_appointments', queryset=KamAppointment.objects.only(
-                'enterprise_id', 'scheduled_at'
-            ).filter(scheduled_at__gte=now).order_by('scheduled_at')[:1], to_attr='radar_next_appointments'),
-        )
-
-    @classmethod
-    def ensure_assessments(cls, enterprises) -> None:
-        """S'assure que chaque entreprise a son évaluation Churn Radar calculée."""
-        for ent in enterprises:
-            if not hasattr(ent, 'churn_assessment') or ent.churn_assessment is None:
-                cls.refresh_account_assessment(ent, use_ai=False)
+        from apps.ai_core.services.account_tracking import tracked_enterprises
+        return tracked_enterprises(user)
 
     @classmethod
     def get_portfolio_summary(cls, user) -> Dict[str, Any]:
@@ -391,30 +367,19 @@ class ChurnRadarService:
         - Séries temporelles 7j, 30j, 90j sans aucun dégradé
         - Liste des comptes prioritaires
         """
-        enterprises = list(cls.get_user_enterprises(user))
-        # Reads never regenerate assessments or write snapshots.
-        assessments = [SimpleNamespace(enterprise=ent, trend='STABLE',
-            upsell_opportunities=(getattr(ent, 'churn_assessment', None).upsell_opportunities
-                if getattr(ent, 'churn_assessment', None) and ent.churn_assessment.rules_version == 'risk.p0.v1' else []),
-            **cls.calculate_deterministic_health_score(ent)) for ent in enterprises]
+        from apps.ai_core.services.account_tracking import tracking_for
+        tracked = list(tracking_for(user).values())
+        enterprises = [ent for ent, _ in tracked]
         total_accounts = len(enterprises)
-        unknown_count = sum(a.health_score is None for a in assessments)
-        assessments = [a for a in assessments if a.health_score is not None]
-        high_risk_list = [a for a in assessments if a.risk_level in ['HIGH', 'CRITICAL'] or a.health_score < 40]
-        surveillance_list = [a for a in assessments if a not in high_risk_list and a.health_score < 70]
-        healthy_list = [a for a in assessments if a not in high_risk_list and a.health_score >= 70]
-
-        high_risk_count = len(high_risk_list)
-        surveillance_count = len(surveillance_list)
-        healthy_count = len(healthy_list)
-
-        renewals_list = [a for a in assessments if a.is_renewal_imminent or (a.renewal_days is not None and a.renewal_days <= 90)]
-        renewals_count = len(renewals_list)
+        levels = [tracking['level'] for _, tracking in tracked]
+        high_risk_count = sum(level in ('HIGH', 'CRITICAL') for level in levels)
+        surveillance_count, healthy_count = levels.count('MEDIUM'), levels.count('LOW')
+        unknown_count = levels.count('UNKNOWN')
+        renewals_count = sum(cls._in_renewal_window(tracking) for _, tracking in tracked)
+        no_action_count = sum(tracking['needs_next_action'] for _, tracking in tracked)
 
         from .portfolio_upsell_count import count_portfolio_upsells
         upsell_count = count_portfolio_upsells(enterprises)
-        no_action_list = [a for a in assessments if (a.days_without_action is not None and a.days_without_action >= 14) and a.next_action_at is None]
-        no_action_count = len(no_action_list)
 
         # Calcul des nouveaux comptes potentiels (prospects, récemment ajoutés, opérateurs tiers)
         new_potentials_count = 0
@@ -440,26 +405,16 @@ class ChurnRadarService:
         milestones = cls._build_chart_milestones(enterprises, healthy_count, surveillance_count, high_risk_count)
 
         # Comptes prioritaires pour le tableau d'accueil
-        priority_accounts = []
-        sorted_assessments = sorted(high_risk_list, key=lambda a: (a.health_score, -(a.days_without_action or 0)))
-        for a in sorted_assessments[:10]:
-            ent = a.enterprise
-            priority_label = 'Critique' if a.risk_level == 'CRITICAL' else 'Élevée'
-            trend_val = {'DOWN': 'En baisse', 'UP': 'En hausse'}.get(a.trend, 'Stable')
-            primary_sig = a.risk_reasons[0] if a.risk_reasons else "Aucun signal renseigné"
-            timeline_str = f"Dans {a.renewal_days} jours" if a.renewal_days is not None else "Échéance inconnue"
-
-            priority_accounts.append({
-                "id": str(ent.id),
-                "name": ent.name,
-                "priority": priority_label,
-                "healthScore": a.health_score,
-                "trend": trend_val,
-                "primarySignal": primary_sig,
-                "renewalTimeline": timeline_str,
-                "sector": ent.sector or "Grand Compte",
-                "daysWithoutAction": a.days_without_action,
-            })
+        priority_accounts = [{
+            "id": str(ent.id),
+            "name": ent.name,
+            "priority": 'Critique' if tracking['level'] == 'CRITICAL' else 'Élevée',
+            "primarySignal": tracking['signals'][0]['label'],
+            "renewalTimeline": cls._renewal_label(tracking['renewal_days']),
+            "sector": ent.sector or "",
+            "daysWithoutAction": tracking['days_without_action'],
+            "recommendedAction": tracking['action'],
+        } for ent, tracking in cls._at_risk(tracked)[:10]]
 
         # Calcul du delta (variation sur la semaine — futur : snapshots réels)
         delta_text = ""
@@ -489,7 +444,7 @@ class ChurnRadarService:
                 },
                 "renewals": {
                     "count": renewals_count,
-                    "subtitle": "Dans les 90 prochains jours"
+                    "subtitle": "Dans les 90 jours ou dépassés"
                 },
                 "upsell": {
                     "count": upsell_count,
@@ -524,76 +479,65 @@ class ChurnRadarService:
         }
         return {period: [current] for period in ("7d", "30d", "90d")}
 
+    @staticmethod
+    def _in_renewal_window(tracking) -> bool:
+        return tracking['renewal_days'] is not None and tracking['renewal_days'] <= 90
+
+    @staticmethod
+    def _renewal_label(days) -> str:
+        if days is None:
+            return "Échéance inconnue"
+        return f"Dans {days} jours" if days >= 0 else f"Dépassée de {-days} jours"
+
+    @staticmethod
+    def _at_risk(tracked):
+        rows = [row for row in tracked if row[1]['level'] in ('HIGH', 'CRITICAL')]
+        return sorted(rows, key=lambda row: (row[1]['level'] != 'CRITICAL', -len(row[1]['signals']), row[0].name))
+
     @classmethod
     def get_risk_accounts(cls, user) -> List[Dict[str, Any]]:
-        """
-        Retourne la liste des comptes à risque élevé formatée pour la page /kam/accounts/risk.
-        """
-        enterprises = list(cls.get_user_enterprises(user))
-        cls.ensure_assessments(enterprises)
-
+        """Comptes à traiter en priorité selon la politique de suivi du Core AI."""
+        from apps.ai_core.services.account_tracking import tracking_for
         results = []
-        for ent in enterprises:
-            a = getattr(ent, 'churn_assessment', None)
-            if not a:
-                continue
-
-            if a.health_score is not None and (a.health_score < 40 or a.risk_level in ['HIGH', 'CRITICAL']):
-                days_since = a.days_without_action
-                last_interaction_str = "Non renseigné" if days_since is None else (f"Il y a {days_since} jours" if days_since > 0 else "Aujourd'hui")
-                timeline_str = f"Dans {a.renewal_days} jours" if a.renewal_days is not None else "Échéance inconnue"
-                critical_signals = " • ".join(a.risk_reasons[:2]) if a.risk_reasons else "Aucun signal renseigné"
-
-                results.append({
-                    "id": f"risk-{ent.id}",
-                    "name": ent.name,
-                    "industry": ent.sector or "Télécommunications & Entreprises",
-                    "riskLevel": "Critique" if a.health_score < 40 else "Élevé",
-                    "healthScore": a.health_score,
-                    "criticalSignals": critical_signals,
-                    "lastInteraction": last_interaction_str,
-                    "renewalTimeline": timeline_str,
-                    "accountId": str(ent.id),
-                })
-
-        results.sort(key=lambda x: x["healthScore"])
+        for ent, tracking in cls._at_risk(tracking_for(user).values()):
+            days = tracking['days_without_action']
+            results.append({
+                "id": f"risk-{ent.id}",
+                "name": ent.name,
+                "industry": ent.sector or "Secteur non renseigné",
+                "riskLevel": "Critique" if tracking['level'] == 'CRITICAL' else "Élevé",
+                "criticalSignals": " • ".join(signal['label'] for signal in tracking['signals']),
+                "recommendedAction": tracking['action'],
+                "lastInteraction": "Non renseigné" if days is None else f"Il y a {days} jours" if days else "Aujourd'hui",
+                "renewalTimeline": cls._renewal_label(tracking['renewal_days']),
+                "accountId": str(ent.id),
+            })
         return results
 
     @classmethod
     def get_renewals_accounts(cls, user) -> List[Dict[str, Any]]:
-        """
-        Retourne la liste des renouvellements à surveiller formatée pour la page /kam/accounts/renewals.
-        """
-        enterprises = list(cls.get_user_enterprises(user))
-        cls.ensure_assessments(enterprises)
-
+        """Échéances enregistrées dans les 90 jours ou déjà dépassées."""
+        from datetime import date
+        from apps.ai_core.services.account_tracking import tracking_for
         results = []
-        for ent in enterprises:
-            a = getattr(ent, 'churn_assessment', None)
-            if not a:
+        for ent, tracking in tracking_for(user).values():
+            if not cls._in_renewal_window(tracking):
                 continue
-
-            # Échéance dans les 90 jours
-            if a.is_renewal_imminent or (a.renewal_days is not None and a.renewal_days <= 90):
-                end_str = ent.contract_end_date.strftime("%d/%m/%Y") if ent.contract_end_date else "Non renseignée"
-                remaining = a.renewal_days if a.renewal_days is not None else 0
-                mrr = None
-
-                status_label = "Audit de renouvellement en cours" if remaining < 45 else "Fenêtre de renégociation ouverte"
-
-                results.append({
-                    "id": f"ren-{ent.id}",
-                    "name": ent.name,
-                    "industry": ent.sector or "Services & Industrie",
-                    "renewalDate": end_str,
-                    "daysRemaining": max(1, remaining),
-                    "activeService": ent.current_connectivity or "Non renseigné",
-                    "monthlyRevenue": f"{mrr:,.0f} $".replace(",", " ") if mrr else "Non renseigné",
-                    "status": status_label,
-                    "accountId": str(ent.id),
-                })
-
-        results.sort(key=lambda x: x["daysRemaining"])
+            remaining = tracking['renewal_days']
+            end = tracking['renewal_date']
+            results.append({
+                "id": f"ren-{ent.id}",
+                "name": ent.name,
+                "industry": ent.sector or "Secteur non renseigné",
+                "renewalDate": date.fromisoformat(end).strftime("%d/%m/%Y") if end else "Non renseignée",
+                "daysRemaining": remaining,
+                "activeService": ent.current_connectivity or "Non renseigné",
+                "monthlyRevenue": "Non renseigné",
+                "status": "Échéance dépassée" if remaining < 0 else "À préparer en priorité" if remaining <= 30 else "À préparer",
+                "accountId": str(ent.id),
+            })
+        # Upcoming deadlines first, then the most recently passed ones.
+        results.sort(key=lambda row: (row["daysRemaining"] < 0, abs(row["daysRemaining"])))
         return results
 
     @classmethod
@@ -609,7 +553,6 @@ class ChurnRadarService:
            => Redirection vers les Signaux (/kam/briefing?id=...&tab=news).
         """
         enterprises = list(cls.get_user_enterprises(user))
-        cls.ensure_assessments(enterprises)
 
         results: List[Dict[str, Any]] = []
 
@@ -673,7 +616,7 @@ class ChurnRadarService:
                         "name": ent.name,
                         "industry": ent.sector or "Services & Industrie",
                         "recommendedSolution": sol_title,
-                        "estimatedPotential": "+3 500 $ / mois",
+                        "estimatedPotential": "À chiffrer",
                         "strategicAngle": pitch,
                         "category": cat,
                         "accountId": str(ent.id),
@@ -713,7 +656,7 @@ class ChurnRadarService:
                         "name": ent.name,
                         "industry": ent.sector or "Services & Industrie",
                         "recommendedSolution": sol_title,
-                        "estimatedPotential": "+2 800 $ / mois",
+                        "estimatedPotential": "À chiffrer",
                         "strategicAngle": pitch,
                         "category": cat,
                         "accountId": str(ent.id),
@@ -759,69 +702,40 @@ class ChurnRadarService:
 
     @classmethod
     def get_no_action_accounts(cls, user) -> List[Dict[str, Any]]:
-        """
-        Retourne la liste des comptes sans prochaine action formatée pour la page /kam/accounts/no-action.
-        """
-        enterprises = list(cls.get_user_enterprises(user))
-        cls.ensure_assessments(enterprises)
-
-        results = []
-        for ent in enterprises:
-            a = getattr(ent, 'churn_assessment', None)
-            if not a:
-                continue
-
-            # Inactivité >= 14 jours et pas de prochain RDV
-            if (a.days_without_action is not None and a.days_without_action >= 14) and a.next_action_at is None:
-                last_date_str = a.last_action_at.strftime("%d/%m/%Y") if a.last_action_at else "01/09/2026"
-                contact_stakeholder = ent.contact_name or ent.contact_role or "Direction Générale"
-                rec_action = a.retention_plan.get("action") if a.retention_plan else "Planifier un appel d'introduction et audit télécoms"
-
-                results.append({
-                    "id": f"na-{ent.id}",
-                    "name": ent.name,
-                    "industry": ent.sector or "Industrie & Services",
-                    "daysWithoutAction": a.days_without_action,
-                    "lastContactDate": last_date_str,
-                    "lastContactChannel": "Compte-rendu KAM" if a.last_action_at else "Non renseigné",
-                    "keyStakeholder": contactStakeholder if (contactStakeholder := contact_stakeholder) else "Décideur IT",
-                    "recommendedAction": rec_action,
-                    "accountId": str(ent.id),
-                })
-
-        results.sort(key=lambda x: -x["daysWithoutAction"])
+        """Comptes déjà rencontrés, sans prochain rendez-vous depuis au moins 14 jours."""
+        from datetime import datetime as dt
+        from apps.ai_core.services.account_tracking import tracking_for
+        results = [{
+            "id": f"na-{ent.id}",
+            "name": ent.name,
+            "industry": ent.sector or "Secteur non renseigné",
+            "daysWithoutAction": tracking['days_without_action'],
+            "lastContactDate": timezone.localtime(dt.fromisoformat(tracking['last_action_at'])).strftime("%d/%m/%Y"),
+            "lastContactChannel": "Agenda ou compte rendu",
+            "keyStakeholder": ent.contact_name or ent.contact_role or "Contact non renseigné",
+            "recommendedAction": tracking['action'] or "Planifier le prochain rendez-vous.",
+            "accountId": str(ent.id),
+        } for ent, tracking in tracking_for(user).values() if tracking['needs_next_action']]
+        results.sort(key=lambda row: -row["daysWithoutAction"])
         return results
 
     @classmethod
-    def get_account_radar_detail(cls, enterprise_id: int) -> Dict[str, Any]:
-        """
-        Retourne le détail complet du Radar de Churn pour une entreprise spécifique.
-        """
-        enterprise = Enterprise.objects.filter(id=enterprise_id).first()
-        if not enterprise:
-            return {"error": f"Entreprise #{enterprise_id} introuvable"}
-
-        assessment = getattr(enterprise, 'churn_assessment', None)
-        if not assessment or assessment.rules_version != 'risk.p0.v1':
-            assessment = cls.refresh_account_assessment(enterprise, use_ai=False)
-
+    def get_account_radar_detail(cls, enterprise_id: int, user) -> Dict[str, Any]:
+        """Suivi d'un compte : même politique que le portefeuille et le dossier de référence."""
+        from apps.ai_core.services.account_tracking import tracking_for
+        enterprise, tracking = tracking_for(user, [enterprise_id])[enterprise_id]
         return {
             "enterprise_id": enterprise.id,
             "enterprise_name": enterprise.name,
             "sector": enterprise.sector,
-            "health_score": assessment.health_score,
-            "churn_risk_score": assessment.churn_risk_score,
-            "risk_level": assessment.risk_level,
-            "priority_level": assessment.priority_level,
-            "trend": assessment.trend,
-            "risk_reasons": assessment.risk_reasons,
-            "retention_plan": assessment.retention_plan,
-            "upsell_opportunities": assessment.upsell_opportunities,
-            "days_without_action": assessment.days_without_action,
-            "is_renewal_imminent": assessment.is_renewal_imminent,
-            "renewal_days": assessment.renewal_days,
-            "last_action_at": assessment.last_action_at.isoformat() if assessment.last_action_at else None,
-            "next_action_at": assessment.next_action_at.isoformat() if assessment.next_action_at else None,
-            "ai_scored_at": assessment.ai_scored_at.isoformat() if assessment.ai_scored_at else None,
-            "rules_version": assessment.rules_version,
+            "risk_level": tracking['level'],
+            "basis": tracking['basis'],
+            "signals": tracking['signals'],
+            "risk_reasons": [signal['label'] for signal in tracking['signals']],
+            "recommended_action": tracking['action'],
+            "days_without_action": tracking['days_without_action'],
+            "renewal_days": tracking['renewal_days'],
+            "last_action_at": tracking['last_action_at'],
+            "next_action_at": tracking['next_action_at'],
+            "rules_version": tracking['schema_version'],
         }

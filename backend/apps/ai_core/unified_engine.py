@@ -145,156 +145,20 @@ class UnifiedCoreAIEngine:
             "Valider les besoins avec le client avant de proposer une solution."]
         return res
 
-    def resynthesize_briefing(
-        self,
-        enterprise_name: str,
-        key_facts: list,
-        contradictions: list,
-        gaps: list,
-        current_overview: str = "",
-        current_solutions: list = None
-    ) -> dict:
-        """
-        Regénère dynamiquement la synthèse exécutive et recalcule les solutions Orange Business
-        recommandées suite aux modifications / ajouts manuels effectués par le KAM.
-        """
-        key_facts_str = "\n".join([f"- {f}" for f in key_facts]) if key_facts else "Non spécifié."
-        contradictions_str = "\n".join([f"- {c}" for c in contradictions]) if contradictions else "Aucune."
-        gaps_str = "\n".join([f"- {g}" for g in gaps]) if gaps else "Aucune."
-
-        system_instruction = (
-            "Tu es le moteur Core AI d'Orange Business RDC. Tu assistes les Key Account Managers (KAM). "
-            "À partir des faits vérifiés, contradictions et manques renseignés, produis une synthèse commerciale "
-            "exécutive percutante (1 à 2 paragraphes continus, sans puces ni tirets) et sélectionne 2 à 4 "
-            "solutions Orange Business RDC parfaitement ciblées. "
-            "Réponds UNIQUEMENT en JSON valide avec les clés 'overview' et 'recommended_solutions'."
-        )
-
-        prompt = (
-            f"Entreprise : {enterprise_name}\n\n"
-            f"Faits vérifiés :\n{key_facts_str}\n\n"
-            f"Contradictions & Points de vigilance :\n{contradictions_str}\n\n"
-            f"Informations manquantes / Enjeux :\n{gaps_str}\n\n"
-            "Format JSON attendu :\n"
-            "{\n"
-            '  "overview": "Texte complet de la synthèse réactualisée...",\n'
-            '  "recommended_solutions": [\n'
-            '    {\n'
-            '      "name": "Nom de la solution Orange",\n'
-            '      "category": "Connectivité / Réseaux / Cyber / Cloud / Monétique",\n'
-            '      "description": "Explication claire de la valeur pour le client",\n'
-            '      "sla": "SLA 99.9% · GTR 4h"\n'
-            '    }\n'
-            '  ]\n'
-            "}"
-        )
-
-        try:
-            ai_res = self._call_gemini_json(prompt, system_instruction=system_instruction)
-            if ai_res and isinstance(ai_res, dict) and ai_res.get("overview"):
-                solutions = ai_res.get("recommended_solutions", [])
-                if isinstance(solutions, list) and len(solutions) > 0:
-                    return {
-                        "overview": ai_res["overview"].strip(),
-                        "recommended_solutions": solutions
-                    }
-                return {
-                    "overview": ai_res["overview"].strip(),
-                    "recommended_solutions": current_solutions or []
-                }
-        except Exception:
-            pass
-
-        return self._fallback_resynthesize(enterprise_name, key_facts, contradictions, gaps, current_overview, current_solutions)
-
-    def _fallback_resynthesize(
-        self,
-        enterprise_name: str,
-        key_facts: list,
-        contradictions: list,
-        gaps: list,
-        current_overview: str = "",
-        current_solutions: list = None
-    ) -> dict:
-        """Génération locale intelligente de repli pour la synthèse et les solutions adaptées."""
-        facts_summary = " ".join([f.rstrip('.') + '.' for f in key_facts[:3]]) if key_facts else ""
-        vigilance_summary = f" Une attention spécifique doit être portée sur : {'; '.join(contradictions[:2])}." if contradictions else ""
-        gaps_summary = f" L'entretien ciblera en priorité la clarification de : {', '.join(gaps[:2])}." if gaps else ""
-
-        overview = f"{enterprise_name} présente une dynamique commerciale active. {facts_summary}{vigilance_summary}{gaps_summary}"
-        if not overview.strip():
-            overview = current_overview or f"{enterprise_name} : acteur stratégique nécessitant une infrastructure de connectivité et de sécurité résiliente."
-
-        # Détection contextuelle des solutions adaptées
-        full_context = f"{enterprise_name} {' '.join(key_facts)} {' '.join(contradictions)} {' '.join(gaps)}".lower()
-        solutions = []
-
-        # 1. Connectivité dédiée (socle obligatoire)
-        solutions.append({
-            "name": "Fibre Dédiée Pro 100 Mbps",
-            "category": "Connectivité",
-            "description": "Liaison symétrique sécurisée avec débit garanti et supervision proactive 24/7.",
-            "sla": "SLA 99.9% · GTR 4h"
-        })
-
-        # 2. Multi-sites / SD-WAN
-        if any(w in full_context for w in ["site", "agence", "filiale", "réseau", "katanga", "lubumbashi", "goma"]):
-            solutions.append({
-                "name": "SD-WAN Managé Multi-Sites",
-                "category": "Réseaux",
-                "description": "Interconnexion résiliente avec routage applicatif intelligent et chiffrement IPsec.",
-                "sla": "Supervision 24/7"
-            })
-
-        # 3. Cybersécurité & Vigilance
-        if any(w in full_context for w in ["sécurité", "fraude", "vigilance", "usurpation", "cyber", "fuite", "banque", "rccm"]):
-            solutions.append({
-                "name": "CyberSOC 24/7 & Firewall Managé",
-                "category": "Cybersécurité",
-                "description": "Protection périmétrique avancée, filtrage des menaces et détection d'intrusions.",
-                "sla": "Alerte < 15 min"
-            })
-
-        # 4. Monétique / Paiements
-        if any(w in full_context for w in ["banque", "finance", "paiement", "monnaie", "salaire", "collecte"]):
-            solutions.append({
-                "name": "Orange Money B2B & API Bulk Payments",
-                "category": "Monétique",
-                "description": "Paiement de salaires en masse et encaissement sécurisé par API.",
-                "sla": "Disponibilité 99.9%"
-            })
-
-        # S'il n'y a que 1 ou 2 solutions, ajouter le Cloud
-        if len(solutions) < 3:
-            solutions.append({
-                "name": "Cloud Backup Datacenter Kinshasa",
-                "category": "Cloud & Hébergement",
-                "description": "Sauvegarde automatique et hébergement souverain en Datacenter Tier III.",
-                "sla": "RPO 1h · RTO 2h"
-            })
-
-        return {
-            "overview": overview.strip(),
-            "recommended_solutions": solutions
-        }
-
     # -------------------------------------------------------------------------
     # 1.B TECHNICAL SPECIFICATIONS & FIELD INSTALLATION SHEET
     # -------------------------------------------------------------------------
     def generate_technical_sheet(
         self, enterprise: Any, solutions=None, confirmed_needs=None, installed_offers=None, kam_user=None
     ) -> dict:
-        """Build a draft from supplied evidence; provisioning values require technical validation."""
-        if solutions is None:
-            solutions = []
-            if hasattr(enterprise, "pre_call_briefings"):
-                briefing = enterprise.pre_call_briefings.first()
-                if briefing and briefing.analysis_data:
-                    solutions = briefing.analysis_data.get("recommended_solutions", [])
-        if confirmed_needs is None:
-            needs, _ = self._extract_real_and_predicted_needs(enterprise)
-            confirmed_needs = [item["need"] for item in needs]
-        return self._fallback_technical_sheet(enterprise, solutions, confirmed_needs, installed_offers, kam_user)
+        from .services.core_workspace import scoped_account
+        if kam_user is None:
+            return self._fallback_technical_sheet(enterprise,[],[],[],None)
+        bundle=scoped_account(enterprise.pk,kam_user,purpose='company_sheet')
+        data=self._fallback_technical_sheet(enterprise,bundle['recommendations'],
+            [c['text'] for c in bundle['claims'] if c['kind']=='need' and c['status']=='confirmed'],
+            [],kam_user)
+        return {**data,'canonical':bundle}
 
     def _fallback_technical_sheet(self, enterprise, solutions, confirmed_needs, installed_offers=None, kam_user=None):
         return {

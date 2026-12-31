@@ -92,6 +92,7 @@ export default function KamSidebar({
   }, [pathname]);
 
   const navItems = [
+    {id:'signals' as KamView,href:'/kam/core',label:'Intelligence commerciale',icon:Icons.FileText},
     {
       id: 'accounts' as KamView,
       href: '/kam/accounts',

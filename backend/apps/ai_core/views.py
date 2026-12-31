@@ -113,6 +113,9 @@ class AILeadScoringView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request) -> Response:
+        if isinstance(request.data,dict) and request.data.get('enterprise_id') is not None:
+            from .services.core_workspace import scoped_account
+            return Response(scoped_account(request.data['enterprise_id'],request.user)['decision'])
         try:
             inp = LeadScoringInput(**request.data)
             engine = get_unified_core_ai().lead_scoring_engine
@@ -128,6 +131,10 @@ class AIChurnRadarView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request) -> Response:
+        if isinstance(request.data,dict) and request.data.get('enterprise_id') is not None:
+            from .services.core_rollout import pilot_scope
+            from .services.canonical_radar import radar_for
+            with pilot_scope(): return Response(radar_for(request.user,request.data['enterprise_id']))
         try:
             inp = ChurnRadarInput(**request.data)
             engine = get_unified_core_ai().churn_radar_engine
@@ -143,6 +150,9 @@ class AISalesEnrichmentView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request) -> Response:
+        if isinstance(request.data,dict) and request.data.get('enterprise_id') is not None:
+            from .services.core_workspace import scoped_account
+            return Response(scoped_account(request.data['enterprise_id'],request.user,purpose='recommendations'))
         try:
             inp = SalesEnrichmentInput(**request.data)
             engine = get_unified_core_ai().sales_enrichment_engine

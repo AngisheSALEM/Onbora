@@ -3,6 +3,7 @@ import '../data/kam_repository.dart';
 import 'kam_workspace_screen.dart';
 import 'kam_appointment_screen.dart';
 import 'widget/kam_workspace_widgets.dart';
+import 'widget/core_account_panel.dart';
 
 class KamAccountWorkspaceScreen extends StatelessWidget {
   final KamRecord account;
@@ -23,6 +24,8 @@ class KamAccountWorkspaceScreen extends StatelessWidget {
     body: ListView(
       padding: const EdgeInsets.all(24),
       children: [
+        CoreAccountPanel(load:()=>kamRepository().api.get('/api/ai/workspace/$accountId/')),
+        const SizedBox(height:24),
         Text(
           account['location']?.toString() ?? '',
           style: const TextStyle(fontSize: 13, height: 1.618),

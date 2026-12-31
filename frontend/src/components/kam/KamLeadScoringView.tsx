@@ -5,6 +5,8 @@ import { Icons } from '@/components/shared/Icons';
 import { fetchAPI } from '@/lib/api';
 import Pagination from '@/components/kam/Pagination';
 import { SkeletonBox } from '@/components/shared/SkeletonLoader';
+import { CompletenessBar, LevelBadge } from './CoreAccountCards';
+import type { Completeness, TrackingLevel } from './coreWorkspaceTypes';
 
 interface ScoreDriver {
   factor: string;
@@ -28,7 +30,19 @@ interface ScoredLead {
   contact_name: string;
   contact_role: string;
   is_visited: boolean;
+  completeness: Completeness;
+  to_review: number;
+  tracking_level: TrackingLevel;
 }
+
+type LeadFilter = 'ALL' | 'PRIORITY' | 'RISK' | 'REVIEW';
+const MATCHES: Record<LeadFilter, (lead: ScoredLead) => boolean> = {
+  ALL: () => true,
+  PRIORITY: lead => lead.lead_score !== null,
+  RISK: lead => lead.tracking_level === 'CRITICAL' || lead.tracking_level === 'HIGH',
+  REVIEW: lead => lead.to_review > 0,
+};
+const FILTER_LABELS: Record<LeadFilter, string> = { ALL: 'Tous', PRIORITY: 'Priorité établie', RISK: 'À risque', REVIEW: 'Informations à valider' };
 
 interface KamLeadScoringViewProps {
   onOpenPreCallForLead?: (accountId: number) => void;
@@ -38,7 +52,7 @@ export default function KamLeadScoringView({ onOpenPreCallForLead }: KamLeadScor
   const [leads, setLeads] = useState<ScoredLead[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [tierFilter, setTierFilter] = useState<'ALL' | 'TIER_1_PRIORITY' | 'TIER_2_PROSPECT' | 'TIER_3_NURTURING'>('ALL');
+  const [tierFilter, setTierFilter] = useState<LeadFilter>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
   const fetchLeads = useCallback(async (signal?: AbortSignal) => {
@@ -68,7 +82,7 @@ export default function KamLeadScoringView({ onOpenPreCallForLead }: KamLeadScor
 
   const filteredLeads = useMemo(() => {
     return leads.filter(l => {
-      const matchTier = tierFilter === 'ALL' || l.scoring_tier === tierFilter;
+      const matchTier = MATCHES[tierFilter](l);
       const matchSearch = l.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         l.sector.toLowerCase().includes(searchQuery.toLowerCase()) ||
         l.city.toLowerCase().includes(searchQuery.toLowerCase());
@@ -83,61 +97,26 @@ export default function KamLeadScoringView({ onOpenPreCallForLead }: KamLeadScor
 
   const totalPages = Math.ceil(filteredLeads.length / pageSize) || 1;
 
-  const tier1Count = leads.filter(l => l.scoring_tier === 'TIER_1_PRIORITY').length;
-  const knownMrr = leads.filter(lead => lead.estimated_mrr_usd != null);
-  const totalPipelineMrr = knownMrr.reduce((acc, lead) => acc + (lead.estimated_mrr_usd ?? 0), 0);
-  const competitorLeadsCount = leads.filter(l => l.current_operator.toLowerCase() !== 'orange').length;
+  const indicators = [
+    ['Comptes à qualifier', leads.filter(lead => lead.lead_score === null).length],
+    ['Priorité établie', leads.filter(MATCHES.PRIORITY).length],
+    ['Avec informations à valider', leads.filter(MATCHES.REVIEW).length],
+  ] as const;
 
   return (
     <div className="flex-1 flex flex-col h-full bg-[#ECEAE5] dark:bg-[#242124] overflow-y-auto p-6 md:p-8 select-none transition-colors duration-300">
       
-      {/* 1. TOP HEADER & KPI CARDS */}
-      <div className="mb-6 space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          
-
-      
-        
-        </div>
-
-        {/* 3 Summary KPIs (60-30-10 Apple Design) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#2F2C30] shadow-none space-y-1">
-            <span className="text-[11px] font-semibold text-[#6E6C67] dark:text-[#A1A1AA] uppercase tracking-wider">
-              Leads Tier 1 (Priorité Haute)
-            </span>
-            <div className="text-2xl font-extrabold text-zinc-900 dark:text-white flex items-center gap-2">
-              <span>{tier1Count} comptes</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-500/10 text-[#787570]">
-                Score &ge; 75
-              </span>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#2F2C30] shadow-none space-y-1">
-            <span className="text-[11px] font-semibold text-[#6E6C67] dark:text-[#A1A1AA] uppercase tracking-wider">
-              Potentiel MRR documenté
-            </span>
-            <div className="text-2xl font-extrabold text-[#787570]">
-              {knownMrr.length ? `${totalPipelineMrr.toLocaleString('fr-FR')} USD/mois` : 'Non renseigné'}
-            </div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#2F2C30] shadow-none space-y-1">
-            <span className="text-[11px] font-semibold text-[#6E6C67] dark:text-[#A1A1AA] uppercase tracking-wider">
-              Comptes Concurrence à Convertir
-            </span>
-            <div className="text-2xl font-extrabold text-zinc-900 dark:text-white">
-              {competitorLeadsCount} prospects
-            </div>
-          </div>
-        </div>
+      <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+        {indicators.map(([label, value]) => <div key={label} className="rounded-[26px] bg-white p-6 dark:bg-[#2F2C30]">
+          <span className="text-[13px] text-zinc-500 dark:text-zinc-400">{label}</span>
+          {loading ? <SkeletonBox className="mt-2" height={42} width={80} /> : <div className="mt-2 text-[26px] font-semibold tabular-nums text-zinc-900 dark:text-white">{value.toLocaleString('fr-FR')}</div>}
+        </div>)}
       </div>
 
       {/* 2. FILTER & SEARCH TOOLBAR */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-6">
         <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
-          {(['ALL', 'TIER_1_PRIORITY', 'TIER_2_PROSPECT', 'TIER_3_NURTURING'] as const).map((tier) => (
+          {(Object.keys(FILTER_LABELS) as LeadFilter[]).map((tier) => (
             <button
               key={tier}
               onClick={() => { setTierFilter(tier); setCurrentPage(1); }}
@@ -147,10 +126,7 @@ export default function KamLeadScoringView({ onOpenPreCallForLead }: KamLeadScor
                   : 'bg-[#FFFFFF] dark:bg-[#2F2C30] text-zinc-700 dark:text-zinc-300 hover:bg-[#ECEAE5] dark:hover:bg-[#3B373D]'
               }`}
             >
-              {tier === 'ALL' && `Tous (${leads.length})`}
-              {tier === 'TIER_1_PRIORITY' && `Tier 1 Prioritaire (${tier1Count})`}
-              {tier === 'TIER_2_PROSPECT' && `Tier 2 Prospection (${leads.filter(l => l.scoring_tier === 'TIER_2_PROSPECT').length})`}
-              {tier === 'TIER_3_NURTURING' && `Tier 3 Nurturing (${leads.filter(l => l.scoring_tier === 'TIER_3_NURTURING').length})`}
+              {FILTER_LABELS[tier]} ({leads.filter(MATCHES[tier]).length.toLocaleString('fr-FR')})
             </button>
           ))}
         </div>
@@ -191,7 +167,6 @@ export default function KamLeadScoringView({ onOpenPreCallForLead }: KamLeadScor
         <div className="space-y-4">
           <div className="space-y-4">
             {paginatedLeads.map((lead) => {
-              const isTier1 = lead.scoring_tier === 'TIER_1_PRIORITY';
               return (
                 <div
                   key={lead.enterprise_id}
@@ -199,17 +174,10 @@ export default function KamLeadScoringView({ onOpenPreCallForLead }: KamLeadScor
                 >
                   {/* Left: Score Gauge & Enterprise Info */}
                   <div className="flex items-start gap-4 flex-1">
-                    <div
-                      className={`w-14 h-14 rounded-2xl flex flex-col items-center justify-center shrink-0 font-extrabold ${
-                        isTier1
-                          ? 'bg-[#55524E] text-white'
-                          : lead.scoring_tier === 'TIER_2_PROSPECT'
-                          ? 'bg-black/5 dark:bg-white/10 text-zinc-800 dark:text-zinc-200'
-                          : 'bg-black/5 dark:bg-white/5 text-zinc-400'
-                      }`}
-                    >
-                      <span className="text-lg leading-none">{lead.lead_score ?? '—'}</span>
-                      <span className="text-[10px] uppercase tracking-wider opacity-80">Score</span>
+                    <div className="w-24 shrink-0 space-y-2">
+                      <span className="block text-[21px] font-semibold tabular-nums text-zinc-900 dark:text-white">{lead.completeness.known}/{lead.completeness.total}</span>
+                      <CompletenessBar value={lead.completeness} />
+                      <span className="block text-[11px] text-zinc-500 dark:text-zinc-400">renseignées</span>
                     </div>
 
                     <div className="space-y-1.5 flex-1">
@@ -223,27 +191,16 @@ export default function KamLeadScoringView({ onOpenPreCallForLead }: KamLeadScor
                         <span className="text-[10px] font-semibold text-[#6E6C67] dark:text-[#A1A1AA]">
                           • {lead.city}
                         </span>
-                        <span className="text-[10px] font-semibold text-zinc-500">
-                          • Opérateur actuel : <strong className="text-zinc-800 dark:text-zinc-200">{lead.current_operator}</strong>
-                        </span>
+                        <LevelBadge level={lead.tracking_level} />
                       </div>
 
-                      {/* Score Drivers Tags */}
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        {lead.score_drivers.map((drv, idx) => (
-                          <span
-                            key={idx}
-                            className="text-[10px] font-medium px-2 py-0.5 rounded-lg bg-[#ECEAE5] dark:bg-[#3B373D] text-zinc-700 dark:text-zinc-300"
-                          >
-                            <strong className="text-[#787570] mr-1">{drv.points}</strong>
-                            {drv.factor}
-                          </span>
-                        ))}
-                      </div>
+                      <p className="text-[13px] leading-[21px] text-zinc-500 dark:text-zinc-400">
+                        {lead.completeness.missing.length ? `À compléter : ${lead.completeness.missing.join(', ')}` : 'Dossier complet'}{lead.to_review > 0 ? ` · ${lead.to_review} information(s) publique(s) à valider` : ''}
+                      </p>
 
                       {/* Recommended Approach */}
                       <div className="text-xs text-zinc-700 dark:text-zinc-300 pt-1">
-                        <span className="font-semibold text-zinc-900 dark:text-white">Angle d&apos;attaque recommandé : </span>
+                        <span className="font-semibold text-zinc-900 dark:text-white">Prochaine action : </span>
                         {lead.recommended_approach}
                       </div>
                     </div>
@@ -251,14 +208,7 @@ export default function KamLeadScoringView({ onOpenPreCallForLead }: KamLeadScor
 
                   {/* Right: Revenue Estimate & Action CTA */}
                   <div className="flex md:flex-col items-center md:items-end justify-between gap-3 shrink-0 pt-3 md:pt-0 ">
-                    <div className="text-right">
-                      <span className="text-[10px] font-bold text-[#6E6C67] dark:text-[#A1A1AA] uppercase tracking-wider block">
-                        Potentiel MRR
-                      </span>
-                      <span className="text-sm font-extrabold text-[#787570]">
-                        {lead.estimated_mrr_usd == null ? 'Non renseigné' : `${lead.estimated_mrr_usd.toLocaleString('fr-FR')} $/mois`}
-                      </span>
-                    </div>
+                    {lead.lead_score !== null && <div className="text-right"><span className="block text-[11px] text-zinc-500">Priorité</span><span className="text-[16px] font-semibold tabular-nums">{lead.lead_score}</span></div>}
 
                     {onOpenPreCallForLead && (
                       <button
@@ -281,7 +231,7 @@ export default function KamLeadScoringView({ onOpenPreCallForLead }: KamLeadScor
             onPageChange={setCurrentPage}
             totalItems={filteredLeads.length}
             pageSize={pageSize}
-            itemName="leads prioritaires"
+            itemName="comptes"
           />
         </div>
       )}

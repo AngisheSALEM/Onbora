@@ -228,7 +228,12 @@ void main() {
     Get.put(KamRepository(api));
     await tester.pumpWidget(const MaterialApp(home: KamWorkspaceScreen()));
     await tester.pumpAndSettle();
+    // The shared dossier comes first; the account list and its tools follow it.
+    await tester.scrollUntilVisible(find.text('Rawbank'), 120, scrollable: find.byType(Scrollable).last);
     await tester.tap(find.text('Rawbank'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Analyse avant rendez-vous'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Analyse avant rendez-vous'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Analyse avant rendez-vous'));
     await tester.pumpAndSettle();

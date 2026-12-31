@@ -340,9 +340,9 @@ class B2BNewsFeedService:
                 "enterprise_name": enterprise.name,
                 "account_id": f"account-{enterprise.id}",
                 "sector": enterprise.sector or "Services B2B",
-                "health_score": getattr(assessment, 'health_score', 80),
-                "risk_level": getattr(assessment, 'risk_level', 'LOW'),
-                "overall_score": comp_data.get("overall_score_a", 60),
+                "health_score": None,
+                "risk_level": getattr(assessment, 'risk_level', 'UNKNOWN'),
+                "overall_score": comp_data.get("overall_score_a"),
                 "headline": comp_data.get("headline", ""),
                 "message": f"Compte {enterprise.name} rattaché à votre portefeuille KAM et analysé par Core AI."
             }
@@ -350,19 +350,9 @@ class B2BNewsFeedService:
         # Extraction des données clés
         company_name = item.discovered_company_name or item.title[:50]
         
-        # Extraction du nombre de salariés
-        size_str = item.discovered_size or "25 salariés"
-        emp_match = re.search(r'(\d+)', size_str)
-        employee_count = int(emp_match.group(1)) if emp_match else 25
-
-        if 'fintech' in (item.discovered_sector or '').lower() or 'finance' in (item.discovered_sector or '').lower():
-            estimated_revenue = 350000.00
-        elif employee_count >= 100:
-            estimated_revenue = 1200000.00
-        elif employee_count >= 50:
-            estimated_revenue = 600000.00
-        else:
-            estimated_revenue = 200000.00
+        # Une découverte web n'établit ni effectif, ni chiffre d'affaires, ni contact.
+        emp_match = re.search(r'(\d+)', item.discovered_size or '')
+        employee_count = int(emp_match.group(1)) if emp_match else None
 
         # Plaque par défaut
         plaque_obj = Plaque.objects.filter(is_active=True).first()
@@ -372,10 +362,8 @@ class B2BNewsFeedService:
             name=company_name,
             website=item.discovered_website or None,
             sector=item.discovered_sector or 'Tertiaire & Services',
-            approximate_size=item.discovered_size or f"{employee_count} salariés",
+            approximate_size=item.discovered_size or '',
             employee_count=employee_count,
-            site_count=1,
-            annual_revenue=estimated_revenue,
             location=item.discovered_location or 'Kinshasa',
             commune='Gombe' if 'gombe' in (item.discovered_location or '').lower() else 'Kinshasa',
             city='Kinshasa',
@@ -385,8 +373,6 @@ class B2BNewsFeedService:
             assigned_entity='KAM_OFFICE',
             assigned_kam=user,
             assigned_at=timezone.now(),
-            contact_name="Direction Générale",
-            contact_role="Directeur Général & Fondateur",
             current_connectivity="",
             conversion_status='PROSPECT',
         )
@@ -424,9 +410,9 @@ class B2BNewsFeedService:
             "enterprise_name": enterprise.name,
             "account_id": f"account-{enterprise.id}",
             "sector": enterprise.sector or "Fintech & Paiements Numériques",
-            "health_score": getattr(assessment, 'health_score', 85),
-            "risk_level": getattr(assessment, 'risk_level', 'LOW'),
-            "overall_score": comp_data.get("overall_score_a", 60),
+            "health_score": None,
+            "risk_level": getattr(assessment, 'risk_level', 'UNKNOWN'),
+            "overall_score": comp_data.get("overall_score_a"),
             "headline": comp_data.get("headline", ""),
             "message": f"Entreprise {enterprise.name} calculée par Core AI et intégrée à votre portefeuille avec succès."
         }

@@ -1,4 +1,5 @@
 from django.urls import path
+from .services.core_workspace_views import CorePortfolioView,CoreAccountWorkspaceView
 from .services.field_review_views import FieldReviewCreateView,FieldReviewDetailView,FieldReviewValidationView,FieldReviewRebaseView
 from .services.account_render_views import AccountRenderView,AccountRenderPdfView
 from .services.commercial_decision_views import AccountQualificationView, QualificationDecisionView, ProposalApprovalView
@@ -27,6 +28,8 @@ from .views import (
 )
 
 urlpatterns = [
+    path('workspace/',CorePortfolioView.as_view(),name='core_workspace'),
+    path('workspace/<int:enterprise_id>/',CoreAccountWorkspaceView.as_view(),name='core_account_workspace'),
     path('dossiers/<int:enterprise_id>/field-reviews/',FieldReviewCreateView.as_view()),
     path('field-reviews/<uuid:review_id>/',FieldReviewDetailView.as_view()),
     path('field-reviews/<uuid:review_id>/validate/',FieldReviewValidationView.as_view()),

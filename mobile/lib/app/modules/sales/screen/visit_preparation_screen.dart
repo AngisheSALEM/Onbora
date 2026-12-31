@@ -2,6 +2,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controller/sales_controller.dart';
+import '../../../core/api/api_client.dart';
+import '../../kam/screen/widget/core_account_panel.dart';
 import 'widget/credit_risk_badge.dart';
 import 'widget/deal_share_modal.dart';
 import '../../catalog/screen/widget/roi_simulator_modal.dart';
@@ -179,6 +181,12 @@ class _VisitPreparationScreenState extends State<VisitPreparationScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (enterprise != null)
+                  CoreAccountPanel(
+                    key: ValueKey('core-${enterprise.id}'),
+                    compact: true,
+                    load: () => Get.find<ApiClient>().get('/api/ai/workspace/${enterprise.id}/'),
+                  ),
                 // ==========================================
                 // 1. PRÉSENTATION DE L'ENTREPRISE
                 // ==========================================

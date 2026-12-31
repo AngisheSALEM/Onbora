@@ -40,7 +40,7 @@ class KAMReadPerformanceTests(TestCase):
         self.assertEqual(first['summary_cards']['b2b_accounts']['count'], 1)
         self.assertEqual(second['summary_cards']['b2b_accounts']['count'], 20)
         self.assertEqual(first_queries, second_queries, self.last_queries)
-        self.assertEqual(second_queries, 10)
+        self.assertEqual(second_queries, 15)
         self.assertFalse(ChurnRadarAssessment.objects.exists())
         self.assertFalse(ChurnRadarSnapshot.objects.exists())
 

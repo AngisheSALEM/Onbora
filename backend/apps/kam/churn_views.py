@@ -78,7 +78,7 @@ class AccountRadarDetailView(APIView):
         enterprise = visible_enterprises(request.user).filter(id=enterprise_id).first()
         if not enterprise:
             return Response({"error": "Entreprise introuvable ou non assignée"}, status=status.HTTP_404_NOT_FOUND)
-        detail = ChurnRadarService.get_account_radar_detail(enterprise_id)
+        detail = ChurnRadarService.get_account_radar_detail(enterprise_id, request.user)
         return Response(detail, status=status.HTTP_200_OK)
 
 

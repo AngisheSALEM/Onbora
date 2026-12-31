@@ -12,7 +12,6 @@ interface RiskAccountRow {
   name: string;
   industry: string;
   riskLevel: 'Critique' | 'Élevé';
-  healthScore: number;
   criticalSignals: string;
   lastInteraction: string;
   renewalTimeline: string;
@@ -104,14 +103,13 @@ export default function RiskAccountsDetailPage() {
               <tr className="border-b border-black/5 dark:border-white/5 text-[11px] font-semibold text-zinc-400 dark:text-zinc-500">
                 <th className="pb-3 font-semibold">Compte & Secteur</th>
                 <th className="pb-3 font-semibold">Niveau de risque</th>
-                <th className="pb-3 font-semibold">Score santé</th>
-                <th className="pb-3 font-semibold">Signal principal</th>
+                <th className="pb-3 font-semibold">Signaux relevés</th>
                 <th className="pb-3 font-semibold">Dernier échange</th>
                 <th className="pb-3 font-semibold">Échéance</th>
               </tr>
             </thead>
             <tbody>
-              {apiAccounts !== null && !loadError && filtered.length === 0 && <tr><td colSpan={6} className="py-8 text-center text-sm text-zinc-500">Aucun compte à risque élevé dans votre portefeuille.</td></tr>}
+              {apiAccounts !== null && !loadError && filtered.length === 0 && <tr><td colSpan={5} className="py-8 text-center text-sm text-zinc-500">Aucun compte à risque élevé dans votre portefeuille.</td></tr>}
               {filtered.map((acc) => (
                 <tr
                   key={acc.id}
@@ -130,9 +128,6 @@ export default function RiskAccountsDetailPage() {
                     <span className="inline-block px-2 py-0.5 rounded text-[11px] font-medium border-0 bg-black/5 dark:bg-white/10 text-zinc-700 dark:text-zinc-300">
                       {acc.riskLevel}
                     </span>
-                  </td>
-                  <td className="py-3.5 text-xs text-zinc-700 dark:text-zinc-300 font-medium pr-4">
-                    {acc.healthScore}/100
                   </td>
                   <td className="py-3.5 text-xs text-zinc-600 dark:text-zinc-400 pr-4 max-w-xs">
                     {acc.criticalSignals}

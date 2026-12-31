@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Icons } from '@/components/shared/Icons';
 import { fetchAPI } from '@/lib/api';
 import Pagination from './Pagination';
+import { SkeletonBox } from '@/components/shared/SkeletonLoader';
 
 interface ChurnAlert {
   id: string;
@@ -11,7 +12,8 @@ interface ChurnAlert {
   enterprise_name: string;
   sector: string;
   churn_risk_level: 'CRITICAL' | 'HIGH' | 'MEDIUM';
-  churn_score: number;
+  churn_score: number | null;
+  basis?: 'declared' | 'validated';
   at_stake_monthly_revenue_usd: number | null;
   signals_detected: string[];
   retention_action_plan: {
@@ -36,6 +38,7 @@ interface UpsellOpportunity {
 interface RadarData {
   critical_churn_count: number;
   high_churn_count: number;
+  medium_churn_count?: number;
   churn_alerts: ChurnAlert[];
   total_upsell_potential_mrr: number | null;
   upsell_opportunities: UpsellOpportunity[];
@@ -79,8 +82,8 @@ export default function KamChurnRadarView() {
   };
 
   const copyRetentionPlan = (alert: ChurnAlert) => {
-    const text = `PLAN DE RÉTENTION D'URGENCE — ${alert.enterprise_name}
-Urgence : ${alert.retention_action_plan.urgency}
+    const text = `PLAN D'ACTION : ${alert.enterprise_name}
+Délai : ${alert.retention_action_plan.urgency === 'IMMEDIATE_48H' ? '48 heures' : '7 jours'}
 Chiffre en jeu : ${alert.at_stake_monthly_revenue_usd == null ? 'Non renseigné' : `${alert.at_stake_monthly_revenue_usd} USD/mois`}
 
 Signaux détectés :
@@ -88,9 +91,6 @@ ${alert.signals_detected.map(s => `- ${s}`).join('\n')}
 
 Action recommandée :
 ${alert.retention_action_plan.action}
-
-Argumentaire :
-"${alert.retention_action_plan.recommended_talk_track}"
 `;
     navigator.clipboard.writeText(text);
     setCopiedId(alert.id);
@@ -137,7 +137,7 @@ Argumentaire :
             disabled={loading}
             className="p-2.5 bg-[#FFFFFF] dark:bg-[#2F2C30] hover:bg-[#ECEAE5] dark:hover:bg-[#3B373D] text-zinc-700 dark:text-zinc-200 rounded-2xl transition-colors cursor-pointer self-start md:self-auto"
           >
-            <Icons.RefreshCw size={16} className={loading ? "animate-spin text-[#787570]" : ""} />
+            <Icons.RefreshCw size={16} className={loading ? "opacity-40" : ""} />
           </button>
         </div>
 
@@ -181,12 +181,7 @@ Argumentaire :
 
       {/* 2. MAIN CONTENT AREA */}
       {loading ? (
-        <div className="flex-1 flex flex-col items-center justify-center p-12">
-         
-          <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">
-            Analyse des signaux faibles sur le portefeuille...
-          </span>
-        </div>
+        <div aria-busy="true" className="space-y-4"><SkeletonBox height={220} /><SkeletonBox height={220} /></div>
       ) : error ? (
         <div className="p-8 rounded-3xl bg-[#FFFFFF] dark:bg-[#2F2C30] text-center max-w-md mx-auto my-auto space-y-3">
           <Icons.AlertTriangle size={32} className="text-zinc-600 dark:text-zinc-300 mx-auto" />
@@ -199,8 +194,8 @@ Argumentaire :
           {totalChurnItems === 0 ? (
             <div className="p-12 text-center bg-[#FFFFFF] dark:bg-[#2F2C30] rounded-3xl space-y-2">
               <Icons.CheckCircle size={32} className="text-zinc-600 dark:text-zinc-300 mx-auto" />
-              <h4 className="text-sm font-bold text-zinc-900 dark:text-white">Aucun risque critique détecté</h4>
-              <p className="text-xs text-zinc-500">Tous vos comptes sont sous surveillance nominale.</p>
+              <h4 className="text-sm font-bold text-zinc-900 dark:text-white">Aucun signal à traiter</h4>
+              <p className="text-xs text-zinc-500">Aucun incident, difficulté ou échéance proche dans les données renseignées.</p>
             </div>
           ) : (
             <>
@@ -220,11 +215,11 @@ Argumentaire :
                             {alert.enterprise_name}
                           </h3>
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-500/10 text-zinc-600 dark:text-zinc-300 uppercase tracking-wider">
-                            {alert.churn_risk_level === 'CRITICAL' ? 'Risque Critique' : 'Risque Élevé'}
+                            {alert.churn_risk_level === 'CRITICAL' ? 'Risque critique' : alert.churn_risk_level === 'HIGH' ? 'Risque élevé' : 'À surveiller'}
                           </span>
                         </div>
                         <span className="text-[11px] text-[#6E6C67] dark:text-[#A1A1AA]">
-                          Secteur : {alert.sector} • En jeu : <strong className="text-zinc-900 dark:text-white">{alert.at_stake_monthly_revenue_usd == null ? 'Non renseigné' : `${alert.at_stake_monthly_revenue_usd} $/mois`}</strong>
+                          Secteur : {alert.sector || 'Non renseigné'} • {alert.basis === 'validated' ? 'Signaux validés' : 'Signaux déclarés'} • En jeu : <strong className="text-zinc-900 dark:text-white">{alert.at_stake_monthly_revenue_usd == null ? 'Non renseigné' : `${alert.at_stake_monthly_revenue_usd} $/mois`}</strong>
                         </span>
                       </div>
                     </div>
@@ -241,7 +236,7 @@ Argumentaire :
                   {/* Signals List */}
                   <div className="space-y-1.5">
                     <span className="text-[10px] font-bold text-[#6E6C67] dark:text-[#A1A1AA] uppercase tracking-wider">
-                      Signaux de désengagement détectés
+                      Signaux relevés
                     </span>
                     <div className="space-y-1">
                       {alert.signals_detected.map((sig, idx) => (
@@ -260,15 +255,15 @@ Argumentaire :
                   <div className="p-4 rounded-2xl bg-[#ECEAE5] dark:bg-[#3B373D] space-y-1.5">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-extrabold text-zinc-900 dark:text-white uppercase tracking-wide">
-                        Plan d&apos;action de fidélisation ({alert.retention_action_plan.urgency})
+                        {alert.retention_action_plan.urgency === 'IMMEDIATE_48H' ? 'À traiter sous 48 h' : 'À planifier sous 7 jours'}
                       </span>
                     </div>
                     <p className="text-xs text-zinc-700 dark:text-zinc-300">
                       <strong>Action recommandée :</strong> {alert.retention_action_plan.action}
                     </p>
-                    <p className="text-[11px] text-zinc-600 dark:text-zinc-400 italic">
-                      Argument d&apos;impact : &ldquo;{alert.retention_action_plan.recommended_talk_track}&rdquo;
-                    </p>
+                    {alert.retention_action_plan.recommended_talk_track && <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
+                      Argument : {alert.retention_action_plan.recommended_talk_track}
+                    </p>}
                   </div>
                 </div>
               ))}
@@ -291,7 +286,7 @@ Argumentaire :
             <div className="p-12 text-center bg-[#FFFFFF] dark:bg-[#2F2C30] rounded-3xl space-y-2">
               <Icons.TrendingUp size={32} className="text-[#787570] mx-auto" />
               <h4 className="text-sm font-bold text-zinc-900 dark:text-white">Aucune opportunité disponible</h4>
-              <p className="text-xs text-zinc-500">Les opportunités d&apos;expansion apparaîtront ici.</p>
+              <p className="text-xs text-zinc-500">Les offres apparaissent ici dès que leurs règles d’éligibilité et le besoin du client sont validés.</p>
             </div>
           ) : (
             <>

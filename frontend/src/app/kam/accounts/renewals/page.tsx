@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useKamContext } from '@/components/kam/KamContext';
 import { Icons } from '@/components/shared/Icons';
 import { fetchAPI } from '@/lib/api';
+import { renewalLabel } from '@/components/kam/coreWorkspaceTypes';
 
 interface RenewalAccountRow {
   id: string;
@@ -47,7 +48,7 @@ export default function RenewalsDetailPage() {
     const standardCount = (apiAccounts ?? []).filter((a) => a.daysRemaining > 45).length;
     setFilterOptions([
       { id: 'ALL', label: 'Toutes les échéances', count: (apiAccounts ?? []).length },
-      { id: 'URGENT', label: 'Moins de 45 jours', count: urgentCount },
+      { id: 'URGENT', label: 'Dépassées ou sous 45 jours', count: urgentCount },
       { id: 'STANDARD', label: '45 à 90 jours', count: standardCount },
     ]);
     return () => {
@@ -89,7 +90,7 @@ export default function RenewalsDetailPage() {
             Renouvellements à surveiller
           </h1>
           <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-            {filtered.length} contrat{filtered.length > 1 ? 's' : ''} arrivant à échéance sous 90 jours
+            {filtered.length} contrat{filtered.length > 1 ? 's' : ''} à échéance dépassée ou sous 90 jours
           </p>
         </div>
       </div>
@@ -129,7 +130,7 @@ export default function RenewalsDetailPage() {
                   </td>
                   <td className="py-3.5 pr-4">
                     <span className="inline-block px-2 py-0.5 rounded text-[11px] font-medium border-0 bg-black/5 dark:bg-white/10 text-zinc-700 dark:text-zinc-300">
-                      Dans {acc.daysRemaining} jours
+                      {renewalLabel(acc.daysRemaining)}
                     </span>
                   </td>
                   <td className="py-3.5 text-xs text-zinc-600 dark:text-zinc-400 pr-4">

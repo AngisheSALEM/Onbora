@@ -1,5 +1,16 @@
 # Plan de Tests Unitaires — Onbora
 
+### Suivi unique et cartes Core AI — 31 décembre 2026
+
+- 1 719 tests backend réussis avec `ONBORA_RESEARCH_ACQUISITION_ENABLED=false` : niveaux de suivi, échéance dépassée, preuve validée qui relève sans baisser, accord entre portefeuille et radar, filtre inconnu refusé, questions ouvertes sans fausse confirmation. Lecture du portefeuille constante à 15 requêtes.
+- 42 tests Flutter réussis, dont trois nouveaux (dossier, reprise après erreur, filtre du portefeuille). Build et typage Web réussis, écrans KAM, KAM Office et back-office vérifiés dans un navigateur sans erreur réseau.
+
+### Convergence des interfaces Core AI
+
+- 1 717 tests backend réussis en 52,088 s : six nouveaux tests du workspace, accès inter-KAM, pagination, authentification, qualification commune, absence de tarif/probabilité inventés dans le copilote. Deux anciens tests Sales autorisant un compte non affecté deviennent des tests de refus avant création de session.
+- Build Web et TypeScript réussis ; analyse Flutter des quatre fichiers modifiés sans anomalie. Audits complets design 382 fichiers et architecture 532 fichiers réussis. Aucun schéma modifié.
+- API locale authentifiée : portefeuille et compte HTTP 200, périmètre 1 341 comptes ; faits et besoins non documentés restent inconnus. Aucune activation G9/G10 et aucun déploiement distant.
+
 ### Dispositif longitudinal G10 et suite G9 — 29 décembre 2026
 
 - **1 711 tests backend réussis en 49,788 s**, soit 32 nouveaux tests longitudinaux depuis `684f839`. Premier lot ciblé : 115 tests G7/G10 réussis en 11,699 s, avant ajout du refus d’export individuel. Bases isolées, réseau externe fermé ; aucun entraînement métier, label client ou faux avis KAM créé.

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Icons } from '@/components/shared/Icons';
+import CoreAccountDetails from '@/components/kam/CoreAccountDetails';
 import { EnterpriseItem } from './backofficeTypes';
 
 interface BackofficeAccountDetailModalProps {
@@ -17,7 +18,7 @@ export default function BackofficeAccountDetailModal({
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-      <div className="bg-[#F6F5F2] dark:bg-[#2D2A2D] rounded-3xl p-6 w-full max-w-lg border border-black/5 dark:border-white/5 shadow-2xl flex flex-col gap-4">
+      <div className="bg-[#F6F5F2] dark:bg-[#2D2A2D] rounded-3xl p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto border border-black/5 dark:border-white/5 shadow-2xl flex flex-col gap-4">
         <div className="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
           <div>
             <h3 className="font-extrabold text-sm text-[#242124] dark:text-white">{account.name}</h3>
@@ -35,7 +36,7 @@ export default function BackofficeAccountDetailModal({
           <div className="bg-white dark:bg-[#363336] p-3 rounded-2xl border border-black/5 dark:border-white/5 flex flex-col">
             <span className="text-[10px] text-[#6E6C67] dark:text-[#A1A1AA]">Secteur & Ville</span>
             <span className="font-semibold text-[#242124] dark:text-white">
-              {account.sector || 'SOHO'} • {account.city}
+              {account.sector || 'Secteur non renseigné'} • {account.city}
             </span>
           </div>
           <div className="bg-white dark:bg-[#363336] p-3 rounded-2xl border border-black/5 dark:border-white/5 flex flex-col">
@@ -47,7 +48,7 @@ export default function BackofficeAccountDetailModal({
           <div className="bg-white dark:bg-[#363336] p-3 rounded-2xl border border-black/5 dark:border-white/5 flex flex-col">
             <span className="text-[10px] text-[#6E6C67] dark:text-[#A1A1AA]">Contact Principal</span>
             <span className="font-semibold text-[#242124] dark:text-white">
-              {account.contact_name || 'Direction'}
+              {account.contact_name || 'Non renseigné'}
             </span>
             <span className="text-[10px] text-[#787570]">{account.contact_phone || 'Aucun numéro'}</span>
           </div>
@@ -59,15 +60,7 @@ export default function BackofficeAccountDetailModal({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#363336] p-3 rounded-2xl border border-black/5 dark:border-white/5 flex flex-col gap-1 text-xs">
-          <span className="text-[10px] text-[#6E6C67] dark:text-[#A1A1AA]">Solution Proposée & Concurrence</span>
-          <div className="flex items-center justify-between mt-1">
-            <span className="font-semibold text-[#787570]">{account.recommended_solution || 'Pack Fibre TPE'}</span>
-            <span className="text-[10px] text-zinc-500 font-medium">
-              Actuel : {account.current_operator || 'Inconnu'}
-            </span>
-          </div>
-        </div>
+        <CoreAccountDetails key={account.id} accountId={Number(account.id)} compact />
 
         <div className="pt-2 flex justify-end">
           <button

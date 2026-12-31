@@ -1,5 +1,6 @@
 "use client";
 
+import CoreNavigationEntry from '@/components/shared/CoreNavigationEntry';
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -110,6 +111,7 @@ export default function BackofficeSidebar() {
 
         {/* Navigation List */}
         <nav className="flex flex-col gap-1.5">
+          <CoreNavigationEntry space="backoffice" collapsed={isSidebarCollapsed} />
           {BACKOFFICE_NAV_ITEMS.map((item) => {
             const isActive = isItemActive(item);
             const Icon = item.icon;

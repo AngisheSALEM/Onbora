@@ -11,7 +11,8 @@ import KamAccountComparisonSection from './KamAccountComparisonSection';
 import KamAccountNewsTab from './KamAccountNewsTab';
 import KamCrmHistory from './KamCrmHistory';
 import KamAccountHistoryTab from './KamAccountHistoryTab';
-import { CanonicalBundleView, type CanonicalAccount } from './CanonicalAccountPanel';
+import { CanonicalBundleView, type CanonicalAccount } from './CanonicalBundleView';
+import CoreAccountDetails from './CoreAccountDetails';
 
 // ============================================================================
 // DATA TYPES
@@ -956,7 +957,8 @@ ${(ai?.gaps || []).map((g) => `- ${g}`).join('\n')}
       ) : briefingData ? (
         <div className={`${visibleTab === 'news' || visibleTab === 'compare' ? 'max-w-5xl' : 'max-w-4xl'} mx-auto w-full pb-12 transition-all`}>
           {briefingData.human_notes && <p role="status" className="mb-4 text-[14px] leading-[23px] text-zinc-500">Vos notes sont enregistrées et restent à valider dans le dossier.</p>}
-          {briefingData.canonical && (visibleTab === 'brief' || visibleTab === 'details') && <div className="mb-6"><CanonicalBundleView bundle={briefingData.canonical} /></div>}
+          {briefingData.canonical && visibleTab === 'brief' && !isEditing && <div className="mb-6"><CoreAccountDetails key={`${selectedAccountId}-${briefingData.canonical.dossier_version}`} accountId={Number(selectedAccountId.replace('account-', ''))} compact /></div>}
+          {briefingData.canonical && visibleTab === 'details' && <div className="mb-6"><CanonicalBundleView bundle={briefingData.canonical} /></div>}
 
           {/* ========================================================================= */}
           {/* TAB 1: SINGLE CARD (LIKE A WORD DOCUMENT) - RÉSUMÉ ET SOLUTIONS            */}
@@ -979,7 +981,7 @@ ${(ai?.gaps || []).map((g) => `- ${g}`).join('\n')}
                       Les notes sont conservées pour validation. Les faits et les offres du dossier restent soumis à leurs preuves.
                     </p>
                   </div>
-                ) : overviewMatchesFacts ? (
+                ) : summaryOverview && summaryOverview === briefingData.canonical?.overview?.trim() ? null : overviewMatchesFacts ? (
                   <ul aria-label="Informations sur l’entreprise" className="list-disc space-y-2 pl-5 text-golden-body-sm text-zinc-800 select-text dark:text-zinc-200">
                     {summaryFacts.map((fact, index) => (
                       <li key={index}><BriefingFactText text={fact} /></li>

@@ -1,0 +1,15 @@
+{
+  "scope": "local_authenticated_api",
+  "portfolio_status": 200,
+  "summary": {
+    "accounts": 1341,
+    "documented_accounts": 1,
+    "supported_facts": 0,
+    "confirmed_needs": 0,
+    "accounts_with_sources": 1,
+    "risk_accounts": 0
+  },
+  "account_status": 200,
+  "conversion_probability": null,
+  "production_deployment": false
+}

@@ -238,6 +238,8 @@ class ProcessLiveCopilotTurnUseCase(BaseUseCase[Tuple[int, str, Any], LiveCopilo
     """
     def execute(self, params: Tuple[int, str, Any]) -> LiveCopilotTurnDTO:
         enterprise_id, new_transcript_chunk, user = params
+        from apps.ai_core.access import require_visible_enterprise
+        require_visible_enterprise(user,enterprise_id)
 
         try:
             enterprise = Enterprise.objects.get(pk=enterprise_id)
@@ -270,6 +272,7 @@ class ProcessLiveCopilotTurnUseCase(BaseUseCase[Tuple[int, str, Any], LiveCopilo
             accumulated_needs=session.detected_needs,
             accumulated_objections=session.detected_objections,
             existing_packages=existing_packages,
+            enterprise_id=enterprise.pk,user=user,
         )
 
         session.detected_needs = live_res.get("detected_needs", [])
@@ -296,6 +299,8 @@ class ToggleLivePackageUseCase(BaseUseCase[Tuple[int, str, bool, Any], Dict[str,
     """
     def execute(self, params: Tuple[int, str, bool, Any]) -> Dict[str, Any]:
         enterprise_id, service_id, checked, user = params
+        from apps.ai_core.access import require_visible_enterprise
+        require_visible_enterprise(user, enterprise_id)
 
         try:
             enterprise = Enterprise.objects.get(pk=enterprise_id)
@@ -316,16 +321,15 @@ class ToggleLivePackageUseCase(BaseUseCase[Tuple[int, str, bool, Any], Dict[str,
 
         prop = session.live_proposition or {}
         packages = prop.get("recommended_packages", [])
-        total_monthly = 0.0
-
         for pkg in packages:
             if pkg.get("service_id") == service_id:
                 pkg["checked"] = checked
-            if pkg.get("checked", True):
-                total_monthly += float(pkg.get("monthly_price_usd", 0.0))
+        prices = [pkg.get("monthly_price_usd") for pkg in packages if pkg.get("checked", True)]
+        # An unknown price makes the total unknown; it is never counted as zero.
+        total_monthly = round(sum(prices), 2) if prices and None not in prices else None
 
         prop["recommended_packages"] = packages
-        prop["estimated_total_monthly_usd"] = round(total_monthly, 2)
+        prop["estimated_total_monthly_usd"] = total_monthly
         session.live_proposition = prop
         session.save()
 
