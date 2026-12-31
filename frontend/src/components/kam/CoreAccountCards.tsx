@@ -5,7 +5,7 @@ import {
   type Completeness, type CoreAccountDetail, type Tracking, type TrackingLevel,
 } from './coreWorkspaceTypes';
 
-export const surface = 'rounded-[26px] bg-white p-6 text-zinc-900 dark:bg-[#2F2C30] dark:text-zinc-100';
+export const surface = 'rounded-xl bg-white p-6 text-zinc-900 dark:bg-[#2F2C30] dark:text-zinc-100';
 const muted = 'text-zinc-500 dark:text-zinc-400';
 
 export function CoreCard({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {

@@ -100,7 +100,7 @@ export default function KamOfficeAccountDetailModal({
           </div>
         </div>
 
-        <CoreAccountDetails key={account.id} accountId={Number(account.id)} compact />
+        <CoreAccountDetails key={account.id} accountId={Number(account.id)} section="summary" />
 
         {/* KAM Affecté */}
         <div className="bg-white dark:bg-[#363336] p-3.5 rounded-2xl border border-black/5 dark:border-white/5 flex items-center justify-between text-xs">

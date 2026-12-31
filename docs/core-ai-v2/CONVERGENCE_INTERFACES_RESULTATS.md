@@ -24,3 +24,7 @@ Les chiffres de la section précédente décrivent l'état avant cette suite.
 - **Mobile** : carte et écran Intelligence commerciale, dossier enrichi dans la fiche KAM, version courte dans la préparation de visite Sales.
 - **Vérifications** : 1 719 tests backend, 42 tests Flutter, build et typage Web, audits design et architecture réussis. Cinq tests de recherche supposent `ONBORA_RESEARCH_ACQUISITION_ENABLED=false` et échouent si la configuration locale l'active.
 - **Reste hors du Core** : la liste des opportunités de vente additionnelle provient encore du comparateur et des actualités ; `sync_service.py` écrit encore les anciens champs de score ; les totaux KAM Office et back-office utilisent un périmètre différent (503 contre 449, 921 contre 892).
+
+## Correction du 31 décembre 2026, à la demande de l'utilisateur
+
+La page « Intelligence commerciale », ses entrées de menu, sa carte du portefeuille KAM et KAM Office et son équivalent mobile sont retirés ; les sections précédentes qui les décrivent sont historiques. Les informations individuelles sont sur la page de chaque compte, ouverte depuis Comptes : « Synthèse & Solutions » (suivi, questions, profil, informations publiques) et « Faits & Vigilance » (décision, dossier de référence, validation terrain).

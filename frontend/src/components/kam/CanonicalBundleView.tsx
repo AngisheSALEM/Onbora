@@ -26,7 +26,7 @@ const label = (value: string) => labels[value] || value;
 const date = (value: string) => new Date(value).toLocaleDateString('fr-FR');
 
 export function CanonicalBundleView({ bundle }: { bundle: CanonicalAccount }) {
-  return <section aria-label="Dossier de référence" className="select-text rounded-[26px] bg-white p-6 text-[14px] leading-[23px] text-zinc-900 dark:bg-[#2F2C30] dark:text-zinc-100">
+  return <section aria-label="Dossier de référence" className="select-text rounded-xl bg-white p-6 text-[14px] leading-[23px] text-zinc-900 dark:bg-[#2F2C30] dark:text-zinc-100">
     <h3 className="text-[21px] font-semibold leading-[34px]">Dossier de référence</h3>
     <p className="text-[13px] text-zinc-500">Version {bundle.dossier_version} · Sources au {date(bundle.as_of)}</p>
     <p className="mt-3 font-medium text-[#4F6CE8]">{STAGE_LABELS[bundle.decision.effective_stage] ?? bundle.decision.effective_stage} · {label(bundle.decision.qualification_status)}</p>

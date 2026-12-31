@@ -1,6 +1,5 @@
 "use client";
 
-import CoreNavigationEntry from '@/components/shared/CoreNavigationEntry';
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -126,7 +125,6 @@ export default function AdminSidebar() {
 
         {/* Navigation items */}
         <nav className="flex flex-col gap-1">
-          <CoreNavigationEntry space="admin" collapsed={isCollapsed} />
           {ADMIN_NAV_ITEMS.map((item) => {
             const active = isItemActive(item);
             const count = item.countKey ? counts[item.countKey] : undefined;

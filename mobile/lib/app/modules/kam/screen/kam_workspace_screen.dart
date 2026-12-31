@@ -12,7 +12,6 @@ import '../../../common/screen/widget/skeleton_loader.dart';
 import 'widget/kam_workspace_widgets.dart';
 import 'kam_appointment_screen.dart';
 import 'kam_account_workspace_screen.dart';
-import 'core_portfolio_screen.dart';
 import 'kam_analysis_edit_screen.dart';
 
 enum KamSection {
@@ -456,13 +455,7 @@ class _KamWorkspaceScreenState extends State<KamWorkspaceScreen> {
       itemBuilder: (context, index) {
         if (index == 0) {
           return widget.section == KamSection.accounts
-              ? Column(
-                  children: [
-                    CorePortfolioCard(api: repo.api),
-                    _portfolio(),
-                    const SizedBox(height: 16),
-                  ],
-                )
+              ? _portfolio()
               : const SizedBox.shrink();
         }
         if (index == pageRows.length + 1) {

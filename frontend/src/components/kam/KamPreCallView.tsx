@@ -11,7 +11,7 @@ import KamAccountComparisonSection from './KamAccountComparisonSection';
 import KamAccountNewsTab from './KamAccountNewsTab';
 import KamCrmHistory from './KamCrmHistory';
 import KamAccountHistoryTab from './KamAccountHistoryTab';
-import { CanonicalBundleView, type CanonicalAccount } from './CanonicalBundleView';
+import type { CanonicalAccount } from './CanonicalBundleView';
 import CoreAccountDetails from './CoreAccountDetails';
 
 // ============================================================================
@@ -957,8 +957,8 @@ ${(ai?.gaps || []).map((g) => `- ${g}`).join('\n')}
       ) : briefingData ? (
         <div className={`${visibleTab === 'news' || visibleTab === 'compare' ? 'max-w-5xl' : 'max-w-4xl'} mx-auto w-full pb-12 transition-all`}>
           {briefingData.human_notes && <p role="status" className="mb-4 text-[14px] leading-[23px] text-zinc-500">Vos notes sont enregistrées et restent à valider dans le dossier.</p>}
-          {briefingData.canonical && visibleTab === 'brief' && !isEditing && <div className="mb-6"><CoreAccountDetails key={`${selectedAccountId}-${briefingData.canonical.dossier_version}`} accountId={Number(selectedAccountId.replace('account-', ''))} compact /></div>}
-          {briefingData.canonical && visibleTab === 'details' && <div className="mb-6"><CanonicalBundleView bundle={briefingData.canonical} /></div>}
+          {briefingData.canonical && visibleTab === 'brief' && !isEditing && <div className="mb-6"><CoreAccountDetails key={`${selectedAccountId}-${briefingData.canonical.dossier_version}`} accountId={Number(selectedAccountId.replace('account-', ''))} section="summary" /></div>}
+          {briefingData.canonical && visibleTab === 'details' && <div className="mb-6"><CoreAccountDetails key={`evidence-${selectedAccountId}-${briefingData.canonical.dossier_version}`} accountId={Number(selectedAccountId.replace('account-', ''))} section="evidence" /></div>}
 
           {/* ========================================================================= */}
           {/* TAB 1: SINGLE CARD (LIKE A WORD DOCUMENT) - RÉSUMÉ ET SOLUTIONS            */}

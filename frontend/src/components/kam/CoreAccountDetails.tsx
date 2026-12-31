@@ -9,8 +9,8 @@ import { frenchDate, type CoreAccountDetail } from './coreWorkspaceTypes';
 
 const reviewStates: Record<string, string> = { validated: 'Validé', pending: 'À relire' };
 
-/** `compact` keeps the cards needed for a quick decision (modals); the full dossier adds references and history. */
-export default function CoreAccountDetails({ accountId, compact = false }: { accountId: number; compact?: boolean }) {
+/** `summary`: cards for a quick decision. `evidence`: references, offers and field reviews. The account page shows one per tab. */
+export default function CoreAccountDetails({ accountId, section = 'all' }: { accountId: number; section?: 'summary' | 'evidence' | 'all' }) {
   const [data, setData] = useState<CoreAccountDetail | null>(null);
   const [error, setError] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -29,13 +29,13 @@ export default function CoreAccountDetails({ accountId, compact = false }: { acc
   if (!data) return <div aria-busy="true" aria-label="Chargement du dossier" className="space-y-4"><SkeletonBox height={220} /><SkeletonBox height={260} /></div>;
 
   return <div className="space-y-4 select-text">
+    {section !== 'evidence' && <>
     <TrackingCard tracking={data.tracking} action={data.next_action} />
-    <div className={compact ? 'space-y-4' : 'grid items-start gap-4 2xl:grid-cols-2'}>
-      <QualificationCard data={data} />
-      <ProfileCard data={data} />
-    </div>
-    {(!compact || data.public_information.length > 0) && <PublicInformationCard data={data} />}
-    {!compact && <>
+    <QualificationCard data={data} />
+    <ProfileCard data={data} />
+    {data.public_information.length > 0 && <PublicInformationCard data={data} />}
+    </>}
+    {section !== 'summary' && <>
       <DecisionCard data={data} />
       <CanonicalBundleView bundle={data.account} />
       <CoreCard title="Validation terrain" hint="Les déclarations sont relues avant de modifier la qualification.">
@@ -44,10 +44,6 @@ export default function CoreAccountDetails({ accountId, compact = false }: { acc
             <p className="text-[14px]">{frenchDate(review.created_at)} · {reviewStates[review.state] ?? 'Revue terminée'}</p>
             {review.state === 'pending' && <FieldReviewAction reviewId={review.id} />}
           </div>)}
-      </CoreCard>
-      <CoreCard title="Historique commercial" hint={data.collection.enabled ? 'Suivi des propositions et de leurs issues.' : 'Le suivi dans la durée attend son activation.'}>
-        <p className="text-[14px]">{data.collection.observations} observation(s), dont {data.collection.mature_observations} à maturité.</p>
-        <p className="mt-2 text-[13px] text-zinc-500 dark:text-zinc-400">Probabilité de conversion : non disponible.</p>
       </CoreCard>
     </>}
   </div>;

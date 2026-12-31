@@ -3,7 +3,7 @@
 ### Suivi unique et cartes Core AI — 31 décembre 2026
 
 - 1 719 tests backend réussis avec `ONBORA_RESEARCH_ACQUISITION_ENABLED=false` : niveaux de suivi, échéance dépassée, preuve validée qui relève sans baisser, accord entre portefeuille et radar, filtre inconnu refusé, questions ouvertes sans fausse confirmation. Lecture du portefeuille constante à 15 requêtes.
-- 42 tests Flutter réussis, dont trois nouveaux (dossier, reprise après erreur, filtre du portefeuille). Build et typage Web réussis, écrans KAM, KAM Office et back-office vérifiés dans un navigateur sans erreur réseau.
+- 41 tests Flutter réussis, dont deux nouveaux (dossier, reprise après erreur). Le test du portefeuille Intelligence commerciale est retiré avec cet écran. Build et typage Web réussis, écrans KAM, KAM Office et back-office vérifiés dans un navigateur sans erreur réseau.
 
 ### Convergence des interfaces Core AI
 

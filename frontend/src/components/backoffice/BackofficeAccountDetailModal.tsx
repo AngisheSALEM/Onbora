@@ -60,7 +60,7 @@ export default function BackofficeAccountDetailModal({
           </div>
         </div>
 
-        <CoreAccountDetails key={account.id} accountId={Number(account.id)} compact />
+        <CoreAccountDetails key={account.id} accountId={Number(account.id)} section="summary" />
 
         <div className="pt-2 flex justify-end">
           <button

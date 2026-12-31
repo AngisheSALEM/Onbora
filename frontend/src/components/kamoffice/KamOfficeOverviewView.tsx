@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
-import CorePortfolioCard from '@/components/kam/CorePortfolioCard';
 import { Icons } from '@/components/shared/Icons';
 import UserAvatar from '@/components/kam/UserAvatar';
 import Pagination from '@/components/kam/Pagination';
@@ -66,7 +65,6 @@ export default function KamOfficeOverviewView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <CorePortfolioCard space="kamoffice" />
       {/* 5 KPI Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
         <div className="bg-[#F6F5F2] dark:bg-[#2D2A2D] p-4 rounded-3xl border border-black/5 dark:border-white/5 flex flex-col gap-1">
