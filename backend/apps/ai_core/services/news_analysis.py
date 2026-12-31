@@ -4,6 +4,7 @@ import json
 from django.utils import timezone
 from .commercial_signal_scorer import CommercialSignalScorerEngine
 from .commercial_action import build_commercial_action
+from .signal_approach import commercial_signals
 
 
 PENDING_RATIONALE = "Information sourcée ; impact commercial à qualifier."
@@ -18,7 +19,7 @@ def enrich_news_item(item, *, force=False, engine=None):
                    sector=enterprise.sector if enterprise else item.discovered_sector,
                    location=enterprise.city if enterprise else item.discovered_location,
                    is_web_discovery=item.is_web_discovery)
-    signature = hashlib.sha256(json.dumps(["news-p0.v1", context, item.source_url],
+    signature = hashlib.sha256(json.dumps(["news-p0.v2", context, item.source_url],
                                          sort_keys=True).encode()).hexdigest()
     metadata = dict(item.lead_offer_analysis or {})
     previous = metadata.get("core_ai_news", {})
@@ -26,6 +27,13 @@ def enrich_news_item(item, *, force=False, engine=None):
         return "unchanged"
     engine = engine or CommercialSignalScorerEngine()
     result = engine.score_news(**context, use_ai=True)
+    # Same reading as the account page: a hypothesis, offers to explore and a question for the client.
+    text = item.title if item.summary in ("", item.title) else f"{item.title}. {item.summary}"
+    signal = next(iter(commercial_signals([{"id": str(item.pk), "text": text}])), None)
+    if signal and not result.get("commercial_angle"):
+        result = {**result, "signal_rationale": f"{signal['label']} : piste à vérifier avec le client.",
+                  "commercial_angle": signal["hypothesis"], "recommended_action": f"À demander : {signal['question']}",
+                  "recommended_offer": ", ".join(offer["name"] for offer in signal["offers"])}
     generated = getattr(engine, "last_signal_method", "rules") == "ai"
     inference = engine.last_inference_status
     metadata["core_ai_news"] = dict(signature=signature, policy_version="signal.p0.v1", status="generated" if generated else "rules_fallback",

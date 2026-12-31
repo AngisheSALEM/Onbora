@@ -7,7 +7,7 @@
 
 - Informations clés d’un compte : les huit points sont listés un par un (connu avec sa valeur, à confirmer avec l’indice de la fiche, à trouver avec sa question) ; un indice n’est jamais compté comme connu. 441 tests Core AI et 41 tests Flutter réussis.
 
-- Signaux et recommandations : chaque information publique utile donne une hypothèse, une question et des offres du catalogue RDC à explorer ; un financement ne devient jamais une offre ; les mentions administratives sont écartées ; une offre installée n’est pas reproposée. 445 tests Core AI et 41 tests Flutter.
+- Signaux et recommandations : chaque information publique utile donne une hypothèse, une question et des offres du catalogue RDC à explorer ; un financement ne devient jamais une offre ; les mentions administratives sont écartées ; une offre installée n’est pas reproposée. 475 tests Core AI et veille, 41 tests Flutter.
 
 ### Convergence des interfaces Core AI
 

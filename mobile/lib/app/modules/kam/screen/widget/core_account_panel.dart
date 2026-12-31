@@ -219,7 +219,7 @@ class _CoreAccountPanelState extends State<CoreAccountPanel> {
         tilePadding: EdgeInsets.zero, expandedCrossAxisAlignment: CrossAxisAlignment.start,
         title: Text('Autres informations publiques (${others.length})', style: _text(context, 14, strong: true)),
         children: [for (final row in others) _statement(context, row)],
-      )),
+      ))),
     ]);
   }
 
