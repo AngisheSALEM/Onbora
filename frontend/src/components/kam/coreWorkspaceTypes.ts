@@ -36,6 +36,11 @@ export interface InformationItem {
   state: 'known' | 'to_confirm' | 'missing';
   value: string | number | null;
 }
+export interface CommercialSignal {
+  code: string; label: string; hypothesis: string; question: string; status: 'to_explore';
+  statement_ids: string[]; announced_on: string | null; to_refresh: boolean;
+  offers: { service_id: string; name: string; reason: string; source_url: string; to_check: string | null }[];
+}
 export interface CoreAccountDetail {
   account: CanonicalAccount;
   next_action: string;
@@ -46,6 +51,7 @@ export interface CoreAccountDetail {
   meddpicc: { field: string; label: string; documented: boolean }[];
   installed_services: { id: string; name: string; provider: string | null; contract_status: string | null; provenance: string | null }[];
   public_information: PublicStatement[];
+  commercial_signals: CommercialSignal[];
   reviews: { id: string; state: string; created_at: string }[];
   collection: { enabled: boolean; observations: number; mature_observations: number };
 }

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Icons } from '@/components/shared/Icons';
 import {
   LEVEL_LABELS, frenchDate, renewalLabel,
-  type Completeness, type CoreAccountDetail, type Tracking, type TrackingLevel,
+  type Completeness, type CoreAccountDetail, type PublicStatement, type Tracking, type TrackingLevel,
 } from './coreWorkspaceTypes';
 
 export const surface = 'rounded-xl bg-white p-6 text-zinc-900 dark:bg-[#2F2C30] dark:text-zinc-100';
@@ -93,16 +93,42 @@ export function ServicesCard({ data }: { data: CoreAccountDetail }) {
   </CoreCard>;
 }
 
-export function PublicInformationCard({ data }: { data: CoreAccountDetail }) {
-  return <CoreCard title="Informations publiques à valider" hint="Issues de recherches publiques, exclues de la qualification tant qu’elles ne sont pas confirmées">
-    {data.public_information.length ? <ul className="space-y-5">{data.public_information.map(item => <li key={item.id}>
-      <p className="text-[14px] leading-[23px]">{item.text}</p>
-      <p className={`text-[13px] ${muted}`}>{item.identity_confirmed ? 'À valider' : 'À valider, identité de l’entreprise à vérifier'}</p>
-      {item.sources.length ? item.sources.map(source => <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer"
-        className="mt-1 inline-flex min-h-11 items-center gap-2 text-[13px] text-[#4F6CE8] focus-visible:outline-2 focus-visible:outline-[#4F6CE8]">
-        <Icons.ExternalLink size={14} /><span className="break-words">{source.title}{source.collected_at ? ` · ${frenchDate(source.collected_at)}` : ''}</span></a>)
-        : <p className={`text-[13px] ${muted}`}>Source non disponible</p>}
-    </li>)}</ul> : <p className="text-[14px]">Aucune information publique en attente pour ce compte.</p>}
+function Statement({ item }: { item: PublicStatement }) {
+  return <li>
+    <p className="text-[14px] leading-[23px]">{item.text}</p>
+    {item.sources.length ? item.sources.map(source => <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer"
+      className="inline-flex min-h-11 items-center gap-2 text-[13px] text-[#4F6CE8] focus-visible:outline-2 focus-visible:outline-[#4F6CE8]">
+      <Icons.ExternalLink size={14} className="shrink-0" /><span className="break-words">{new URL(source.url).hostname.replace('www.', '')}{source.collected_at ? `, consulté le ${frenchDate(source.collected_at)}` : ''}</span></a>)
+      : <p className={`text-[13px] ${muted}`}>Source non disponible</p>}
+  </li>;
+}
+
+/** Public statements turned into leads to discuss; statements without a commercial use stay folded. */
+export function SignalsCard({ data }: { data: CoreAccountDetail }) {
+  const statements = new Map(data.public_information.map(item => [item.id, item]));
+  const used = new Set(data.commercial_signals.flatMap(signal => signal.statement_ids));
+  const others = data.public_information.filter(item => !used.has(item.id));
+  const unverified = data.public_information.some(item => !item.identity_confirmed);
+  return <CoreCard title="Signaux et recommandations" hint={`Pistes tirées des informations publiques, à valider avec le client${unverified ? '. Vérifiez que les sources concernent bien cette entreprise' : ''}.`}>
+    {data.commercial_signals.length ? <ul className="space-y-8">{data.commercial_signals.map(signal => <li key={signal.code}>
+      <h3 className="text-[16px] font-semibold">{signal.label}</h3>
+      <ul className="mt-2 space-y-2">{signal.statement_ids.map(id => statements.get(id)).filter(item => item !== undefined)
+        .map(item => <Statement key={item.id} item={item} />)}</ul>
+      {signal.to_refresh && signal.announced_on && <p className={`text-[13px] ${muted}`}>Annonce de {new Date(signal.announced_on).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}. Vérifiez où en est le projet.</p>}
+      <dl className="mt-3 grid gap-4 sm:grid-cols-2">
+        <div><dt className={`text-[13px] ${muted}`}>Ce que cela peut signifier</dt><dd className="mt-1 text-[14px] leading-[23px]">{signal.hypothesis}</dd></div>
+        <div><dt className={`text-[13px] ${muted}`}>À demander au client</dt><dd className="mt-1 text-[14px] leading-[23px]">{signal.question}</dd></div>
+        <div className="sm:col-span-2"><dt className={`text-[13px] ${muted}`}>Offres à explorer si le besoin est confirmé</dt>
+          {signal.offers.length ? signal.offers.map(offer => <dd key={offer.service_id} className="mt-2">
+            <p className="text-[16px] font-semibold">{offer.name}</p><p className="text-[14px] leading-[23px]">{offer.reason}</p>
+            {offer.to_check && <p className={`text-[13px] leading-[21px] ${muted}`}>Avant de proposer : {offer.to_check}</p>}
+          </dd>) : <dd className="mt-1 text-[14px] leading-[23px]">Aucune offre à ce stade. La réponse du client orientera le choix.</dd>}</div>
+      </dl>
+    </li>)}</ul> : <p className="text-[14px]">Aucune piste commerciale dans les informations publiques de ce compte.</p>}
+    {others.length > 0 && <details className="mt-6">
+      <summary className="min-h-11 cursor-pointer py-3 text-[14px] font-semibold focus-visible:outline-2 focus-visible:outline-[#4F6CE8]">Autres informations publiques, sans piste commerciale ({others.length})</summary>
+      <ul className="mt-2 space-y-3">{others.map(item => <Statement key={item.id} item={item} />)}</ul>
+    </details>}
   </CoreCard>;
 }
 

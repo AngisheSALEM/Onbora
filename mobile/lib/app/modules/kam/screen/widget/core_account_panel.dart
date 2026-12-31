@@ -115,9 +115,9 @@ class _CoreAccountPanelState extends State<CoreAccountPanel> {
     final public = coreRecords(data['public_information']);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _tracking(context, data),
+      if (public.isNotEmpty) _signals(context, data),
       _information(context, data),
       if (!widget.compact) _services(context, data),
-      if (!widget.compact || public.isNotEmpty) _public(context, public),
       if (!widget.compact) _decision(context, data),
     ]);
   });
@@ -178,20 +178,50 @@ class _CoreAccountPanelState extends State<CoreAccountPanel> {
     ]);
   }
 
-  Widget _public(BuildContext context, List<CoreRecord> rows) => CoreCard(
-    title: 'Informations publiques à valider', hint: 'Exclues de la qualification tant qu’elles ne sont pas confirmées', children: [
-      if (rows.isEmpty) Text('Aucune information publique en attente pour ce compte.', style: _text(context, 14)),
-      for (final row in rows) Padding(padding: const EdgeInsets.only(bottom: 13), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(row['text'].toString(), style: _text(context, 14)),
-        if (row['identity_confirmed'] != true) Text('Identité de l’entreprise à vérifier', style: _text(context, 13, muted: true)),
-        for (final source in coreRecords(row['sources'])) TextButton.icon(
-          style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(44, 44), foregroundColor: const Color(0xFF4F6CE8), alignment: Alignment.centerLeft),
-          icon: const Icon(Icons.open_in_new, size: 16),
-          label: Text(source['title'].toString(), style: const TextStyle(fontSize: 13)),
-          onPressed: () => _open(source['url'].toString()),
-        ),
+  Widget _statement(BuildContext context, CoreRecord row) => Padding(padding: const EdgeInsets.only(top: 8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Text(row['text'].toString(), style: _text(context, 14)),
+    for (final source in coreRecords(row['sources'])) TextButton.icon(
+      style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(44, 44), foregroundColor: const Color(0xFF4F6CE8), alignment: Alignment.centerLeft),
+      icon: const Icon(Icons.open_in_new, size: 16),
+      label: Text(Uri.tryParse(source['url'].toString())?.host.replaceFirst('www.', '') ?? 'Source', style: const TextStyle(fontSize: 13)),
+      onPressed: () => _open(source['url'].toString()),
+    ),
+  ]));
+
+  /// Public statements turned into leads to discuss; the others stay folded.
+  Widget _signals(BuildContext context, CoreRecord data) {
+    final public = coreRecords(data['public_information']), signals = coreRecords(data['commercial_signals']);
+    final used = {for (final signal in signals) ...(signal['statement_ids'] as List? ?? const [])};
+    final others = public.where((row) => !used.contains(row['id'])).toList();
+    Widget line(String label, String value) => Padding(padding: const EdgeInsets.only(top: 8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(label, style: _text(context, 13, muted: true)), Text(value, style: _text(context, 14)),
+    ]));
+    return CoreCard(title: 'Signaux et recommandations', hint: 'Pistes tirées des informations publiques, à valider avec le client', children: [
+      if (signals.isEmpty) Text('Aucune piste commerciale dans les informations publiques de ce compte.', style: _text(context, 14)),
+      for (final signal in signals) Padding(padding: const EdgeInsets.only(bottom: 21), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(signal['label'].toString(), style: _text(context, 16, strong: true)),
+        for (final row in public.where((row) => (signal['statement_ids'] as List? ?? const []).contains(row['id']))) _statement(context, row),
+        if (signal['to_refresh'] == true) Text('Annonce du ${_date(signal['announced_on'])}. Vérifiez où en est le projet.', style: _text(context, 13, muted: true)),
+        line('Ce que cela peut signifier', signal['hypothesis'].toString()),
+        line('À demander au client', signal['question'].toString()),
+        if (coreRecords(signal['offers']).isEmpty) line('Offres à explorer', 'Aucune offre à ce stade. La réponse du client orientera le choix.')
+        else ...[
+          const SizedBox(height: 8),
+          Text('Offres à explorer si le besoin est confirmé', style: _text(context, 13, muted: true)),
+          for (final offer in coreRecords(signal['offers'])) Padding(padding: const EdgeInsets.only(top: 5), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(offer['name'].toString(), style: _text(context, 14, strong: true)),
+            Text(offer['reason'].toString(), style: _text(context, 14)),
+            if (offer['to_check'] != null) Text('Avant de proposer : ${offer['to_check']}', style: _text(context, 13, muted: true)),
+          ])),
+        ],
       ])),
+      if (others.isNotEmpty) Theme(data: Theme.of(context).copyWith(dividerColor: Colors.transparent), child: Material(type: MaterialType.transparency, child: ExpansionTile(
+        tilePadding: EdgeInsets.zero, expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        title: Text('Autres informations publiques (${others.length})', style: _text(context, 14, strong: true)),
+        children: [for (final row in others) _statement(context, row)],
+      )),
     ]);
+  }
 
   Widget _decision(BuildContext context, CoreRecord data) {
     final account = coreRecord(data['account']);

@@ -14,6 +14,7 @@ from ..domain.commercial_policy import POLICY
 from .intelligence_sources import read_accounts
 from .core_rollout import pilot_scope
 from .account_tracking import LEVELS,tracking_for
+from .signal_approach import commercial_signals,signal_action
 
 
 PROFILE = {'sector':'Secteur','registry_activity':'Activité au registre','city':'Ville',
@@ -174,12 +175,16 @@ def account_workspace(enterprise_id,user):
         'observations':anchors.count(),'mature_observations':anchors.filter(recorded_at__lte=timezone.now()-timedelta(days=90)).count(),
         'conversion_probability':None}
     require_visible_enterprise(user,enterprise_id)
+    details=_details(item,bundle)
+    public=_public_information(enterprise,item)
+    signals=commercial_signals(public,[service['name'] for service in details['installed_services']])
     information=_information(item['dossier'],enterprise)
     return {'schema_version':'workspace.account.v1','account':bundle,'radar':radar,'reviews':reviews,
-        'tracking':tracking,'information':information,'completeness':_completeness(information),**_details(item,bundle),
-        'public_information':_public_information(enterprise,item),
+        'tracking':tracking,'information':information,'completeness':_completeness(information),**details,
+        'public_information':public,'commercial_signals':signals,
         'collection':collection,'next_action':tracking['action'] if tracking['signals'] else (
             'Examiner les offres éligibles et valider la qualification.' if bundle['recommendations'] else
+            signal_action(signals[0]) if signals else
             'Compléter les preuves, le budget, le décideur et l’échéance avec le client.')}
 
 

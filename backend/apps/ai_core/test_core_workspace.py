@@ -1,10 +1,11 @@
-from datetime import timedelta
+from datetime import date,timedelta
 from django.test import TestCase
 from django.utils import timezone
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 from sales.models import Enterprise
 from .services.account_tracking import merge,tracking_for
+from .services.signal_approach import commercial_signals,signal_action
 from .services.live_account import live_account_turn
 
 
@@ -115,3 +116,30 @@ class AccountTrackingTests(TestCase):
         self.assertEqual((items['Budget']['state'],items['Budget']['value']),('to_confirm','En arbitrage'))
         self.assertEqual(data['completeness']['known'],2)
         self.assertIn('Décideur',data['completeness']['missing'])
+
+
+class CommercialSignalTests(TestCase):
+    today=date(2026,12,31)
+
+    def signals(self,*texts,installed=()):
+        return commercial_signals([{'id':str(i),'text':text} for i,text in enumerate(texts)],installed,today=self.today)
+
+    def test_online_service_gives_offers_to_explore_and_a_question(self):
+        row,=self.signals('RawbankOnline est un service en ligne pour gérer vos comptes.')
+        self.assertEqual((row['code'],row['status']),('online_service','to_explore'))
+        self.assertEqual({offer['service_id'] for offer in row['offers']},{'cyber_diagnostic','pentest'})
+        self.assertTrue(row['question'] and row['offers'][0]['to_check'])
+        self.assertIn('Cyber Diagnostic si le besoin est confirmé',signal_action(row))
+
+    def test_financing_never_becomes_an_offer_and_old_news_is_flagged(self):
+        row,=self.signals('Kinshasa, 4 mars 2026 – la banque annonce un financement de 265 millions de dollars.')
+        self.assertEqual((row['code'],row['offers'],row['announced_on'],row['to_refresh']),('financing',[],'2026-03-04',True))
+
+    def test_administrative_statements_open_no_lead(self):
+        self.assertEqual(self.signals('Autorisation de fonctionnementDécret N°40/2001','Siege socialKinshasa','RCCM : CD/KNG/RCCM/21-B-02010',
+            'Merci de signaler immédiatement l’incident à l’adresse signalements@exemple.cd.'),[])
+
+    def test_same_lead_is_grouped_and_installed_offer_is_removed(self):
+        row,=self.signals('Un service en ligne pour nos clients.','Notre application mobile est disponible.',installed=['Cyber Diagnostic'])
+        self.assertEqual(row['statement_ids'],['0','1'])
+        self.assertEqual([offer['service_id'] for offer in row['offers']],['pentest'])

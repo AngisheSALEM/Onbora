@@ -15,7 +15,9 @@ const detail = {
     {'label': 'Budget', 'question': 'Quel budget est prévu ?', 'state': 'missing', 'value': null},
   ],
   'installed_services': [],
-  'public_information': [{'text': 'Siège à Limete.', 'identity_confirmed': true, 'sources': [{'title': 'Site officiel', 'url': 'https://example.test'}]}],
+  'public_information': [{'id': 's1', 'text': 'Nouvelle agence ouverte à Goma.', 'identity_confirmed': true, 'sources': []}, {'id': 's2', 'text': 'Siège à Limete.', 'identity_confirmed': true, 'sources': [{'title': 'Site officiel', 'url': 'https://example.test'}]}],
+  'commercial_signals': [{'label': 'Nouveau site', 'hypothesis': 'Un nouveau site doit être connecté.', 'question': 'Comment ce site est-il connecté ?', 'statement_ids': ['s1'], 'to_refresh': false,
+    'offers': [{'name': 'Liaison Spécialisée VPN', 'reason': 'Relier le nouveau site.', 'to_check': 'Lister les sites à relier'}]}],
   'account': {'decision': {'effective_stage': 'LEAD'}, 'recommendations': []},
 };
 
@@ -40,7 +42,10 @@ void main() {
     expect(find.text('Budget'), findsOneWidget);
     expect(find.text('À demander : Quel budget est prévu ?'), findsOneWidget);
     expect(find.textContaining('Quelle ville ?'), findsNothing);
-    expect(find.text('Informations publiques à valider'), findsOneWidget);
+    expect(find.text('Signaux et recommandations'), findsOneWidget);
+    expect(find.text('Nouvelle agence ouverte à Goma.'), findsOneWidget);
+    expect(find.text('Liaison Spécialisée VPN'), findsOneWidget);
+    expect(find.text('Autres informations publiques (1)'), findsOneWidget);
     expect(find.textContaining('Aucune offre éligible'), findsOneWidget);
     expect(find.textContaining('/100'), findsNothing);
     expect(tester.takeException(), isNull);

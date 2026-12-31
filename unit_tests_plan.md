@@ -7,6 +7,8 @@
 
 - Informations clés d’un compte : les huit points sont listés un par un (connu avec sa valeur, à confirmer avec l’indice de la fiche, à trouver avec sa question) ; un indice n’est jamais compté comme connu. 441 tests Core AI et 41 tests Flutter réussis.
 
+- Signaux et recommandations : chaque information publique utile donne une hypothèse, une question et des offres du catalogue RDC à explorer ; un financement ne devient jamais une offre ; les mentions administratives sont écartées ; une offre installée n’est pas reproposée. 445 tests Core AI et 41 tests Flutter.
+
 ### Convergence des interfaces Core AI
 
 - 1 717 tests backend réussis en 52,088 s : six nouveaux tests du workspace, accès inter-KAM, pagination, authentification, qualification commune, absence de tarif/probabilité inventés dans le copilote. Deux anciens tests Sales autorisant un compte non affecté deviennent des tests de refus avant création de session.
