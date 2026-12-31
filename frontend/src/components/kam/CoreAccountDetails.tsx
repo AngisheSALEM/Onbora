@@ -37,7 +37,8 @@ export default function CoreAccountDetails({ accountId, section = 'all' }: { acc
     </>}
     {section !== 'summary' && <>
       <DecisionCard data={data} />
-      <CanonicalBundleView bundle={data.account} />
+      <CanonicalBundleView bundle={data.account} shownFields={data.information.map(item => item.field)}
+        shownIds={[...data.information.flatMap(item => item.record_id ?? []), ...data.installed_services.map(service => service.id)]} />
       <CoreCard title="Validation terrain" hint="Les déclarations sont relues avant de modifier la qualification.">
         {!data.reviews.length ? <p className="text-[14px]">Aucun compte rendu à relire. Ajoutez les observations de votre prochaine visite.</p>
           : data.reviews.map(review => <div key={review.id} className="mb-4 last:mb-0">

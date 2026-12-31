@@ -25,6 +25,18 @@ Les chiffres de la section précédente décrivent l'état avant cette suite.
 - **Vérifications** : 1 719 tests backend, 42 tests Flutter, build et typage Web, audits design et architecture réussis. Cinq tests de recherche supposent `ONBORA_RESEARCH_ACQUISITION_ENABLED=false` et échouent si la configuration locale l'active.
 - **Reste hors du Core** : la liste des opportunités de vente additionnelle provient encore du comparateur et des actualités ; `sync_service.py` écrit encore les anciens champs de score ; les totaux KAM Office et back-office utilisent un périmètre différent (503 contre 449, 921 contre 892).
 
+## Règle de suivi alignée sur le contexte (`tracking.v2`)
+
+Remplace `tracking.v1`. Le niveau suit les trois règles déjà admises pour le radar explicable (`SignalRuleEvaluator`, `onbora_context.md`) :
+
+| Règle | Critique | À surveiller | Préparation |
+|---|---|---|---|
+| Échéance du contrat | 90 jours ou moins, ou dépassée | 91 à 120 jours | 121 à 180 jours |
+| Un seul relais interne, sans décideur budgétaire | Oui | | |
+| Aucun échange depuis plus de 60 jours | | Oui, même si un rendez-vous est prévu | |
+
+Paiement, incidents et difficultés restent affichés. Seuls, ils ne dépassent pas « Élevé » (deux signaux majeurs). Ce complément n'est pas décrit dans le contexte. Un rendez-vous annulé ne compte plus comme un échange.
+
 ## Correction du 31 décembre 2026, à la demande de l'utilisateur
 
 La page « Intelligence commerciale », ses entrées de menu, sa carte du portefeuille KAM et KAM Office et son équivalent mobile sont retirés ; les sections précédentes qui les décrivent sont historiques. Les informations individuelles sont sur la page de chaque compte, ouverte depuis Comptes : « Synthèse & Solutions » (suivi, questions, profil, informations publiques) et « Faits & Vigilance » (décision, dossier de référence, validation terrain).

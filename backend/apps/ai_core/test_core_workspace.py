@@ -4,6 +4,7 @@ from django.utils import timezone
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 from sales.models import Enterprise
+from kam.models import KamAppointment,RelationshipCoverage
 from .services.account_tracking import merge,tracking_for
 from .services.signal_approach import commercial_signals,signal_action
 from .services.live_account import live_account_turn
@@ -64,11 +65,42 @@ class AccountTrackingTests(TestCase):
         soon=timezone.localdate()+timedelta(days=10)
         self.assertEqual(self.level(self.account('vide'))['level'],'UNKNOWN')
         self.assertEqual(self.level(self.account('a',incident_count=1))['level'],'MEDIUM')
-        self.assertEqual(self.level(self.account('b',incident_count=2,contract_end_date=soon))['level'],'HIGH')
-        critical=self.level(self.account('c',incident_count=2,pain_level='CRITICAL',contract_end_date=soon))
-        self.assertEqual(critical['level'],'CRITICAL')
+        # Without one of the critical rules, two major declarations stop at HIGH.
+        self.assertEqual(self.level(self.account('b',incident_count=2,pain_level='CRITICAL'))['level'],'HIGH')
+        critical=self.level(self.account('c',incident_count=2,contract_end_date=soon))
+        self.assertEqual((critical['level'],critical['signals'][0]['code']),('CRITICAL','RENEWAL'))
         self.assertEqual({s['basis'] for s in critical['signals']},{'declared'})
-        self.assertEqual(self.level(self.account('d',contract_end_date=timezone.localdate()+timedelta(days=200)))['level'],'LOW')
+
+    def test_contract_end_opens_at_180_120_and_90_days(self):
+        for days,level,severity in ((90,'CRITICAL','critical'),(91,'MEDIUM','warning'),(120,'MEDIUM','warning'),
+                (121,'LOW','info'),(180,'LOW','info'),(181,'LOW',None)):
+            data=self.level(self.account(str(days),contract_end_date=timezone.localdate()+timedelta(days=days)))
+            self.assertEqual((data['level'],data['signals'][0]['severity'] if data['signals'] else None),(level,severity),days)
+
+    def test_single_champion_is_critical_until_a_budget_owner_is_known(self):
+        account=self.account()
+        RelationshipCoverage.objects.create(enterprise=account,contact_name='A',contact_role='DSI',role_classification='CHAMPION')
+        data=self.level(account)
+        self.assertEqual((data['level'],data['signals'][0]['code']),('CRITICAL','MONO_CHAMPION'))
+        RelationshipCoverage.objects.create(enterprise=account,contact_name='B',contact_role='DAF',role_classification='ECONOMIC_BUYER')
+        self.assertEqual(self.level(account)['level'],'LOW')
+
+    def test_contact_older_than_60_days_is_reported_even_with_a_next_meeting(self):
+        account=self.account(); now=timezone.now()
+        contact=RelationshipCoverage.objects.create(enterprise=account,contact_name='A',contact_role='DAF',
+            role_classification='ECONOMIC_BUYER',last_interaction_at=now-timedelta(days=60))
+        self.assertEqual(self.level(account)['signals'],[])
+        RelationshipCoverage.objects.filter(pk=contact.pk).update(last_interaction_at=now-timedelta(days=61))
+        KamAppointment.objects.create(enterprise=account,kam=self.user,title='Suivi',scheduled_at=now+timedelta(days=3))
+        data=self.level(account)
+        self.assertEqual((data['level'],data['signals'][0]['code'],data['needs_next_action']),('MEDIUM','INACTIVITY',False))
+
+    def test_cancelled_meeting_is_neither_a_contact_nor_a_next_action(self):
+        account=self.account(); now=timezone.now()
+        for days in (-20,5):
+            KamAppointment.objects.create(enterprise=account,kam=self.user,title='Annulé',status='CANCELLED',scheduled_at=now+timedelta(days=days))
+        data=self.level(account)
+        self.assertEqual((data['days_without_action'],data['next_action_at']),(None,None))
 
     def test_overdue_contract_is_reported_as_overdue(self):
         data=self.level(self.account(contract_end_date=timezone.localdate()-timedelta(days=5)))
@@ -102,7 +134,8 @@ class AccountTrackingTests(TestCase):
         items={item['label']:item for item in data['information']}
         self.assertEqual(len(items),data['completeness']['total'])
         self.assertEqual((items['Secteur']['state'],items['Secteur']['value']),('known','Banque'))
-        self.assertEqual((items['Budget']['state'],items['Budget']['value']),('missing',None))
+        self.assertEqual((items['Budget']['state'],items['Budget']['value'],items['Budget']['record_id']),('missing',None,None))
+        self.assertIn(items['Secteur']['record_id'],{claim['id'] for claim in data['account']['claims']})
         self.assertTrue(items['Budget']['question'])
         self.assertTrue({'Besoin','Budget'}<=set(data['completeness']['missing']))
         self.assertEqual({item['status'] for item in data['profile']},{'declared'})

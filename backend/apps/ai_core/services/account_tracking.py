@@ -1,6 +1,9 @@
 """Single tracking policy over recorded CRM and agenda data, merged with validated radar evidence.
 
 Recorded data are declarations: they open a follow-up signal, never a percentage or a probability.
+The level follows the three rules admitted for the explainable radar (``SignalRuleEvaluator``): contract end at
+180/120/90 days, single champion, and more than 60 days without contact. Payment, incidents and reported
+difficulties complete them but never reach the critical level on declarations alone.
 """
 from django.db.models import Prefetch
 from django.utils import timezone
@@ -9,8 +12,10 @@ from ..access import visible_enterprises
 from .canonical_radar import evaluate
 from .intelligence_sources import read_accounts
 
-POLICY = 'tracking.v1'
-RENEWAL_WINDOW, RENEWAL_CLOSE, FOLLOW_UP_DAYS, INACTIVITY_DAYS = 90, 30, 14, 60
+POLICY = 'tracking.v2'
+RENEWAL_STEPS = ((90, 'critical'), (120, 'warning'), (180, 'info'))
+FOLLOW_UP_DAYS, INACTIVITY_DAYS = 14, 60
+SEVERITIES = ('critical', 'major', 'warning', 'info')
 LEVELS = ('UNKNOWN', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL')
 FRICTION = ('insatisfaction', 'mécontent', 'panne', 'coupure', 'rupture', 'dégradation', 'litige')
 ACTIONS = {
@@ -18,16 +23,19 @@ ACTIONS = {
     'INCIDENT': 'Traiter les incidents et vérifier la satisfaction du client.',
     'FRICTION': 'Organiser un échange de suivi sur les difficultés signalées.',
     'RENEWAL': 'Vérifier l’échéance contractuelle et préparer le renouvellement.',
+    'MONO_CHAMPION': 'Obtenir un rendez-vous avec la direction générale ou financière.',
     'INACTIVITY': 'Reprendre contact et planifier le prochain rendez-vous.',
 }
 
 
 def tracked_enterprises(user):
-    from kam.models import KamAppointment, KamVisitReport
+    from kam.models import KamAppointment, KamVisitReport, RelationshipCoverage
     now = timezone.now()
-    appointments = KamAppointment.objects.only('enterprise_id', 'scheduled_at')
+    appointments = KamAppointment.objects.exclude(status='CANCELLED').only('enterprise_id', 'scheduled_at')
     return visible_enterprises(user).select_related('churn_assessment', 'crm_record').prefetch_related(
         'installed_offers',
+        Prefetch('relationship_coverages', queryset=RelationshipCoverage.objects.only(
+            'enterprise_id', 'role_classification', 'last_interaction_at'), to_attr='radar_contacts'),
         Prefetch('kam_visit_reports', queryset=KamVisitReport.objects.only(
             'enterprise_id', 'created_at', 'executive_summary', 'raw_transcript').order_by('-created_at')[:3],
             to_attr='radar_recent_reports'),
@@ -42,8 +50,9 @@ def _count(number, noun, suffix=''):
     return f'{number} {noun}{plural}' + (f' {suffix}{plural}' if suffix else '')
 
 
-def _signal(code, label, source, *, major=False):
-    return {'code': code, 'label': label, 'source': source, 'major': major, 'basis': 'declared'}
+def _signal(code, label, source, severity='warning'):
+    return {'code': code, 'label': label, 'source': source, 'severity': severity,
+            'major': severity in ('critical', 'major'), 'basis': 'declared'}
 
 
 def _renewal(enterprise, offers, today):
@@ -51,28 +60,48 @@ def _renewal(enterprise, offers, today):
     dates = [value for value in dates if value]
     end = min(dates) if dates else None
     days = (end-today).days if end else None
-    if days is None or days > RENEWAL_WINDOW:
+    severity = next((name for limit, name in RENEWAL_STEPS if days is not None and days <= limit), None)
+    if severity is None:
         return end, days, None
     label = f"Échéance contractuelle dans {_count(days, 'jour')}" if days >= 0 else f"Échéance contractuelle dépassée de {_count(-days, 'jour')}"
-    return end, days, _signal('RENEWAL', label, 'Fiche compte')
+    return end, days, _signal('RENEWAL', label, 'Fiche compte', severity)
 
 
 def _payment(enterprise):
     health = getattr(getattr(enterprise, 'crm_record', None), 'payment_health', '')
     labels = {'CONTENTIEUX': 'Compte en contentieux', 'RETARD_60J': 'Retard de paiement supérieur à 60 jours',
               'RETARD_30J': 'Retard de paiement signalé'}
-    return _signal('PAYMENT', labels[health], 'CRM', major=health != 'RETARD_30J') if health in labels else None
+    return _signal('PAYMENT', labels[health], 'CRM', 'warning' if health == 'RETARD_30J' else 'major') if health in labels else None
 
 
 def _friction(enterprise, reports):
     if enterprise.pain_level in ('HIGH', 'CRITICAL', 'Critique'):
-        return _signal('FRICTION', 'Niveau de difficulté critique renseigné', 'Fiche compte', major=True)
+        return _signal('FRICTION', 'Niveau de difficulté critique renseigné', 'Fiche compte', 'major')
     for report in reports:
         notes = (report.executive_summary or report.raw_transcript or '').casefold()
         if any(word in notes for word in FRICTION):
             return _signal('FRICTION', 'Difficultés mentionnées dans un compte rendu',
-                           f'Visite du {timezone.localtime(report.created_at):%d/%m/%Y}', major=True)
+                           f'Visite du {timezone.localtime(report.created_at):%d/%m/%Y}', 'major')
     return None
+
+
+def _mono_champion(contacts):
+    roles = [contact.role_classification for contact in contacts]
+    if roles.count('CHAMPION') != 1 or 'ECONOMIC_BUYER' in roles:
+        return None
+    return _signal('MONO_CHAMPION', 'Un seul relais interne, sans décideur budgétaire identifié',
+                   'Cartographie des contacts', 'critical')
+
+
+def _level(signals, observed):
+    severities = [signal['severity'] for signal in signals]
+    if 'critical' in severities:
+        return 'CRITICAL'
+    if severities.count('major') >= 2:
+        return 'HIGH'
+    if 'major' in severities or 'warning' in severities:
+        return 'MEDIUM'
+    return 'LOW' if observed else 'UNKNOWN'
 
 
 def track(enterprise, now=None):
@@ -80,23 +109,23 @@ def track(enterprise, now=None):
     from sales.services.data_policy import admitted_offers
     now = now or timezone.now()
     offers, reports = admitted_offers(enterprise), enterprise.radar_recent_reports
+    contacts = enterprise.radar_contacts
     end, renewal_days, renewal = _renewal(enterprise, offers, timezone.localdate(now))
     incidents = int(enterprise.incident_count or 0) + sum(int(o.unresolved_tickets_count or 0) for o in offers)
     past, following = enterprise.radar_past_appointments, enterprise.radar_next_appointments
-    last = max([r.created_at for r in reports[:1]] + [a.scheduled_at for a in past], default=None)
+    last = max([r.created_at for r in reports[:1]] + [a.scheduled_at for a in past]
+               + [c.last_interaction_at for c in contacts if c.last_interaction_at], default=None)
     idle = (now-last).days if last else None
     next_at = following[0].scheduled_at if following else None
     signals = [_payment(enterprise),
-        _signal('INCIDENT', _count(incidents, 'incident', 'non résolu'), 'Fiche compte', major=incidents >= 2) if incidents else None,
-        _friction(enterprise, reports), renewal,
+        _signal('INCIDENT', _count(incidents, 'incident', 'non résolu'), 'Fiche compte',
+                'major' if incidents >= 2 else 'warning') if incidents else None,
+        _friction(enterprise, reports), renewal, _mono_champion(contacts),
         _signal('INACTIVITY', f'Aucun échange depuis {idle} jours', 'Agenda et comptes rendus')
-            if idle is not None and idle > INACTIVITY_DAYS and not next_at else None]
-    signals = [signal for signal in signals if signal]
-    majors = sum(signal['major'] for signal in signals)
-    close = renewal_days is not None and renewal_days <= RENEWAL_CLOSE
-    observed = bool(signals or end or offers or last or enterprise.pain_level)
-    level = ('CRITICAL' if majors >= 2 and close else 'HIGH' if majors >= 2 or (majors and close) else
-             'MEDIUM' if signals else 'LOW' if observed else 'UNKNOWN')
+            if idle is not None and idle > INACTIVITY_DAYS else None]
+    # The most severe signal comes first: it decides the next action.
+    signals = sorted(filter(None, signals), key=lambda signal: SEVERITIES.index(signal['severity']))
+    level = _level(signals, bool(signals or end or offers or last or contacts or enterprise.pain_level))
     return {'schema_version': POLICY, 'level': level, 'basis': 'declared', 'signals': signals,
         'action': ACTIONS[signals[0]['code']] if signals else None, 'renewal_date': end.isoformat() if end else None,
         'renewal_days': renewal_days, 'days_without_action': idle,
@@ -110,7 +139,7 @@ def merge(tracking, radar):
         return tracking
     labels = {'INCIDENT': 'Incident validé en revue terrain', 'RENEWAL': 'Échéance contractuelle validée',
               'INACTIVITY': 'Absence d’échange validée'}
-    proven = [{'code': s['code'], 'label': labels[s['code']], 'source': 'Preuves validées', 'major': True,
+    proven = [{'code': s['code'], 'label': labels[s['code']], 'source': 'Preuves validées', 'severity': 'major', 'major': True,
                'basis': 'validated'} for s in radar['signals']]
     return {**tracking, 'level': radar['risk_level'], 'basis': 'validated', 'action': radar['action'],
         'signals': proven+tracking['signals'],

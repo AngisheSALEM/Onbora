@@ -500,3 +500,9 @@ Les bases du test sont isolées ; aucun appel fournisseur payant.
 - Sur copie G2 : 1 341 décisions, toutes LEAD, zéro offre éligible, second passage idempotent et rollback/seconde application 0012. Aucun réseau ; `commercial-g5-copy.json`.
 - Restauration/migrations générales : `recovery-g5.json`, sources et registre Analysis inchangés. Aucun schéma applicatif actif modifié dans ce lot.
 - Contrats G5 exportés et vérifiés sans dérive ; gel G0 inchangé ; audits architecture 465 fichiers et design 366 fichiers, diff validés. Aucune nouvelle validation visuelle Web/mobile revendiquée.
+
+### Règle de suivi alignée sur le contexte et doublons retirés — 31 décembre 2026
+
+- `apps.ai_core.test_core_workspace` : échéance à 90/91/120/121/180/181 jours, relais interne unique avec puis sans décideur budgétaire, absence d'échange à 60 et 61 jours même avec un rendez-vous prévu, rendez-vous annulé ignoré, information connue reliée à son fait du dossier.
+- `apps.kam.test_read_performance` : 16 requêtes constantes pour le portefeuille, dont une pour la cartographie des contacts de tous les comptes.
+- Suite complète : 1 728 tests backend réussis ; 14 tests Flutter ciblés réussis ; typage et lint Web sans erreur ; audits design et architecture réussis ; onglet « Faits & Vigilance » de Rawbank vérifié à l'écran.

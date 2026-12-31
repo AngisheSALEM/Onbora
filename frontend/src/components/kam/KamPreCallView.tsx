@@ -750,6 +750,11 @@ ${(ai?.gaps || []).map((g) => `- ${g}`).join('\n')}
   const displayedSolutions = briefingData ? extractRecommendedSolutions(briefingData) : [];
   const enterpriseTitle = briefingData?.enterprise_name || currentAccount?.account_name || "Entreprise";
   const summaryOverview = briefingData?.ai_summary?.overview?.text?.trim() || '';
+  // The Core AI dossier already lists these items: only the ones it does not contain are shown below it.
+  const dossierTexts = new Set([...(briefingData?.canonical?.claims ?? []).map(claim => claim.text),
+    ...(briefingData?.canonical?.limitations ?? []).map(item => item.label ?? '')]);
+  const extraFacts = (briefingData?.ai_summary?.key_facts ?? []).filter(fact => !dossierTexts.has(fact.text));
+  const extraGaps = (briefingData?.ai_summary?.gaps ?? []).filter(gap => !dossierTexts.has(gap));
   const summaryFacts = (briefingData?.ai_summary?.key_facts ?? []).slice(0, 5).map((fact) => fact.text);
   // Generated summaries concatenate the first five recorded facts. Preserve custom summaries as written.
   const overviewMatchesFacts = summaryFacts.length > 0 && summaryOverview === summaryFacts.map((fact) => `${fact.replace(/\.+$/, '')}.`).join(' ');
@@ -1475,8 +1480,8 @@ ${(ai?.gaps || []).map((g) => `- ${g}`).join('\n')}
             <div className="bg-white dark:bg-[#282528] rounded-2xl p-7 md:p-9 shadow-xs border border-black/5 dark:border-white/5 space-y-8 animate-in fade-in duration-150">
               <KamCrmHistory key={selectedAccountId} accountId={selectedAccountId} />
               
-              {/* Faits clés */}
-              <div className="space-y-3">
+              {/* Faits clés : seulement ceux que le dossier du Core AI n'affiche pas déjà */}
+              {(isEditing || !briefingData.canonical || extraFacts.length > 0) && <div className="space-y-3">
                 <h3 className="text-sm font-bold text-zinc-900 dark:text-white uppercase tracking-wider">
                   Faits clés
                 </h3>
@@ -1527,8 +1532,8 @@ ${(ai?.gaps || []).map((g) => `- ${g}`).join('\n')}
                   </div>
                 ) : (
                   <ul className="space-y-2 text-xs text-zinc-700 dark:text-zinc-300">
-                    {(briefingData.ai_summary?.key_facts || []).length > 0 ? (
-                      (briefingData.ai_summary?.key_facts || []).map((fact, idx) => (
+                    {extraFacts.length > 0 ? (
+                      extraFacts.map((fact, idx) => (
                         <li key={idx} className="flex items-start gap-2.5">
                           <span className="w-1.5 h-1.5 rounded-full bg-zinc-400 shrink-0 mt-1.5" />
                           <span className="leading-relaxed"><BriefingFactText text={fact.text} /></span>
@@ -1539,7 +1544,7 @@ ${(ai?.gaps || []).map((g) => `- ${g}`).join('\n')}
                     )}
                   </ul>
                 )}
-              </div>
+              </div>}
 
 
 
@@ -1547,8 +1552,8 @@ ${(ai?.gaps || []).map((g) => `- ${g}`).join('\n')}
              
 
 
-              {/* Informations manquantes */}
-              <div className="space-y-3">
+              {/* Informations manquantes : même principe que les faits clés */}
+              {(isEditing || !briefingData.canonical || extraGaps.length > 0) && <div className="space-y-3">
                 <h3 className="text-sm font-bold text-zinc-900 dark:text-white uppercase tracking-wider">
                   Informations manquantes
                 </h3>
@@ -1586,7 +1591,7 @@ ${(ai?.gaps || []).map((g) => `- ${g}`).join('\n')}
                       <button
                         onClick={() => {
                           if (newGapText.trim()) {
-                            setEditKeyFacts([...editGaps, newGapText.trim()]);
+                            setEditGaps([...editGaps, newGapText.trim()]);
                             setNewGapText('');
                           }
                         }}
@@ -1599,8 +1604,8 @@ ${(ai?.gaps || []).map((g) => `- ${g}`).join('\n')}
                   </div>
                 ) : (
                   <ul className="space-y-2 text-xs text-zinc-700 dark:text-zinc-300">
-                    {(briefingData.ai_summary?.gaps || []).length > 0 ? (
-                      (briefingData.ai_summary?.gaps || []).map((gap, idx) => (
+                    {extraGaps.length > 0 ? (
+                      extraGaps.map((gap, idx) => (
                         <li key={idx} className="flex items-start gap-2.5">
                           <span className="w-1.5 h-1.5 rounded-full bg-zinc-500 shrink-0 mt-1.5" />
                           <span className="leading-relaxed">{gap}</span>
@@ -1611,7 +1616,7 @@ ${(ai?.gaps || []).map((g) => `- ${g}`).join('\n')}
                     )}
                   </ul>
                 )}
-              </div>
+              </div>}
 
               {/* Minimalist Collapsed Sources Link */}
               {(briefingData.evidence?.length || briefingData.sources?.length) ? (

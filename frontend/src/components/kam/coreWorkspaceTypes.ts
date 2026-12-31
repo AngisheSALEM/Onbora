@@ -35,6 +35,7 @@ export interface InformationItem {
   field: string; label: string; question: string;
   state: 'known' | 'to_confirm' | 'missing';
   value: string | number | null;
+  record_id: string | null;
 }
 export interface CommercialSignal {
   code: string; label: string; hypothesis: string; question: string; status: 'to_explore';

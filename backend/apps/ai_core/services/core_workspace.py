@@ -48,16 +48,16 @@ def _leads(enterprise,records):
 def _information(dossier,enterprise=None):
     """The expected items one by one: known with its value, to confirm with its clue, or missing with its question."""
     records=(dossier or {}).get('records',[])
-    values={r['data']['field']:r['data']['value'] for r in records if r['kind']=='observation'
+    found={r['data']['field']:(r['data']['value'],r['id']) for r in records if r['kind']=='observation'
         and r['data']['status'] in ('declared','supported')}
-    values.update({'need_confirmed':r['data']['statement'] for r in records if r['kind']=='need' and r['data']['status']=='confirmed'})
+    found.update({'need_confirmed':(r['data']['statement'],r['id']) for r in records if r['kind']=='need' and r['data']['status']=='confirmed'})
     leads=_leads(enterprise,records); rows=[]
     for field,(label,question) in INFORMATION.items():
-        value=values.get(field)
+        value,record_id=found.get(field,(None,None))
         known=value not in (None,'',False)
         lead=None if known else leads.get(field) or None
         rows.append({'field':field,'label':label,'question':question,'value':('Confirmé' if value is True else value) if known else lead,
-            'state':'known' if known else 'to_confirm' if lead else 'missing'})
+            'state':'known' if known else 'to_confirm' if lead else 'missing','record_id':record_id if known else None})
     return rows
 
 
