@@ -40,7 +40,10 @@ def inspect_dossier(dossier):
             if not pattern or NEGATION.search(source) or not re.search(pattern,source): reason='commercial_outcome_not_entailed'
         if record['kind']=='observation' and data.get('status')=='supported' and field not in CRITICAL and not outcome:
             value=data.get('value')
-            if value is None or not source or plain(value) not in source or NEGATION.search(source):
+            from ..domain.field_capture import UNITS, capture
+            if value is not None and data.get('unit')==UNITS.get(field) and any(capture(text).get(field)==value for text in texts):
+                pass  # The quoted sentence states this normalised value.
+            elif value is None or not source or plain(value) not in source or NEGATION.search(source):
                 reason='value_not_in_source'
             elif isinstance(value,(int,float)) and not isinstance(value,bool):
                 unit=plain(data.get('unit',''))

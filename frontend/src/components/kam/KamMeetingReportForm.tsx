@@ -182,14 +182,14 @@ export default function KamMeetingReportForm({ accountId, appointmentId, onSaved
       </div>
     </section> : <form onSubmit={prepare} className="space-y-5">
       <div className="grid grid-cols-1 items-start gap-4 @3xl:grid-cols-3">
-        <KamReportCard title="Les informations de la rencontre" description="Quelques notes ou un échange suffisent pour commencer." icon={<Icons.FileText size={20} />} className="@3xl:col-span-2">
+        <KamReportCard title="Les informations de la rencontre" description="Notez le fournisseur, la fin du contrat, les sites, le débit et le budget : ils rempliront le dossier." icon={<Icons.FileText size={20} />} className="@3xl:col-span-2">
           <label className={label} htmlFor={`${id}-source`}>À partir de</label>
           <select id={`${id}-source`} className={`${field} mb-4 rounded-full !bg-[#F6F5F2] dark:!bg-[#242124] !px-4`} value={source.source_type} onChange={e => change('source_type', e.target.value)}>
             <option value="NOTES">Notes de rencontre</option><option value="MESSAGE">Message de suivi</option><option value="PROPOSAL">Proposition commerciale</option><option value="TECHNICAL">Retour avant-vente</option>
           </select>
           <label className={label} htmlFor={`${id}-occurred`}>Date de l’échange · si connue</label><input id={`${id}-occurred`} type="datetime-local" className={field} value={source.occurred_at} onChange={e => change('occurred_at', e.target.value)} />
           <label className={label} htmlFor={`${id}-notes`}>Notes ou message</label>
-          <textarea id={`${id}-notes`} className={`${field} min-h-[240px] resize-y`} rows={8} maxLength={30000} value={source.notes} onChange={e => change('notes', e.target.value)} placeholder="Ex. Le client demande une connexion de secours pour son site. Une étude de couverture est à préparer." aria-describedby={`${id}-count`} />
+          <textarea id={`${id}-notes`} className={`${field} min-h-[240px] resize-y`} rows={8} maxLength={30000} value={source.notes} onChange={e => change('notes', e.target.value)} placeholder="Ex. Le client est chez Vodacom, son contrat se termine le 30/06/2027. Il faut relier 4 sites, avec un besoin de 100 Mbps et un budget de 1 500 USD par mois." aria-describedby={`${id}-count`} />
           <p id={`${id}-count`} className="mt-2 text-[11px] text-zinc-500 dark:text-zinc-400">{source.notes.length.toLocaleString('fr-FR')} / 30 000 caractères</p>
         </KamReportCard>
         <div className="space-y-4">

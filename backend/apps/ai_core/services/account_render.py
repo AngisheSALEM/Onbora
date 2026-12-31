@@ -12,6 +12,7 @@ from ..dossier.models import DossierHead, DossierOfferVersion
 from ..dossier.service import get_dossier
 from ..dossier.validation import digest
 from ..contracts.account_render import AccountRender
+from ..domain.field_capture import display
 from .commercial_decision import evaluate_account, read_decision
 
 
@@ -53,11 +54,13 @@ def render_account(enterprise_id, principal, *, purpose='brief', use_model=False
                     'timeline_confirmed':'Échéance confirmée','sales_accepted':'Dossier accepté par le commercial',
                     'activities':'Activité', 'description':'Description', 'products_services':'Produits et services',
                     'projects_partnerships':'Projets et partenariats','news':'Actualité',
-                    'registry_activity':'Activité du registre','name':'Entreprise'}
+                    'registry_activity':'Activité du registre','name':'Entreprise',
+                    'current_provider':'Fournisseur actuel','contract_end_date':'Fin du contrat en cours',
+                    'required_bandwidth':'Débit nécessaire','loss_reason':'Motif de refus'}
                 # Unstructured money/quote inputs never become rendered financial claims.
                 if data['field'] not in labels or data['field']=='annual_revenue': continue
                 label=labels[data['field']]
-                value='Oui' if data['value'] is True else 'Non' if data['value'] is False else data['value']
+                value='Oui' if data['value'] is True else 'Non' if data['value'] is False else display(data['field'],data['value'])
                 text=f"{label} : {value}"
             elif record['kind']=='need':
                 text=data['statement']

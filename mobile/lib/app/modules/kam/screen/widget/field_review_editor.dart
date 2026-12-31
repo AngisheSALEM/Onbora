@@ -1,6 +1,21 @@
 import 'package:flutter/material.dart';
 import '../../data/kam_repository.dart';
 
+/// Fields kept as normalised values: label, then unit when there is one.
+const structuredFields = {
+  'current_provider': ('Fournisseur actuel', ''),
+  'contract_end_date': ('Fin du contrat en cours', 'année-mois-jour'),
+  'site_count': ('Nombre de sites', ''),
+  'required_bandwidth': ('Débit nécessaire', 'Mbps'),
+  'telecom_budget_monthly': ('Budget mensuel', 'USD par mois'),
+  'loss_reason': ('Motif de refus', ''),
+};
+const lossReasons = {
+  'prix': 'Prix', 'couverture': 'Couverture ou raccordement', 'qualite_service': 'Qualité de service',
+  'delai': 'Délai', 'concurrent': 'Engagé avec un concurrent', 'budget': 'Budget indisponible',
+  'pas_de_besoin': 'Pas de besoin', 'autre': 'Autre motif',
+};
+
 KamRecord reviewSelection(KamRecord review) => {
   'revision': review['revision'], 'expected_version': review['base_version'],
   'proposed': KamRepository.records(review['changes']), 'reviewed_events': <KamRecord>[], 'authorize_exchange': false,
@@ -29,18 +44,36 @@ class FieldReviewEditor extends StatelessWidget {
         items: [for (final item in items.entries) DropdownMenuItem(value: item.key,child: Text(item.value))],
         onChanged: (value) { if (value != null) change(value); })));
 
+  Widget structuredValue(KamRecord row) {
+    final (label, unit) = structuredFields[row['field']]!;
+    if (row['field'] == 'loss_reason') {
+      return choice(label, row['value'].toString(), lossReasons, (value) => update(row['key'], {'value': value}));
+    }
+    final whole = row['field'] == 'site_count';
+    final number = whole || unit == 'Mbps' || unit == 'USD par mois';
+    return TextFormField(key: ValueKey('${row['key']}-value'), initialValue: row['value'].toString(),
+      keyboardType: number ? TextInputType.numberWithOptions(decimal: !whole) : TextInputType.text,
+      decoration: InputDecoration(labelText: unit.isEmpty ? label : '$label ($unit)', border: InputBorder.none),
+      onChanged: (value) => update(row['key'], {'value': !number ? value.trim() :
+        whole ? int.tryParse(value.trim()) : num.tryParse(value.trim().replaceAll(',', '.'))}));
+  }
+
   @override
   Widget build(BuildContext context) {
     final rows = KamRepository.records(selection['proposed']);
     final events = KamRepository.records(selection['reviewed_events']);
     const names = {'proposal': 'Proposition', 'refusal': 'Refus client', 'no_response': 'Absence de réponse',
       'renewal': 'Renouvellement', 'termination': 'Résiliation', 'incident_opened': 'Incident ouvert', 'incident_resolved': 'Incident résolu'};
+    final found = {for (final row in KamRepository.records(review['changes'])) row['field']};
+    final absent = [for (final item in structuredFields.entries)
+      if (item.key != 'loss_reason' && !found.contains(item.key)) item.value.$1.toLowerCase()];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('Modifications du dossier', style: TextStyle(fontSize: 21, height: 1.618, fontWeight: FontWeight.w600)),
       Text('Version relue : ${review['base_version']}. Attribuez les extraits avant confirmation.'),
       if (review['is_current'] == false) const Text('Le dossier a changé. Actualisez le diff puis validez de nouveau.'),
       TextButton(onPressed: onReload, child: const Text('Actualiser le diff et conserver mes corrections')),
       if (rows.isEmpty) const Text('Aucune modification sélectionnée. Aucun besoin ne sera confirmé.'),
+      if (absent.isNotEmpty) Text('Non relevé dans vos notes : ${absent.join(', ')}.'),
       for (final row in rows) ...[
         const SizedBox(height: 16),
         SelectableText(row['quote'].toString(), style: const TextStyle(fontSize: 16, height: 1.618)),
@@ -60,7 +93,8 @@ class FieldReviewEditor extends StatelessWidget {
             (value) => update(row['key'], {'value': value == 'true'})),
         if (row['kind'] == 'observation' && row['field'] == 'commercial_outcome')
           choice('Issue retenue',row['value'],const {'won':'Gagné','lost':'Perdu'},(value) => update(row['key'],{'value':value})),
-        if (row['kind'] == 'observation' && row['field'] != 'commercial_outcome' && row['value'] is String)
+        if (row['kind'] == 'observation' && structuredFields.containsKey(row['field'])) structuredValue(row)
+        else if (row['kind'] == 'observation' && row['field'] != 'commercial_outcome' && row['value'] is String)
           TextFormField(key: ValueKey('${row['key']}-value'),initialValue: row['value'],
             decoration: const InputDecoration(labelText: 'Valeur retenue',border: InputBorder.none),
             onChanged: (value) => update(row['key'],{'value':value})),

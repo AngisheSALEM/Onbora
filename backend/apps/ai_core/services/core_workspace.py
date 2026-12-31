@@ -14,6 +14,7 @@ from ..domain.commercial_policy import POLICY
 from .intelligence_sources import read_accounts
 from .core_rollout import pilot_scope
 from .account_tracking import LEVELS,tracking_for
+from ..domain.field_capture import display
 from .signal_approach import commercial_signals,signal_action
 
 
@@ -23,6 +24,9 @@ INFORMATION = {'sector':('Secteur','Quelle est votre activité principale ?'),
     'city':('Ville','Dans quelle ville se trouve votre siège ?'),
     'employee_count':('Effectif','Combien de personnes travaillent dans l’entreprise ?'),
     'site_count':('Nombre de sites','Combien de sites faut-il raccorder ou équiper ?'),
+    'current_provider':('Fournisseur actuel','Quel opérateur utilisez-vous aujourd’hui ?'),
+    'contract_end_date':('Fin du contrat en cours','À quelle date votre contrat actuel se termine-t-il ?'),
+    'required_bandwidth':('Débit nécessaire','De quel débit avez-vous besoin, et pour quels usages ?'),
     'need_confirmed':('Besoin','Quel problème prioritaire souhaitez-vous résoudre ?'),
     'budget_confirmed':('Budget','Quel budget est prévu pour ce projet, et sur quelle période ?'),
     'decision_maker_verified':('Décideur','Qui valide la décision et qui participe au choix ?'),
@@ -41,7 +45,11 @@ def _leads(enterprise,records):
     budget=(enterprise.budget_status or '').strip()
     contact=' · '.join(filter(None,[(enterprise.contact_name or '').strip(),(enterprise.contact_role or '').strip()]))
     needs=[r['data']['statement'] for r in records if r['kind']=='need' and r['data']['status']=='declared']
-    return {'need_confirmed':needs[0] if needs else '','budget_confirmed':'' if budget=='Non précisé' else budget,
+    amount=next((r['data']['value'] for r in records if r['kind']=='observation'
+        and r['data']['field']=='telecom_budget_monthly' and r['data']['status'] in ('declared','supported')),None)
+    if amount: budget=display('telecom_budget_monthly',amount)
+    return {'contract_end_date':enterprise.contract_end_date.isoformat() if enterprise.contract_end_date else '',
+        'need_confirmed':needs[0] if needs else '','budget_confirmed':'' if budget=='Non précisé' else budget,
         'decision_maker_verified':contact if (enterprise.contact_name or '').strip() else ''}
 
 
@@ -56,7 +64,8 @@ def _information(dossier,enterprise=None):
         value,record_id=found.get(field,(None,None))
         known=value not in (None,'',False)
         lead=None if known else leads.get(field) or None
-        rows.append({'field':field,'label':label,'question':question,'value':('Confirmé' if value is True else value) if known else lead,
+        rows.append({'field':field,'label':label,'question':question,
+            'value':('Confirmé' if value is True else display(field,value)) if known else lead and display(field,lead),
             'state':'known' if known else 'to_confirm' if lead else 'missing','record_id':record_id if known else None})
     return rows
 

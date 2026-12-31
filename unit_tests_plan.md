@@ -506,3 +506,9 @@ Les bases du test sont isolées ; aucun appel fournisseur payant.
 - `apps.ai_core.test_core_workspace` : échéance à 90/91/120/121/180/181 jours, relais interne unique avec puis sans décideur budgétaire, absence d'échange à 60 et 61 jours même avec un rendez-vous prévu, rendez-vous annulé ignoré, information connue reliée à son fait du dossier.
 - `apps.kam.test_read_performance` : 16 requêtes constantes pour le portefeuille, dont une pour la cartographie des contacts de tous les comptes.
 - Suite complète : 1 728 tests backend réussis ; 14 tests Flutter ciblés réussis ; typage et lint Web sans erreur ; audits design et architecture réussis ; onglet « Faits & Vigilance » de Rawbank vérifié à l'écran.
+
+### Capture structurée des comptes rendus — 31 décembre 2026
+
+- `apps.ai_core.test_field_capture` : fournisseur, fin de contrat, nombre de sites, débit, budget mensuel et motif de refus lus dans une phrase ; valeurs ambiguës, niées, passées ou hors sujet écartées ; correction hors format refusée ; valeur étayée identique à sa phrase ; page du compte et suivi mis à jour seulement après relecture.
+- `kam_field_review_test.dart` : correction d'un nombre et d'un motif codé, champs non relevés annoncés.
+- Parcours web vérifié à l'écran sur une copie de la base : compte rendu, relecture, enregistrement, page du compte.

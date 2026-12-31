@@ -40,3 +40,9 @@ Paiement, incidents et difficultés restent affichés. Seuls, ils ne dépassent 
 ## Correction du 31 décembre 2026, à la demande de l'utilisateur
 
 La page « Intelligence commerciale », ses entrées de menu, sa carte du portefeuille KAM et KAM Office et son équivalent mobile sont retirés ; les sections précédentes qui les décrivent sont historiques. Les informations individuelles sont sur la page de chaque compte, ouverte depuis Comptes : « Synthèse & Solutions » (suivi, questions, profil, informations publiques) et « Faits & Vigilance » (décision, dossier de référence, validation terrain).
+
+## Capture structurée des comptes rendus
+
+Suite à la note de cadrage de décembre 2026 (« consommateur de texte » ou « producteur de données structurées »). `domain/field_capture.py` lit six champs normalisés dans un compte rendu KAM : fournisseur actuel, fin du contrat, nombre de sites, débit nécessaire, budget mensuel, motif de refus (liste codée). Chaque valeur est proposée avec sa phrase d'origine et n'entre dans le dossier qu'après relecture. La fin de contrat relue remplace celle de la fiche dans le suivi.
+
+Limites : règles en français, une valeur par champ et par compte rendu ; les visites des commerciaux terrain ne passent pas encore par cette capture ; pas encore de vue d'ensemble des motifs de refus ou des fournisseurs.

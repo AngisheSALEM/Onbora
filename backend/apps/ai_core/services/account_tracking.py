@@ -5,10 +5,13 @@ The level follows the three rules admitted for the explainable radar (``SignalRu
 180/120/90 days, single champion, and more than 60 days without contact. Payment, incidents and reported
 difficulties complete them but never reach the critical level on declarations alone.
 """
+from datetime import date
+
 from django.db.models import Prefetch
 from django.utils import timezone
 
 from ..access import visible_enterprises
+from ..domain.field_capture import is_normalised
 from .canonical_radar import evaluate
 from .intelligence_sources import read_accounts
 
@@ -55,8 +58,8 @@ def _signal(code, label, source, severity='warning'):
             'major': severity in ('critical', 'major'), 'basis': 'declared'}
 
 
-def _renewal(enterprise, offers, today):
-    dates = [enterprise.contract_end_date] + [o.contract_end_date for o in offers if o.contract_status == 'ACTIVE']
+def _renewal(enterprise, offers, today, captured_end):
+    dates = [captured_end or enterprise.contract_end_date] + [o.contract_end_date for o in offers if o.contract_status == 'ACTIVE']
     dates = [value for value in dates if value]
     end = min(dates) if dates else None
     days = (end-today).days if end else None
@@ -64,7 +67,8 @@ def _renewal(enterprise, offers, today):
     if severity is None:
         return end, days, None
     label = f"Échéance contractuelle dans {_count(days, 'jour')}" if days >= 0 else f"Échéance contractuelle dépassée de {_count(-days, 'jour')}"
-    return end, days, _signal('RENEWAL', label, 'Fiche compte', severity)
+    return end, days, _signal('RENEWAL', label,
+        'Compte rendu relu' if end == captured_end else 'Fiche compte', severity)
 
 
 def _payment(enterprise):
@@ -104,13 +108,23 @@ def _level(signals, observed):
     return 'LOW' if observed else 'UNKNOWN'
 
 
-def track(enterprise, now=None):
+def _captured_end(item):
+    """Contract end kept by a person in a field review; it is more recent than the account sheet."""
+    for record in ((item or {}).get('dossier') or {}).get('records', []):
+        data = record['data']
+        if (record['kind'] == 'observation' and record['source_kind'] == 'human' and data['field'] == 'contract_end_date'
+                and data['status'] in ('declared', 'supported') and is_normalised('contract_end_date', data['value'])):
+            return date.fromisoformat(data['value'])
+    return None
+
+
+def track(enterprise, now=None, item=None):
     """Evaluate one row loaded by ``tracked_enterprises``."""
     from sales.services.data_policy import admitted_offers
     now = now or timezone.now()
     offers, reports = admitted_offers(enterprise), enterprise.radar_recent_reports
     contacts = enterprise.radar_contacts
-    end, renewal_days, renewal = _renewal(enterprise, offers, timezone.localdate(now))
+    end, renewal_days, renewal = _renewal(enterprise, offers, timezone.localdate(now), _captured_end(item))
     incidents = int(enterprise.incident_count or 0) + sum(int(o.unresolved_tickets_count or 0) for o in offers)
     past, following = enterprise.radar_past_appointments, enterprise.radar_next_appointments
     last = max([r.created_at for r in reports[:1]] + [a.scheduled_at for a in past]
@@ -152,4 +166,4 @@ def tracking_for(user, enterprise_ids=None, *, items=None):
     if enterprise_ids is not None:
         rows = rows.filter(pk__in=enterprise_ids)
     items = read_accounts(user, enterprise_ids) if items is None else items
-    return {row.pk: (row, merge(track(row), evaluate(items[row.pk]))) for row in rows if row.pk in items}
+    return {row.pk: (row, merge(track(row, item=items[row.pk]), evaluate(items[row.pk]))) for row in rows if row.pk in items}

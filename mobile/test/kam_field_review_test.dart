@@ -25,6 +25,27 @@ void main() {
     expect(tester.takeException(),isNull);
   });
 
+  testWidgets('structured fields keep a number and a coded reason', (tester) async {
+    final review=draft()..['changes']=[
+      {'key': 'v:sites','kind': 'observation','field': 'site_count','value': 4,'unit': 'count','statement': '','taxonomy': 'other','status': 'declared','quote': 'Il faut relier 4 sites.','speaker': 'unknown'},
+      {'key': 'v:loss','kind': 'observation','field': 'loss_reason','value': 'prix','unit': 'text','statement': '','taxonomy': 'other','status': 'declared','quote': 'Le client refuse, trop cher.','speaker': 'unknown'},
+    ];
+    var selected=reviewSelection(review);
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: StatefulBuilder(builder: (context,setState) =>
+      FieldReviewEditor(review: review,selection: selected,onChanged: (value) => setState(() => selected=value),onReload: () {}))))));
+    expect(find.textContaining('Non relevé dans vos notes : fournisseur actuel'),findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextFormField,'Nombre de sites'),'6');
+    expect(KamRepository.records(selected['proposed']).first['value'],6);
+    await tester.ensureVisible(find.text('Prix'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Prix'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Délai').last);
+    await tester.pumpAndSettle();
+    expect(KamRepository.records(selected['proposed']).last['value'],'delai');
+    expect(tester.takeException(),isNull);
+  });
+
   testWidgets('stale diff explains second validation without discarding input', (tester) async {
     final review=draft()..['is_current']=false; final selected=reviewSelection(review);
     var reloaded=false;

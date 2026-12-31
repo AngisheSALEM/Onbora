@@ -6,6 +6,7 @@ from rest_framework.exceptions import ValidationError, PermissionDenied
 from ..contracts.field_review import QuotedChange, ReviewedEvent
 from ..common.assertion_guard import NEGATION, PROMPT_INJECTION, plain
 from ..common.assertion_guard import CRITICAL
+from ..domain.field_capture import SENTENCE,UNITS,capture,is_normalised
 
 SYSTEMS={'manual','meeting_report','session','conversation','extraction','post_call','sector_offer','activation'}
 
@@ -33,7 +34,19 @@ def candidates(text, prefix='terrain'):
                     if date:
                         rows.append(QuotedChange(key=f'{prefix}:{len(rows)}',kind='observation',field='contract_signature_date',value=date.group(),**common).model_dump())
         if len(rows)>=30: break
-    return rows[:30]
+    return (rows+_captured(text,f'{prefix}:valeur'))[:30]
+
+
+def _captured(text,prefix):
+    """One proposal per structured field, always with the sentence that states it."""
+    rows={}
+    for match in SENTENCE.finditer(text):
+        quote=match.group().strip(); start=match.start()+len(match.group())-len(match.group().lstrip())
+        for field,value in capture(quote).items():
+            if field not in rows:
+                rows[field]=QuotedChange(key=f'{prefix}:{field}',kind='observation',field=field,value=value,
+                    unit=UNITS[field],quote=quote,start=start,end=start+len(quote)).model_dump()
+    return list(rows.values())
 
 
 def event_candidates(text):
@@ -66,6 +79,10 @@ def changes(values,document):
             if row['status']=='confirmed' and (NEGATION.search(plain(row['quote'])) or not re.search(
                     r'\b(besoin|demande|souhait|veux|voulons|need|want|request)',plain(row['quote']))):
                 raise ValidationError('La confirmation exige une demande client explicite.')
+        elif row['field'] in UNITS and row['status']!='unknown':
+            if not is_normalised(row['field'],row['value']):
+                raise ValidationError('Corrigez la valeur : elle doit garder un format exploitable (nombre, date ou choix de la liste).')
+            row['unit']=UNITS[row['field']]
         elif row['field'] in CRITICAL and row['status']=='supported' and row['value'] is False:
             if not NEGATION.search(plain(row['quote'])) or not re.search(CRITICAL[row['field']],plain(row['quote'])):
                 raise ValidationError('La négation de cette information doit être explicite dans la source.')
